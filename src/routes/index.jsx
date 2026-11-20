@@ -1,0 +1,59 @@
+import { Routes, Route } from 'react-router-dom';
+import { HomePage } from '../pages/HomePage';
+import { DoctorsPage } from '../pages/DoctorsPage';
+import { DoctorProfilePage } from '../pages/DoctorProfilePage';
+import { DoctorRegisterPage } from '../pages/DoctorRegisterPage';
+import { DoctorLoginPage } from '../pages/DoctorLoginPage';
+import { EventsPage } from '../pages/EventsPage';
+import { EventDetailPage } from '../pages/EventDetailPage';
+import { NotFoundPage } from '../pages/NotFoundPage';
+
+// Admin Portal Imports
+import { AdminRoute } from '../components/AdminRoute';
+import { AdminLayout } from '../pages/admin/AdminLayout';
+import { AdminDashboard } from '../pages/admin/AdminDashboard';
+import { DoctorVerification } from '../pages/admin/DoctorVerification';
+import { EventsManager } from '../pages/admin/EventsManager';
+import { BannerManager } from '../pages/admin/BannerManager';
+import { RoleManager } from '../pages/admin/RoleManager';
+import { PaymentQrManager } from '../pages/admin/PaymentQrManager';
+
+export function AppRoutes() {
+  return (
+    <Routes>
+      <Route path="/" element={<HomePage />} />
+      <Route path="/doctors" element={<DoctorsPage />} />
+      <Route path="/doctors/:id" element={<DoctorProfilePage />} />
+      <Route path="/register-doctor" element={<DoctorRegisterPage />} />
+      <Route path="/login" element={<DoctorLoginPage />} />
+      <Route path="/events" element={<EventsPage />} />
+      <Route path="/events/:id" element={<EventDetailPage />} />
+
+      {/* Protected Admin Console Routes */}
+      <Route
+        path="/admin"
+        element={
+          <AdminRoute>
+            <AdminLayout />
+          </AdminRoute>
+        }
+      >
+        <Route index element={<AdminDashboard />} />
+        <Route path="doctors" element={<DoctorVerification />} />
+        <Route path="events" element={<EventsManager />} />
+        <Route path="banners" element={<BannerManager />} />
+        <Route path="payment-qr" element={<PaymentQrManager />} />
+        <Route
+          path="roles"
+          element={
+            <AdminRoute requireSuperAdmin>
+              <RoleManager />
+            </AdminRoute>
+          }
+        />
+      </Route>
+
+      <Route path="*" element={<NotFoundPage />} />
+    </Routes>
+  );
+}

@@ -1,0 +1,73 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isSuperAdmin() {
+      return isAuthenticated() && (
+        (exists(/databases/$(database)/documents/admins/$(request.auth.uid)) &&
+         get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role == 'superadmin') ||
+        request.auth.token.email == 'arogyabhartiindia@gmail.com'
+      );
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        isSuperAdmin()
+      );
+    }
+
+    // 1. Administrative Team & Roles
+    // - Authenticated users can read their own admin doc to resolve credentials on login without permission errors.
+    // - Full roster reading is permitted for administrators.
+    // - Only Superadmin can create, update, or revoke administrator documents.
+    match /admins/{adminId} {
+      allow read: if isAuthenticated() && (request.auth.uid == adminId || isAdmin());
+      allow write: if isSuperAdmin();
+    }
+
+    // 2. Doctor Profiles & Verification Workflow
+    // - Public directory access so patients and visitors can find verified doctors across states.
+    // - Doctors can only register their own profile under their authenticated UID.
+    // - Doctors can update their contact and chamber details, but cannot alter verificationStatus or payment status.
+    // - Admins have full update rights (e.g., to verify, reject, or update status).
+    // - Only Admins can delete a doctor profile.
+    match /doctors/{doctorId} {
+      allow read: if true;
+      allow create: if isAuthenticated() && request.auth.uid == doctorId;
+      allow update: if isAdmin()
+                    || (isAuthenticated() && request.auth.uid == doctorId
+                        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['verificationStatus', 'paymentDetails.status']));
+      allow delete: if isAdmin();
+    }
+
+    // 3. Events & Health Camps
+    // - Public read for all community awareness camps and medical workshops.
+    // - Write restricted to Administrators.
+    match /events/{eventId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // 4. Hero Slider Banners
+    // - Public read for homepage hero banners.
+    // - Write restricted to Administrators.
+    match /banners/{bannerId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // 5. System Settings (Registration Payment QR, etc.)
+    // - Public read for doctor registration payment box.
+    // - Write restricted to Administrators.
+    match /settings/{settingId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+  }
+}
