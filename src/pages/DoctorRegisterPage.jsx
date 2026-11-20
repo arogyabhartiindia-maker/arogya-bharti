@@ -1282,11 +1282,6 @@ export function DoctorRegisterPage() {
                       e.target.src = generatedQrUrl;
                     }}
                   />
-                  <div className="absolute inset-x-0 bottom-1 flex justify-center">
-                    <span className="px-2 py-0.5 bg-white/90 rounded-md text-[8px] sm:text-[9px] font-extrabold text-[#123b5d] border border-slate-200">
-                      SCAN VIA ANY UPI APP
-                    </span>
-                  </div>
                 </div>
 
                 {/* UPI Details & Copy */}

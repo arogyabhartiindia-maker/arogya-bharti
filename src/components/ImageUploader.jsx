@@ -15,6 +15,7 @@ export function ImageUploader({
   required = false,
   aspectRatio = 'video', // 'video' (16:9), 'banner' (21:9), 'square' (1:1)
   className = '',
+  clean = false,
 }) {
   const fileInputRef = useRef(null);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -151,16 +152,9 @@ export function ImageUploader({
   return (
     <div className={`space-y-1.5 ${className}`}>
       {label && (
-        <div className="flex items-center justify-between gap-2 flex-wrap mb-1">
-          <label className="block text-xs font-bold text-[#123b5d]">
-            {label} {required && <span className="text-rose-500">*</span>}
-          </label>
-          {targetPreset.dimensions && (
-            <span className="text-[11px] font-bold text-[#087865] bg-[#eef7f8] px-2 py-0.5 rounded-md border border-[#159a87]/30 flex items-center gap-1">
-              <span>Dimension: {targetPreset.dimensions}</span>
-            </span>
-          )}
-        </div>
+        <label className="block text-xs font-bold text-[#123b5d] mb-1">
+          {label} {required && <span className="text-rose-500">*</span>}
+        </label>
       )}
 
       {/* Hidden native file input */}
@@ -249,7 +243,7 @@ export function ImageUploader({
           onDragOver={handleDragOver}
           onDragLeave={handleDragLeave}
           onDrop={handleDrop}
-          className={`border-2 border-dashed rounded-2xl p-6 sm:p-8 text-center cursor-pointer transition-all duration-200 flex flex-col items-center justify-center gap-2 group ${
+          className={`border-2 border-dashed rounded-2xl ${clean ? 'p-5 sm:p-6' : 'p-6 sm:p-8'} text-center cursor-pointer transition-all duration-200 flex flex-col items-center justify-center gap-2 group ${
             isDragging
               ? 'border-[#159a87] bg-[#eef7f8]'
               : 'border-[#dce8ec] hover:border-[#159a87] bg-[#fbfdfd] hover:bg-[#f6fbfa]'
@@ -264,14 +258,16 @@ export function ImageUploader({
                 ? 'Click to choose photos or drag & drop (select multiple)'
                 : 'Click to choose image or drag & drop'}
             </p>
-            {targetPreset.dimensions && (
+            {!clean && targetPreset.dimensions && (
               <p className="mt-1.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 text-[11px] font-bold border border-emerald-200 shadow-2xs">
                 <span>Recommended Dimension: <strong>{targetPreset.dimensions}</strong></span>
               </p>
             )}
-            <p className="text-[10px] text-[#607586] mt-1.5">
-              PNG, JPG, WebP • {multiple ? 'Multiple images supported • ' : ''}Auto-compressed to {targetPreset.label}
-            </p>
+            {!clean && (
+              <p className="text-[10px] text-[#607586] mt-1.5">
+                PNG, JPG, WebP • {multiple ? 'Multiple images supported • ' : ''}Auto-compressed to {targetPreset.label}
+              </p>
+            )}
           </div>
         </div>
       ) : null}

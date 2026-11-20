@@ -23,9 +23,9 @@ service cloud.firestore {
     }
 
     // 1. Administrative Team & Roles
-    // - Authenticated users can read their own admin doc to resolve credentials on login without permission errors.
+    // - Authenticated users can read their own admin doc to resolve role without errors.
     // - Full roster reading is permitted for administrators.
-    // - Only Superadmin can create, update, or revoke administrator documents.
+    // - ONLY Superadmin can create, update, or revoke administrator documents.
     match /admins/{adminId} {
       allow read: if isAuthenticated() && (request.auth.uid == adminId || isAdmin());
       allow write: if isSuperAdmin();
@@ -34,21 +34,20 @@ service cloud.firestore {
     // 2. Doctor Profiles & Verification Workflow
     // - Public directory access so patients and visitors can find verified doctors across states.
     // - Doctors can only register their own profile under their authenticated UID.
-    // - Doctors can update their contact and chamber details, but cannot alter verificationStatus or payment status.
-    // - Admins have full update rights (e.g., to verify, reject, or update status).
-    // - Only Admins can delete a doctor profile.
+    // - Doctors can update their own contact and chamber details, but CANNOT alter verificationStatus, isVerified, or paymentDetails.status.
+    // - ONLY Administrators can verify, reject, edit dossiers, or delete doctor profiles.
     match /doctors/{doctorId} {
       allow read: if true;
       allow create: if isAuthenticated() && request.auth.uid == doctorId;
       allow update: if isAdmin()
                     || (isAuthenticated() && request.auth.uid == doctorId
-                        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['verificationStatus', 'paymentDetails.status']));
+                        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['verificationStatus', 'isVerified', 'paymentDetails.status']));
       allow delete: if isAdmin();
     }
 
     // 3. Events & Health Camps
     // - Public read for all community awareness camps and medical workshops.
-    // - Write restricted to Administrators.
+    // - ONLY Administrators can create, edit, or delete events.
     match /events/{eventId} {
       allow read: if true;
       allow write: if isAdmin();
@@ -56,15 +55,15 @@ service cloud.firestore {
 
     // 4. Hero Slider Banners
     // - Public read for homepage hero banners.
-    // - Write restricted to Administrators.
+    // - ONLY Administrators can create, edit, or delete banners.
     match /banners/{bannerId} {
       allow read: if true;
       allow write: if isAdmin();
     }
 
-    // 5. System Settings (Registration Payment QR, etc.)
+    // 5. System Settings (Registration Payment QR, fee amount, etc.)
     // - Public read for doctor registration payment box.
-    // - Write restricted to Administrators.
+    // - ONLY Administrators can modify payment QR and system settings.
     match /settings/{settingId} {
       allow read: if true;
       allow write: if isAdmin();

@@ -12,6 +12,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { usePaymentQr, DEFAULT_PAYMENT_QR, buildUpiUri, buildQrApiUrl } from '../../hooks/usePaymentQr';
+import { isFirebaseConfigured } from '../../services/firebase';
 import { ImageUploader } from '../../components/ImageUploader';
 import { Button } from '../../components/Button';
 import { Loader } from '../../components/Loader';
@@ -86,9 +87,17 @@ export function PaymentQrManager() {
 
     const res = await updateQrSettings(payload);
     if (res.success) {
-      showToast('success', 'Payment QR & details saved successfully!');
+      showToast('success', 'Payment QR & details saved to Firebase Cloud!');
     } else {
-      showToast('error', 'Failed to save to cloud. Saved locally in browser.');
+      const errCode = res.error?.code || '';
+      const errMsg = res.error?.message || '';
+      if (!isFirebaseConfigured) {
+        showToast('error', 'Firebase config missing on Vercel: Add VITE_FIREBASE_* in Vercel Project Settings. (Saved locally in browser)');
+      } else if (errCode === 'permission-denied') {
+        showToast('error', 'Firestore permission denied: Please publish firestore.rules in Firebase Console. (Saved locally in browser)');
+      } else {
+        showToast('error', `Cloud save error (${errCode || errMsg || 'permission error'}). Saved locally in browser.`);
+      }
     }
   };
 
@@ -116,40 +125,17 @@ export function PaymentQrManager() {
   return (
     <div className="space-y-6 max-w-5xl">
       {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#dce8ec]">
-        <div>
-          <span className="text-xs font-black uppercase tracking-wider text-[#159a87] flex items-center gap-1.5">
-            <QrCode className="w-4 h-4" />
-            <span>Registration Payment Setup</span>
-          </span>
-          <h1 className="text-2xl sm:text-3xl font-black text-[#123b5d] mt-1">
-            Payment QR Code
-          </h1>
-          <p className="text-xs sm:text-sm text-[#607586] mt-0.5">
-            Upload the QR code and set account details for doctor registration.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handleReset}
-            disabled={saving}
-            icon={RotateCcw}
-          >
-            Reset
-          </Button>
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={handleSubmit}
-            loading={saving}
-            icon={Save}
-          >
-            Save Changes
-          </Button>
-        </div>
+      <div className="pb-4 border-b border-[#dce8ec]">
+        <span className="text-xs font-black uppercase tracking-wider text-[#159a87] flex items-center gap-1.5">
+          <QrCode className="w-4 h-4" />
+          <span>Registration Payment Setup</span>
+        </span>
+        <h1 className="text-xl sm:text-2xl lg:text-3xl font-black text-[#123b5d] mt-1">
+          Payment QR Code
+        </h1>
+        <p className="text-xs sm:text-sm text-[#607586] mt-0.5">
+          Upload the QR code and set account details for doctor registration.
+        </p>
       </div>
 
       {/* Notification Toast */}
@@ -183,10 +169,8 @@ export function PaymentQrManager() {
               aspectRatio="square"
               folder="/payment_qr"
               label="QR Code Image"
+              clean
             />
-            <span className="text-[11px] text-[#607586] mt-1 block">
-              Upload your Bank, PhonePe, GPay, or Paytm merchant QR image.
-            </span>
           </div>
 
           {/* 2. Account Name */}
@@ -250,17 +234,28 @@ export function PaymentQrManager() {
             </div>
           </div>
 
-          {/* Save Button */}
-          <div className="pt-2">
+          {/* Action Buttons at the bottom */}
+          <div className="pt-3 flex items-center gap-3">
             <Button
               type="submit"
               variant="primary"
               size="md"
               loading={saving}
               icon={Save}
-              className="w-full justify-center"
+              className="flex-1 justify-center"
             >
               Save Payment Settings
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="md"
+              onClick={handleReset}
+              disabled={saving}
+              icon={RotateCcw}
+              className="shrink-0"
+            >
+              Reset
             </Button>
           </div>
         </form>

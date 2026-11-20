@@ -47,9 +47,20 @@ export function AdminRoute({ children, requireSuperAdmin = false }) {
           <p className="text-xs sm:text-sm text-[#607586] mt-2 mb-6">
             You do not have administrative privileges to view this section. Please log in with an authorized administrative account.
           </p>
-          <Button variant="primary" size="md" icon={ArrowLeft} onClick={() => window.location.href = '/'}>
-            Return to Public Portal
-          </Button>
+          <div className="flex flex-col sm:flex-row gap-3 justify-center">
+            {currentUser?.doctorId && (
+              <Button
+                variant="outline"
+                size="md"
+                onClick={() => window.location.href = `/doctors/${currentUser.doctorId}`}
+              >
+                My Doctor Profile
+              </Button>
+            )}
+            <Button variant="primary" size="md" icon={ArrowLeft} onClick={() => window.location.href = '/'}>
+              Return to Public Portal
+            </Button>
+          </div>
         </div>
       </div>
     );

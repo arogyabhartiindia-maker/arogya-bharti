@@ -45,6 +45,20 @@ export function AuthProvider({ children }) {
         role = adminData.role || 'admin';
       } else if (firebaseUser.email && SUPERADMIN_EMAILS.includes(firebaseUser.email.toLowerCase().trim())) {
         role = 'superadmin';
+        // Auto-seed root superadmin document so exists(/databases/.../admins/uid) is true in Firestore
+        setDoc(
+          adminRef,
+          {
+            uid: firebaseUser.uid,
+            email: firebaseUser.email,
+            name: firebaseUser.displayName || 'Super Admin',
+            role: 'superadmin',
+            isSuperAdmin: true,
+            assignedBy: 'System Bootstrap',
+            createdAt: serverTimestamp(),
+          },
+          { merge: true }
+        ).catch(() => {});
       }
 
       // 2. Check if user is in 'doctors' collection
