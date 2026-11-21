@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { Stethoscope, MapPin, Globe } from 'lucide-react';
 import { HeroSlider } from '../components/HeroSlider';
 import { EventCard } from '../components/EventCard';
+import { DoctorCard } from '../components/DoctorCard';
 import { PhotoGalleryModal } from '../components/PhotoGalleryModal';
 import { Button } from '../components/Button';
 import { Loader } from '../components/Loader';
@@ -395,36 +396,10 @@ export function HomePage() {
               </Link>
             </div>
           ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 gap-4 sm:gap-6">
-              {verifiedDoctors.slice(0, 8).map((doctor) => {
-                const doctorName = doctor.getDisplayName ? doctor.getDisplayName(lang) : doctor.displayName;
-                return (
-                  <Link
-                    key={doctor.id}
-                    to={`/doctors/${doctor.id}`}
-                    className="group bg-white rounded-2xl border border-[#dce8ec] overflow-hidden shadow-xs hover:shadow-xl hover:border-[#159a87]/40 transition-all duration-300 flex flex-col"
-                  >
-                    <div className="relative aspect-square w-full overflow-hidden bg-[#eef7f8]">
-                      <img
-                        src={doctor.photo}
-                        alt={doctorName}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                        loading="lazy"
-                        onError={(e) => {
-                          e.target.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(
-                            doctor.fullName || 'Doctor'
-                          )}&background=159a87&color=ffffff&size=256`;
-                        }}
-                      />
-                    </div>
-                    <div className="p-3 sm:p-4 text-center">
-                      <h3 className="text-sm sm:text-base font-bold text-[#123b5d] group-hover:text-[#159a87] transition-colors truncate">
-                        {doctorName}
-                      </h3>
-                    </div>
-                  </Link>
-                );
-              })}
+            <div className="space-y-3 max-w-4xl mx-auto">
+              {verifiedDoctors.slice(0, 8).map((doctor) => (
+                <DoctorCard key={doctor.id} doctor={doctor} />
+              ))}
             </div>
           )}
         </div>

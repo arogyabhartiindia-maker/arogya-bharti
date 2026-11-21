@@ -62,6 +62,10 @@ export function DoctorVerification() {
   };
 
   const handlePrintRoster = () => {
+    if (activeTab !== 'VERIFIED') {
+      alert('Printing doctor contacts roster is only available for the Verified Doctors tab.');
+      return;
+    }
     setPrintingRoster(true);
     setTimeout(() => {
       window.print();
@@ -70,6 +74,10 @@ export function DoctorVerification() {
   };
 
   const handlePrintSingleDoctor = (doc) => {
+    if (!doc?.isVerified && doc?.verificationStatus !== 'VERIFIED') {
+      alert('Only verified doctors can have their ID card printed.');
+      return;
+    }
     setPrintingSingleDoctor(doc);
     setTimeout(() => {
       window.print();
@@ -188,18 +196,20 @@ export function DoctorVerification() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
-          <Button
-            variant="secondary"
-            size="sm"
-            icon={Printer}
-            onClick={handlePrintRoster}
-            disabled={filteredDoctors.length === 0}
-            className="shadow-xs font-bold whitespace-nowrap"
-          >
-            Print Doctor Contacts ({filteredDoctors.length})
-          </Button>
-        </div>
+        {activeTab === 'VERIFIED' && (
+          <div className="flex items-center gap-2">
+            <Button
+              variant="secondary"
+              size="sm"
+              icon={Printer}
+              onClick={handlePrintRoster}
+              disabled={filteredDoctors.length === 0}
+              className="shadow-xs font-bold whitespace-nowrap"
+            >
+              Print Doctor Contacts ({filteredDoctors.length})
+            </Button>
+          </div>
+        )}
       </div>
 
       {/* Success Notification Alert */}
@@ -215,59 +225,59 @@ export function DoctorVerification() {
         </div>
       )}
 
-      {/* Tabs */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-[#dce8ec] pb-2">
+      {/* Horizontal Tabs with clean compact labels */}
+      <div className="flex items-center gap-1.5 sm:gap-2 border-b border-[#dce8ec] pb-2 overflow-x-auto">
         <button
           onClick={() => setActiveTab('PENDING')}
-          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${activeTab === 'PENDING'
-            ? 'bg-amber-500 text-white shadow-sm'
+          className={`flex items-center gap-1.5 px-3 py-1.5 sm:px-4 sm:py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap shrink-0 cursor-pointer ${activeTab === 'PENDING'
+            ? 'bg-amber-500 text-white shadow-xs'
             : 'text-[#607586] hover:bg-[#eef7f8] hover:text-[#123b5d]'
             }`}
         >
           <Clock className="w-3.5 h-3.5" />
-          <span>Pending Verifications</span>
-          <span className={`px-2 py-0.5 rounded-full text-[10px] ${activeTab === 'PENDING' ? 'bg-white text-amber-600' : 'bg-amber-100 text-amber-800'}`}>
+          <span>Pending</span>
+          <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${activeTab === 'PENDING' ? 'bg-white text-amber-600' : 'bg-amber-100 text-amber-800'}`}>
             {counts.pending}
           </span>
         </button>
 
         <button
           onClick={() => setActiveTab('VERIFIED')}
-          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${activeTab === 'VERIFIED'
-            ? 'bg-emerald-600 text-white shadow-sm'
+          className={`flex items-center gap-1.5 px-3 py-1.5 sm:px-4 sm:py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap shrink-0 cursor-pointer ${activeTab === 'VERIFIED'
+            ? 'bg-emerald-600 text-white shadow-xs'
             : 'text-[#607586] hover:bg-[#eef7f8] hover:text-[#123b5d]'
             }`}
         >
           <CheckCircle2 className="w-3.5 h-3.5" />
-          <span>Verified Doctors</span>
-          <span className={`px-2 py-0.5 rounded-full text-[10px] ${activeTab === 'VERIFIED' ? 'bg-white text-emerald-700' : 'bg-emerald-100 text-emerald-800'}`}>
+          <span>Verified</span>
+          <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${activeTab === 'VERIFIED' ? 'bg-white text-emerald-700' : 'bg-emerald-100 text-emerald-800'}`}>
             {counts.verified}
           </span>
         </button>
 
         <button
           onClick={() => setActiveTab('REJECTED')}
-          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${activeTab === 'REJECTED'
-            ? 'bg-rose-600 text-white shadow-sm'
+          className={`flex items-center gap-1.5 px-3 py-1.5 sm:px-4 sm:py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap shrink-0 cursor-pointer ${activeTab === 'REJECTED'
+            ? 'bg-rose-600 text-white shadow-xs'
             : 'text-[#607586] hover:bg-[#eef7f8] hover:text-[#123b5d]'
             }`}
         >
           <XCircle className="w-3.5 h-3.5" />
-          <span>Rejected / Needs Revision</span>
-          <span className={`px-2 py-0.5 rounded-full text-[10px] ${activeTab === 'REJECTED' ? 'bg-white text-rose-700' : 'bg-rose-100 text-rose-800'}`}>
+          <span>Rejected</span>
+          <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${activeTab === 'REJECTED' ? 'bg-white text-rose-700' : 'bg-rose-100 text-rose-800'}`}>
             {counts.rejected}
           </span>
         </button>
 
         <button
           onClick={() => setActiveTab('ALL')}
-          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${activeTab === 'ALL'
-            ? 'bg-[#123b5d] text-white shadow-sm'
+          className={`flex items-center gap-1.5 px-3 py-1.5 sm:px-4 sm:py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap shrink-0 cursor-pointer ${activeTab === 'ALL'
+            ? 'bg-[#123b5d] text-white shadow-xs'
             : 'text-[#607586] hover:bg-[#eef7f8] hover:text-[#123b5d]'
             }`}
         >
-          <span>All Registered</span>
-          <span className={`px-2 py-0.5 rounded-full text-[10px] ${activeTab === 'ALL' ? 'bg-white text-[#123b5d]' : 'bg-slate-200 text-slate-700'}`}>
+          <span>All</span>
+          <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${activeTab === 'ALL' ? 'bg-white text-[#123b5d]' : 'bg-slate-200 text-slate-700'}`}>
             {counts.all}
           </span>
         </button>
@@ -433,15 +443,17 @@ export function DoctorVerification() {
               <span className="text-[#607586] font-medium hidden sm:inline">
                 Showing {filteredDoctors.length} of {doctors.length} doctors
               </span>
-              <button
-                type="button"
-                onClick={handlePrintRoster}
-                disabled={filteredDoctors.length === 0}
-                className="inline-flex items-center gap-1.5 px-3 py-1 bg-white border border-[#159a87] text-[#159a87] hover:bg-[#eef7f8] rounded-lg text-xs font-bold transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed shadow-2xs"
-              >
-                <Printer className="w-3.5 h-3.5" />
-                <span>Print Contact List</span>
-              </button>
+              {activeTab === 'VERIFIED' && (
+                <button
+                  type="button"
+                  onClick={handlePrintRoster}
+                  disabled={filteredDoctors.length === 0}
+                  className="inline-flex items-center gap-1.5 px-3 py-1 bg-white border border-[#159a87] text-[#159a87] hover:bg-[#eef7f8] rounded-lg text-xs font-bold transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed shadow-2xs"
+                >
+                  <Printer className="w-3.5 h-3.5" />
+                  <span>Print Contact List</span>
+                </button>
+              )}
             </div>
           </div>
         )}
@@ -547,16 +559,18 @@ export function DoctorVerification() {
                   </Button>
 
                   <div className="flex items-center gap-1.5 shrink-0">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      icon={Printer}
-                      onClick={() => handlePrintSingleDoctor(doc)}
-                      title="Print Doctor's Card"
-                      className="px-2.5 text-xs text-[#159a87] border-[#159a87]/30 hover:bg-[#eef7f8]"
-                    >
-                      <span className="hidden xl:inline">Print Card</span>
-                    </Button>
+                    {isVerified && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        icon={Printer}
+                        onClick={() => handlePrintSingleDoctor(doc)}
+                        title="Print Doctor's Card"
+                        className="px-2.5 text-xs text-[#159a87] border-[#159a87]/30 hover:bg-[#eef7f8]"
+                      >
+                        <span className="hidden xl:inline">Print Card</span>
+                      </Button>
+                    )}
 
                     {isPending && (
                       <Button
@@ -597,15 +611,15 @@ export function DoctorVerification() {
         />
       )}
 
-      {/* Printable Single Doctor Card (When triggered from card) */}
-      {printingSingleDoctor && (
+      {/* Printable Single Doctor Card (When triggered from card - Verified Doctors ONLY) */}
+      {printingSingleDoctor && (printingSingleDoctor.isVerified || printingSingleDoctor.verificationStatus === 'VERIFIED') && (
         <div className="doctor-card-print-container atm-card-print-container">
           <DoctorIdCard doctor={printingSingleDoctor} />
         </div>
       )}
 
-      {/* Printable Filtered Doctors Contact List (Vertical 2-Part Split with Org Name, Name + Phone + Status ONLY) */}
-      {printingRoster && (
+      {/* Printable Filtered Doctors Contact List (Vertical 2-Part Split - Verified Doctors Tab ONLY) */}
+      {printingRoster && activeTab === 'VERIFIED' && (
         <div id="printable-doctor-roster" className="hidden print:block">
           {/* Header with Organization Name, Location (State, Dist, Block) & Print Date */}
           <div className="border-b-2 border-[#123b5d] pb-2.5 mb-3 flex items-center justify-between">

@@ -6,7 +6,6 @@ import {
   Mail,
   Award,
   Building,
-  Share2,
   Printer,
   CheckCircle2,
   ArrowLeft,
@@ -79,21 +78,15 @@ export function DoctorProfilePage() {
   const experienceLabel = doctor.getExperienceLabel ? doctor.getExperienceLabel(lang) : doctor.experienceLabel;
   const chamberAddress = doctor.getFormattedChamberAddress ? doctor.getFormattedChamberAddress(lang) : doctor.formattedChamberAddress;
   const permanentAddress = doctor.getFormattedPermanentAddress ? doctor.getFormattedPermanentAddress(lang) : doctor.formattedPermanentAddress;
+  const isVerifiedDoctor = Boolean(doctor?.isVerified || doctor?.verificationStatus === 'VERIFIED');
+  const canPrintCard = Boolean(isAdmin && isVerifiedDoctor);
 
   const handlePrint = () => {
-    window.print();
-  };
-
-  const handleShare = () => {
-    if (navigator.share) {
-      navigator.share({
-        title: `${displayName} - Arogya Bharti`,
-        url: window.location.href,
-      }).catch(() => { });
-    } else {
-      navigator.clipboard.writeText(window.location.href);
-      alert(`Profile link copied to clipboard!`);
+    if (!canPrintCard) {
+      alert('Only administrators can print ID cards for verified doctors.');
+      return;
     }
+    window.print();
   };
 
   return (
@@ -108,16 +101,13 @@ export function DoctorProfilePage() {
           <span>{t('allDoctors')}</span>
         </Link>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <Button variant="outline" size="sm" icon={Share2} onClick={handleShare}>
-            {t('shareProfile')}
-          </Button>
-          {isAdmin && (
+        {canPrintCard && (
+          <div className="flex flex-wrap items-center gap-2">
             <Button variant="secondary" size="sm" icon={Printer} onClick={handlePrint}>
               Print Doctor's Card
             </Button>
-          )}
-        </div>
+          </div>
+        )}
       </div>
 
       {/* Verification Notice Banners */}
@@ -401,8 +391,8 @@ export function DoctorProfilePage() {
         </div>
       </div>
 
-      {/* Printable Doctor's Card Element (Visible ONLY to Admin for Printing) */}
-      {isAdmin && (
+      {/* Printable Doctor's Card Element (Visible ONLY to Admin for Printing Verified Doctors) */}
+      {canPrintCard && (
         <div className="doctor-card-print-container atm-card-print-container">
           <DoctorIdCard doctor={doctor} />
         </div>

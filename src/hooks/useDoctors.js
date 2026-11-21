@@ -3,6 +3,7 @@ import { collection, getDocs, doc, setDoc, updateDoc, deleteDoc, serverTimestamp
 import { createUserWithEmailAndPassword } from 'firebase/auth';
 import { auth, db } from '../services/firebase';
 import { DoctorModel } from '../models/DoctorModel';
+import { deleteFromImageKit } from '../services/imagekit';
 
 export function useDoctors() {
   const [doctors, setDoctors] = useState([]);
@@ -192,6 +193,10 @@ export function useDoctors() {
 
   const deleteDoctor = async (doctorId) => {
     try {
+      const docToDelete = doctors.find((d) => d.id === doctorId);
+      if (docToDelete?.avatarUrl) {
+        deleteFromImageKit(docToDelete.avatarUrl).catch(() => {});
+      }
       await deleteDoc(doc(db, 'doctors', doctorId));
       setDoctors((prev) => prev.filter((d) => d.id !== doctorId));
     } catch (err) {

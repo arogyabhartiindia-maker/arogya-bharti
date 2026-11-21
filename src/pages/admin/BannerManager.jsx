@@ -11,6 +11,7 @@ import {
   ArrowDown,
 } from 'lucide-react';
 import { useBanners } from '../../hooks/useBanners';
+import { uploadIfLocal, deleteFromImageKit } from '../../services/imagekit';
 import { Button } from '../../components/Button';
 import { Loader } from '../../components/Loader';
 import { ImageUploader } from '../../components/ImageUploader';
@@ -20,6 +21,7 @@ export function BannerManager() {
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editingBanner, setEditingBanner] = useState(null);
+  const [isSaving, setIsSaving] = useState(false);
   const [successBanner, setSuccessBanner] = useState('');
   const [form, setForm] = useState({
     title: '',
@@ -69,22 +71,46 @@ export function BannerManager() {
       return;
     }
 
+    setIsSaving(true);
     try {
+      let finalImageUrl = form.image;
+      if (finalImageUrl.startsWith('data:image/')) {
+        finalImageUrl = await uploadIfLocal(finalImageUrl, {
+          folder: '/banners',
+          fileName: `banner_${Date.now()}.jpg`,
+        });
+      }
+
+      const payload = {
+        ...form,
+        image: finalImageUrl,
+      };
+
       if (editingBanner) {
-        await updateBanner(editingBanner.id, form);
+        // If the banner image changed, remove the old one from ImageKit
+        if (editingBanner.image && editingBanner.image !== finalImageUrl) {
+          deleteFromImageKit(editingBanner.image);
+        }
+        await updateBanner(editingBanner.id, payload);
         showNotification('Hero slider banner updated successfully.');
       } else {
-        await addBanner(form);
+        await addBanner(payload);
         showNotification('New hero slider banner added successfully.');
       }
       setModalOpen(false);
     } catch (err) {
       alert(err.message || 'Failed to save banner.');
+    } finally {
+      setIsSaving(false);
     }
   };
 
   const handleDelete = async (id, title) => {
     if (window.confirm(`Delete banner slide "${title}"?`)) {
+      const bannerToDelete = banners.find((b) => b.id === id);
+      if (bannerToDelete?.image) {
+        deleteFromImageKit(bannerToDelete.image);
+      }
       await deleteBanner(id);
       showNotification('Banner slide deleted.');
     }
@@ -304,7 +330,7 @@ export function BannerManager() {
                 <Button variant="outline" size="sm" type="button" onClick={() => setModalOpen(false)}>
                   Cancel
                 </Button>
-                <Button variant="primary" size="sm" type="submit">
+                <Button variant="primary" size="sm" type="submit" loading={isSaving} disabled={isSaving}>
                   {editingBanner ? 'Update Slide' : 'Save Banner'}
                 </Button>
               </div>

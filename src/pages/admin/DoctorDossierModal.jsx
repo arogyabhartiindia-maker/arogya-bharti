@@ -279,15 +279,17 @@ export function DoctorDossierModal({ doctor, isOpen, onClose, onVerify, onReject
             <Button variant="outline" size="sm" onClick={onClose} className="flex-1 sm:flex-initial justify-center">
               Close Dossier
             </Button>
-            <Button
-              variant="secondary"
-              size="sm"
-              icon={Printer}
-              onClick={() => window.print()}
-              className="flex-1 sm:flex-initial justify-center"
-            >
-              Print Card
-            </Button>
+            {(doctor.isVerified || doctor.verificationStatus === 'VERIFIED') && (
+              <Button
+                variant="secondary"
+                size="sm"
+                icon={Printer}
+                onClick={() => window.print()}
+                className="flex-1 sm:flex-initial justify-center"
+              >
+                Print Card
+              </Button>
+            )}
           </div>
 
           <div className="flex items-center gap-2">
@@ -320,10 +322,12 @@ export function DoctorDossierModal({ doctor, isOpen, onClose, onVerify, onReject
         </div>
       </div>
 
-      {/* Printable Doctor's Card Element (Offscreen on display, printed on print) */}
-      <div className="doctor-card-print-container atm-card-print-container">
-        <DoctorIdCard doctor={doctor} />
-      </div>
+      {/* Printable Doctor's Card Element (Offscreen on display, printed on print for Verified Doctors) */}
+      {(doctor.isVerified || doctor.verificationStatus === 'VERIFIED') && (
+        <div className="doctor-card-print-container atm-card-print-container">
+          <DoctorIdCard doctor={doctor} />
+        </div>
+      )}
     </div>
   );
 }

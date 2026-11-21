@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { collection, getDocs, doc, addDoc, updateDoc, deleteDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '../services/firebase';
 import { EventModel, getEventStatus } from '../models/EventModel';
+import { deleteMultipleFromImageKit } from '../services/imagekit';
 
 export function useEvents() {
   const [events, setEvents] = useState([]);
@@ -116,6 +117,20 @@ export function useEvents() {
 
   const deleteEvent = async (id) => {
     try {
+      const eventToDelete = events.find((e) => e.id === id);
+      if (eventToDelete) {
+        const toDelete = [];
+        if (eventToDelete.bannerUrl) toDelete.push(eventToDelete.bannerUrl);
+        if (Array.isArray(eventToDelete.photos)) {
+          eventToDelete.photos.forEach((p) => {
+            const url = typeof p === 'string' ? p : p?.url;
+            if (url) toDelete.push(url);
+          });
+        }
+        if (toDelete.length > 0) {
+          deleteMultipleFromImageKit(toDelete);
+        }
+      }
       await deleteDoc(doc(db, 'events', id));
     } catch (e) {
       console.warn('Firestore event delete fallback:', e);

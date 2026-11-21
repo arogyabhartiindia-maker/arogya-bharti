@@ -19,6 +19,7 @@ import { STATES_LIST, getDistrictsForState, getBlocksForDistrict } from '../../d
 import { Button } from '../../components/Button';
 import { Loader } from '../../components/Loader';
 import { ImageUploader } from '../../components/ImageUploader';
+import { uploadIfLocal, deleteFromImageKit, deleteMultipleFromImageKit } from '../../services/imagekit';
 import {
   extractYouTubeId,
   getYouTubeThumbnailUrl,
@@ -32,6 +33,7 @@ export function EventsManager() {
   const [filterType, setFilterType] = useState('ALL'); // 'ALL' | 'CURRENT' | 'UPCOMING' | 'PAST'
   const [modalOpen, setModalOpen] = useState(false);
   const [editingEvent, setEditingEvent] = useState(null);
+  const [isSaving, setIsSaving] = useState(false);
   const [successBanner, setSuccessBanner] = useState('');
   const [newYoutubeUrl, setNewYoutubeUrl] = useState('');
   const [youtubeError, setYoutubeError] = useState('');
@@ -194,7 +196,35 @@ export function EventsManager() {
       return;
     }
 
+    setIsSaving(true);
     try {
+      // 1. Upload cover banner if local base64
+      let finalBannerUrl = form.bannerUrl;
+      if (typeof finalBannerUrl === 'string' && finalBannerUrl.startsWith('data:image/')) {
+        finalBannerUrl = await uploadIfLocal(finalBannerUrl, {
+          folder: '/events/banners',
+          fileName: `event_banner_${Date.now()}.jpg`,
+        });
+      }
+
+      // 2. Upload any local gallery photos (supporting both strings and { url: '...' } objects)
+      let finalPhotos = form.photos || [];
+      if (Array.isArray(finalPhotos)) {
+        finalPhotos = await Promise.all(
+          finalPhotos.map(async (photo, idx) => {
+            const rawUrl = typeof photo === 'string' ? photo : photo?.url || '';
+            if (typeof rawUrl === 'string' && rawUrl.startsWith('data:image/')) {
+              const uploadedUrl = await uploadIfLocal(rawUrl, {
+                folder: '/events/gallery',
+                fileName: `event_gallery_${Date.now()}_${idx}.jpg`,
+              });
+              return typeof photo === 'string' ? uploadedUrl : { ...photo, url: uploadedUrl };
+            }
+            return photo;
+          })
+        );
+      }
+
       const geoSummary = [form.block, form.district, form.state].filter(Boolean).join(', ');
       const fullLocation = form.venue.trim()
         ? `${form.venue.trim()}, ${geoSummary}`
@@ -202,11 +232,30 @@ export function EventsManager() {
 
       const payload = {
         ...form,
+        bannerUrl: finalBannerUrl,
+        photos: finalPhotos,
         location: fullLocation,
         type: getEventStatus(form.eventDate),
       };
 
       if (editingEvent) {
+        // If cover banner changed, remove old banner from ImageKit
+        if (editingEvent.bannerUrl && editingEvent.bannerUrl !== finalBannerUrl) {
+          deleteFromImageKit(editingEvent.bannerUrl);
+        }
+
+        // If gallery photos were removed, delete them from ImageKit
+        const oldPhotos = (editingEvent.photos || [])
+          .map((p) => (typeof p === 'string' ? p : p?.url))
+          .filter(Boolean);
+        const currentPhotos = finalPhotos
+          .map((p) => (typeof p === 'string' ? p : p?.url))
+          .filter(Boolean);
+        const removedPhotos = oldPhotos.filter((url) => !currentPhotos.includes(url));
+        if (removedPhotos.length > 0) {
+          deleteMultipleFromImageKit(removedPhotos);
+        }
+
         await updateEvent(editingEvent.id, payload);
         showNotification('Event program updated successfully.');
       } else {
@@ -216,11 +265,27 @@ export function EventsManager() {
       setModalOpen(false);
     } catch (err) {
       alert(err.message || 'Failed to save event.');
+    } finally {
+      setIsSaving(false);
     }
   };
 
   const handleDelete = async (id, title) => {
     if (window.confirm(`Delete event program "${title}"?`)) {
+      const eventToDelete = events.find((e) => e.id === id);
+      if (eventToDelete) {
+        const toDelete = [];
+        if (eventToDelete.bannerUrl) toDelete.push(eventToDelete.bannerUrl);
+        if (Array.isArray(eventToDelete.photos)) {
+          eventToDelete.photos.forEach((p) => {
+            const url = typeof p === 'string' ? p : p?.url;
+            if (url) toDelete.push(url);
+          });
+        }
+        if (toDelete.length > 0) {
+          deleteMultipleFromImageKit(toDelete);
+        }
+      }
       await deleteEvent(id);
       showNotification('Event program deleted.');
     }
@@ -793,7 +858,7 @@ export function EventsManager() {
                 <Button variant="outline" size="sm" type="button" onClick={() => setModalOpen(false)}>
                   Cancel
                 </Button>
-                <Button variant="primary" size="sm" type="submit">
+                <Button variant="primary" size="sm" type="submit" loading={isSaving} disabled={isSaving}>
                   {editingEvent ? 'Update Event' : 'Save Event'}
                 </Button>
               </div>

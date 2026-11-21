@@ -24,7 +24,7 @@ import {
   EyeOff
 } from 'lucide-react';
 import { Button } from '../components/Button';
-import { uploadToImageKit } from '../services/imagekit';
+import { uploadIfLocal } from '../services/imagekit';
 import { compressImage } from '../utils/imageCompressor';
 import { useDoctors } from '../hooks/useDoctors';
 import { useAuth } from '../hooks/useAuth';
@@ -92,6 +92,7 @@ export function DoctorRegisterPage() {
 
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [photoPreview, setPhotoPreview] = useState('');
+  const [pendingPhotoFile, setPendingPhotoFile] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [copiedUpi, setCopiedUpi] = useState(false);
@@ -229,7 +230,7 @@ export function DoctorRegisterPage() {
     }));
   };
 
-  // Photo Upload Handler with Client-side Compression & ImageKit
+  // Photo Selection Handler with Client-side Compression (deferred upload)
   const handlePhotoChange = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -238,19 +239,14 @@ export function DoctorRegisterPage() {
     setErrorMessage('');
 
     try {
-      // 1. Auto-compress photo to ~5 to 10 KB (WebP/JPEG)
+      // 1. Auto-compress photo to ~5 to 10 KB (WebP/JPEG) for instant local preview
       const compressed = await compressImage(file, { preset: 'doctor' });
       setPhotoPreview(compressed.dataUrl);
-
-      // 2. Upload to ImageKit / Cloud Storage
-      const uploadResult = await uploadToImageKit(compressed.file, {
-        folder: '/doctors',
-        fileName: `doc_${Date.now()}_${compressed.file.name}`,
-      });
-      setForm((prev) => ({ ...prev, avatarUrl: uploadResult.url || compressed.dataUrl }));
+      setPendingPhotoFile(compressed.file);
+      setForm((prev) => ({ ...prev, avatarUrl: compressed.dataUrl }));
     } catch (err) {
-      console.error('Image upload/compression error:', err);
-      setErrorMessage(err.message || 'Failed to process or upload photo.');
+      console.error('Image compression error:', err);
+      setErrorMessage(err.message || 'Failed to process photo.');
     } finally {
       setUploadingPhoto(false);
     }
@@ -335,6 +331,19 @@ export function DoctorRegisterPage() {
         throw new Error('Experience is required.');
       }
 
+      // Upload pending photo to ImageKit on submission (deferred upload)
+      let finalAvatarUrl = form.avatarUrl || photoPreview || '';
+      if (pendingPhotoFile || (finalAvatarUrl && finalAvatarUrl.startsWith('data:image/'))) {
+        try {
+          finalAvatarUrl = await uploadIfLocal(pendingPhotoFile || finalAvatarUrl, {
+            folder: '/doctors',
+            fileName: `doc_${Date.now()}.webp`,
+          });
+        } catch (uploadErr) {
+          console.error('Failed to upload doctor photo to ImageKit:', uploadErr);
+        }
+      }
+
       const newDoctor = await registerDoctor({
         fullName: form.fullName,
         phone: form.phone,
@@ -348,7 +357,7 @@ export function DoctorRegisterPage() {
         permanentAddress: form.permanentAddress,
         chamberAddress: form.chamberAddress,
         paymentUtrNo: form.paymentUtrNo,
-        avatarUrl: form.avatarUrl || photoPreview,
+        avatarUrl: finalAvatarUrl,
       });
 
       loginAsDoctor(newDoctor);

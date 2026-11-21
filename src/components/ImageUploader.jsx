@@ -30,15 +30,12 @@ export function ImageUploader({
     // 1. Client-side Canvas Image Compression
     const compressed = await compressImage(file, { preset });
 
-    // 2. Upload to Storage (ImageKit or base64 fallback)
-    const uploadResult = await uploadToImageKit(compressed.file, {
-      folder,
-      fileName: `${preset}_${Date.now()}_${compressed.file.name}`,
-    });
-
-    const finalUrl = uploadResult?.url || compressed.dataUrl;
+    // Deferred upload: Do NOT upload to ImageKit immediately on selection!
+    // Return compressed base64 dataUrl for instant local preview.
+    // Upload to ImageKit happens only when the parent form is Saved.
     return {
-      url: finalUrl,
+      url: compressed.dataUrl,
+      file: compressed.file,
       stats: {
         original: `${compressed.originalSizeKB} KB`,
         compressed: `${compressed.compressedSizeKB} KB`,
@@ -71,7 +68,7 @@ export function ImageUploader({
       for (let i = 0; i < validFiles.length; i++) {
         const file = validFiles[i];
         const progressPrefix = validFiles.length > 1 ? `[${i + 1}/${validFiles.length}] ` : '';
-        setProcessingStatus(`${progressPrefix}Compressing & uploading "${file.name}"...`);
+        setProcessingStatus(`${progressPrefix}Optimizing "${file.name}"...`);
 
         const result = await processSingleFile(file);
         uploadedUrls.push(result.url);

@@ -5,7 +5,6 @@ import {
   MapPin,
   Camera,
   ArrowLeft,
-  Share2,
   Video,
   Play,
   ExternalLink,
@@ -62,22 +61,9 @@ export function EventDetailPage() {
   const location = event.getLocation ? event.getLocation(lang) : event.location;
   const formattedDate = event.getFormattedDate ? event.getFormattedDate(lang) : event.formattedDate;
 
-  const handleShare = () => {
-    if (navigator.share) {
-      navigator.share({
-        title,
-        text: description,
-        url: window.location.href,
-      }).catch(() => {});
-    } else {
-      navigator.clipboard.writeText(window.location.href);
-      alert(`${t('shareProfile')} link copied to clipboard!`);
-    }
-  };
-
   return (
     <div className="py-6 sm:py-12 max-w-4xl mx-auto px-3 sm:px-6">
-      {/* Back button and share */}
+      {/* Back button */}
       <div className="flex items-center justify-between gap-3 sm:gap-4 mb-4 sm:mb-5">
         <Link
           to="/events"
@@ -86,9 +72,6 @@ export function EventDetailPage() {
           <ArrowLeft className="w-4 h-4" />
           <span>{t('events')}</span>
         </Link>
-        <Button variant="outline" size="sm" icon={Share2} onClick={handleShare}>
-          {t('shareProfile')}
-        </Button>
       </div>
 
       {/* Main Event Card (Minimal details: Title, Date, Location, Brief Overview & Photos) */}

@@ -10,6 +10,7 @@ import {
   serverTimestamp,
 } from 'firebase/firestore';
 import { db } from '../services/firebase';
+import { deleteFromImageKit } from '../services/imagekit';
 
 export function useBanners() {
   const [banners, setBanners] = useState([]);
@@ -90,6 +91,10 @@ export function useBanners() {
 
   const deleteBanner = async (id) => {
     try {
+      const bannerToDelete = banners.find((b) => b.id === id);
+      if (bannerToDelete?.image) {
+        deleteFromImageKit(bannerToDelete.image).catch(() => {});
+      }
       await deleteDoc(doc(db, 'banners', id));
     } catch (e) {
       console.warn('Firestore banner delete failed (may be demo id):', e);

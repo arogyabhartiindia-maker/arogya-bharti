@@ -81,3 +81,101 @@ export function getOptimizedImageUrl(baseUrl, { width, height, quality = 80 } = 
   return transformations.length > 0 ? `${baseUrl}?tr=${transformations.join(',')}` : baseUrl;
 }
 
+/**
+ * Upload to ImageKit ONLY when the item is local (a File, Blob, or base64 data:image URL).
+ * If it is already a remote cloud URL (https://...), it is returned unchanged without network calls.
+ */
+export async function uploadIfLocal(urlOrFile, { folder = '/uploads', fileName = null } = {}) {
+  if (!urlOrFile) return '';
+
+  // If already a remote URL, return as-is
+  if (typeof urlOrFile === 'string') {
+    const trimmed = urlOrFile.trim();
+    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+      return trimmed;
+    }
+    // If it's a base64 data URL
+    if (trimmed.startsWith('data:image/')) {
+      try {
+        const res = await fetch(trimmed);
+        const blob = await res.blob();
+        const uploadRes = await uploadToImageKit(blob, {
+          folder,
+          fileName: fileName || `img_${Date.now()}.webp`,
+        });
+        return uploadRes?.url || trimmed;
+      } catch (err) {
+        console.error('Failed to upload base64 to ImageKit:', err);
+        return trimmed;
+      }
+    }
+  }
+
+  // If it's a File or Blob
+  if (urlOrFile instanceof Blob || (typeof File !== 'undefined' && urlOrFile instanceof File)) {
+    const uploadRes = await uploadToImageKit(urlOrFile, { folder, fileName });
+    return uploadRes?.url || '';
+  }
+
+  return String(urlOrFile);
+}
+
+/**
+ * Delete a file from ImageKit by its CDN URL or fileId.
+ * Dispatches to the secure serverless / dev endpoint `/api/imagekit-delete`.
+ */
+export async function deleteFromImageKit(fileIdOrUrl) {
+  if (!fileIdOrUrl || typeof fileIdOrUrl !== 'string') return false;
+  const trimmed = fileIdOrUrl.trim();
+
+  // If local base64 or blob or non-imagekit url, nothing to delete
+  if (trimmed.startsWith('data:') || trimmed.startsWith('blob:') || !trimmed.includes('ik.imagekit.io')) {
+    return false;
+  }
+
+  try {
+    const res = await fetch('/api/imagekit-delete', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ url: trimmed }),
+    });
+
+    if (res.ok) {
+      console.log('Image deleted from ImageKit:', trimmed);
+      return true;
+    } else {
+      console.warn('Failed to delete image from ImageKit:', res.status);
+      return false;
+    }
+  } catch (err) {
+    console.error('Error in deleteFromImageKit:', err);
+    return false;
+  }
+}
+
+/**
+ * Delete multiple files or URLs from ImageKit.
+ */
+export async function deleteMultipleFromImageKit(urlsOrFileIds) {
+  if (!Array.isArray(urlsOrFileIds) || urlsOrFileIds.length === 0) return;
+  const validUrls = urlsOrFileIds.filter(
+    (u) => typeof u === 'string' && u.includes('ik.imagekit.io')
+  );
+  if (validUrls.length === 0) return;
+
+  try {
+    await fetch('/api/imagekit-delete', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ urls: validUrls }),
+    });
+  } catch (err) {
+    console.error('Error in deleteMultipleFromImageKit:', err);
+  }
+}
+
+

@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { usePaymentQr, DEFAULT_PAYMENT_QR, buildUpiUri, buildQrApiUrl } from '../../hooks/usePaymentQr';
 import { isFirebaseConfigured } from '../../services/firebase';
+import { uploadIfLocal, deleteFromImageKit } from '../../services/imagekit';
 import { ImageUploader } from '../../components/ImageUploader';
 import { Button } from '../../components/Button';
 import { Loader } from '../../components/Loader';
@@ -77,9 +78,23 @@ export function PaymentQrManager() {
       return;
     }
 
+    // Upload to ImageKit now on Save (if a new local image was selected)
+    let finalQrImageUrl = form.qrImageUrl?.trim() || '';
+    if (finalQrImageUrl.startsWith('data:image/')) {
+      try {
+        finalQrImageUrl = await uploadIfLocal(finalQrImageUrl, {
+          folder: '/payment_qr',
+          fileName: `qr_${Date.now()}.png`,
+        });
+        setForm((prev) => ({ ...prev, qrImageUrl: finalQrImageUrl }));
+      } catch (uploadErr) {
+        console.error('Failed to upload custom QR image to ImageKit:', uploadErr);
+      }
+    }
+
     const payload = {
-      qrType: form.qrImageUrl?.trim() ? 'custom' : 'generated',
-      qrImageUrl: form.qrImageUrl?.trim() || '',
+      qrType: finalQrImageUrl ? 'custom' : 'generated',
+      qrImageUrl: finalQrImageUrl,
       payeeName: form.payeeName.trim(),
       upiId: form.upiId.trim().toLowerCase(),
       amount: Number(form.amount) || 500,
@@ -87,6 +102,11 @@ export function PaymentQrManager() {
 
     const res = await updateQrSettings(payload);
     if (res.success) {
+      // If QR image was changed or deleted, delete previous image from ImageKit
+      const oldQrUrl = qrSettings?.qrImageUrl;
+      if (oldQrUrl && oldQrUrl !== finalQrImageUrl) {
+        deleteFromImageKit(oldQrUrl);
+      }
       showToast('success', 'Payment QR & details saved to Firebase Cloud!');
     } else {
       const errCode = res.error?.code || '';
@@ -103,6 +123,9 @@ export function PaymentQrManager() {
 
   const handleReset = async () => {
     if (window.confirm('Reset payment QR to default credentials?')) {
+      if (qrSettings?.qrImageUrl) {
+        deleteFromImageKit(qrSettings.qrImageUrl);
+      }
       await resetToDefault();
       setForm({
         qrImageUrl: '',
