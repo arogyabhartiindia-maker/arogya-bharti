@@ -22,11 +22,8 @@ export function Navbar() {
   const navItems = [
     { label: t('home'), path: '/' },
     { label: t('doctors'), path: '/doctors' },
+    { label: t('members'), path: '/members' },
     { label: t('events'), path: '/events' },
-    { label: t('about'), path: '/#about' },
-    { label: t('features'), path: '/#services' },
-    { label: t('committees'), path: '/#states' },
-    { label: t('notices'), path: '/#notices' },
   ];
 
   const handleNavClick = (e, path) => {

@@ -50,6 +50,26 @@ body {
   animation: slideProgress 3000ms linear forwards;
 }
 
+@keyframes noticeMarquee {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-notice-marquee {
+  display: flex;
+  width: max-content;
+  animation: noticeMarquee 36s linear infinite;
+  will-change: transform;
+}
+
+.animate-notice-marquee:hover {
+  animation-play-state: paused;
+}
+
 /* Offscreen on display, perfectly rendered for printing */
 .doctor-card-print-container,
 .atm-card-print-container {

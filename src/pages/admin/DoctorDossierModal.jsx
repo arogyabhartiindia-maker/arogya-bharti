@@ -14,11 +14,14 @@ import {
   Copy,
   Check,
   Printer,
+  Users,
 } from 'lucide-react';
 import { Button } from '../../components/Button';
 import { DoctorIdCard } from '../../components/DoctorIdCard';
+import { useAuth } from '../../hooks/useAuth';
 
-export function DoctorDossierModal({ doctor, isOpen, onClose, onVerify, onReject }) {
+export function DoctorDossierModal({ doctor, isOpen, onClose, onVerify, onReject, onToggleBlockMember }) {
+  const { isAdmin } = useAuth();
   const [copiedUtr, setCopiedUtr] = useState(false);
   const [rejectReason, setRejectReason] = useState('');
   const [showRejectInput, setShowRejectInput] = useState(false);
@@ -79,7 +82,7 @@ export function DoctorDossierModal({ doctor, isOpen, onClose, onVerify, onReject
             />
             <div>
               <h3 className="text-base sm:text-lg font-black leading-tight">
-                {doctor.fullName || 'Doctor Dossier'}
+                {doctor.fullName || 'Doctor Details'}
               </h3>
               <p className="text-xs text-[#d9f0eb]">
                 Membership ID: <span className="font-mono font-bold">{doctor.membershipId}</span>
@@ -238,6 +241,72 @@ export function DoctorDossierModal({ doctor, isOpen, onClose, onVerify, onReject
             </div>
           </div>
 
+          {/* Block Membership Control (Admin Only, Verified Doctors Only) */}
+          {onToggleBlockMember && isAdmin && (doctor.isVerified || doctor.verificationStatus === 'VERIFIED') && (
+            <div className="p-4 rounded-2xl bg-[#eef7f8]/70 border border-[#dce8ec] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="space-y-1.5 flex-1">
+                <div className="flex items-center gap-1.5 text-[#123b5d] font-bold text-xs">
+                  <Users className="w-4 h-4 text-[#159a87]" />
+                  <span>Block Membership</span>
+                  {doctor.isBlockMember && (
+                    <span className="px-2 py-0.5 rounded-full bg-[#159a87] text-white text-[10px] font-bold">
+                      Active
+                    </span>
+                  )}
+                </div>
+                <div className="flex flex-wrap items-center gap-2 text-xs text-[#38566b]">
+                  <span className="px-2.5 py-1 rounded-lg bg-white border border-[#dce8ec] font-semibold">
+                    Block: <strong className="text-[#123b5d]">{doctor.assignedBlock || doctor.block || '—'}</strong>
+                  </span>
+                  <span className="px-2.5 py-1 rounded-lg bg-white border border-[#dce8ec] font-semibold">
+                    Dist: <strong className="text-[#123b5d]">{doctor.district || '—'}</strong>
+                  </span>
+                  <span className="px-2.5 py-1 rounded-lg bg-white border border-[#dce8ec] font-semibold">
+                    State: <strong className="text-[#123b5d]">{doctor.state || '—'}</strong>
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0">
+                {doctor.isBlockMember ? (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={actionLoading}
+                    className="text-rose-600 border-rose-200 hover:bg-rose-50"
+                    onClick={async () => {
+                      setActionLoading(true);
+                      try {
+                        await onToggleBlockMember(doctor, false, '');
+                      } finally {
+                        setActionLoading(false);
+                      }
+                    }}
+                  >
+                    Remove Member
+                  </Button>
+                ) : (
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    icon={Users}
+                    disabled={actionLoading || !(doctor.assignedBlock || doctor.block)}
+                    onClick={async () => {
+                      setActionLoading(true);
+                      try {
+                        await onToggleBlockMember(doctor, true, doctor.assignedBlock || doctor.block);
+                      } finally {
+                        setActionLoading(false);
+                      }
+                    }}
+                  >
+                    Make Block Member
+                  </Button>
+                )}
+              </div>
+            </div>
+          )}
+
           {/* Inline Rejection Input Form */}
           {showRejectInput && (
             <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 space-y-3 animate-in fade-in-50">
@@ -277,7 +346,7 @@ export function DoctorDossierModal({ doctor, isOpen, onClose, onVerify, onReject
         <div className="p-3.5 sm:p-5 border-t border-[#dce8ec] bg-[#fbfdfd] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
           <div className="flex items-center gap-2">
             <Button variant="outline" size="sm" onClick={onClose} className="flex-1 sm:flex-initial justify-center">
-              Close Dossier
+              Close
             </Button>
             {(doctor.isVerified || doctor.verificationStatus === 'VERIFIED') && (
               <Button

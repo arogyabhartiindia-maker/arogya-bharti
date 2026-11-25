@@ -21,6 +21,10 @@ export class DoctorModel {
     verifiedBy = '',
     verifiedAt = null,
     rejectionReason = '',
+    isBlockMember = false,
+    memberBlock = '',
+    memberAssignedBy = '',
+    memberAssignedAt = null,
     createdAt = null,
     createdAtDate = null,
     updatedAt = null,
@@ -74,6 +78,10 @@ export class DoctorModel {
     this.verifiedBy = String(verifiedBy || '').trim();
     this.verifiedAt = verifiedAt || null;
     this.rejectionReason = String(rejectionReason || '').trim();
+    this.isBlockMember = Boolean(isBlockMember);
+    this.memberBlock = String(memberBlock || '').trim();
+    this.memberAssignedBy = String(memberAssignedBy || '').trim();
+    this.memberAssignedAt = memberAssignedAt || null;
 
     this.createdAt = createdAt;
     this.createdAtDate =
@@ -110,6 +118,10 @@ export class DoctorModel {
 
   get block() {
     return this.chamberAddress?.block || this.permanentAddress?.block || '';
+  }
+
+  get assignedBlock() {
+    return this.memberBlock || this.block || '';
   }
 
   get specialization() {
@@ -246,6 +258,10 @@ export class DoctorModel {
       verifiedBy: data.verifiedBy || '',
       verifiedAt: data.verifiedAt || null,
       rejectionReason: data.rejectionReason || '',
+      isBlockMember: Boolean(data.isBlockMember),
+      memberBlock: data.memberBlock || '',
+      memberAssignedBy: data.memberAssignedBy || '',
+      memberAssignedAt: data.memberAssignedAt || null,
       createdAt: data.createdAt || null,
       createdAtDate,
       updatedAt: data.updatedAt || null,
@@ -287,6 +303,10 @@ export class DoctorModel {
       verifiedBy: this.verifiedBy,
       verifiedAt: this.verifiedAt,
       rejectionReason: this.rejectionReason,
+      isBlockMember: this.isBlockMember,
+      memberBlock: this.memberBlock,
+      memberAssignedBy: this.memberAssignedBy,
+      memberAssignedAt: this.memberAssignedAt,
       updatedAt: serverTimestamp(),
     };
 

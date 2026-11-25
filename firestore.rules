@@ -41,7 +41,15 @@ service cloud.firestore {
       allow create: if isAuthenticated() && request.auth.uid == doctorId;
       allow update: if isAdmin()
                     || (isAuthenticated() && request.auth.uid == doctorId
-                        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['verificationStatus', 'isVerified', 'paymentDetails.status']));
+                        && !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+                          'verificationStatus',
+                          'isVerified',
+                          'paymentDetails.status',
+                          'isBlockMember',
+                          'memberBlock',
+                          'memberAssignedBy',
+                          'memberAssignedAt'
+                        ]));
       allow delete: if isAdmin();
     }
 

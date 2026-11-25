@@ -205,6 +205,51 @@ export function useDoctors() {
     }
   };
 
+  const setBlockMemberStatus = async (
+    doctorId,
+    isMember,
+    blockName = '',
+    adminEmail = 'arogyabhartiindia@gmail.com'
+  ) => {
+    try {
+      const now = new Date().toISOString();
+      const targetDoc = doctors.find((d) => d.id === doctorId);
+      if (isMember && targetDoc && !targetDoc.isVerified) {
+        throw new Error('Only verified doctors can become block members.');
+      }
+      const resolvedBlock = isMember
+        ? String(blockName || targetDoc?.memberBlock || targetDoc?.block || '').trim()
+        : '';
+
+      const docRef = doc(db, 'doctors', doctorId);
+      await updateDoc(docRef, {
+        isBlockMember: Boolean(isMember),
+        memberBlock: resolvedBlock,
+        memberAssignedBy: isMember ? adminEmail : '',
+        memberAssignedAt: isMember ? serverTimestamp() : null,
+        updatedAt: serverTimestamp(),
+      });
+
+      setDoctors((prev) =>
+        prev.map((d) => {
+          if (d.id === doctorId) {
+            return new DoctorModel({
+              ...d,
+              isBlockMember: Boolean(isMember),
+              memberBlock: resolvedBlock,
+              memberAssignedBy: isMember ? adminEmail : '',
+              memberAssignedAt: isMember ? now : null,
+            });
+          }
+          return d;
+        })
+      );
+    } catch (err) {
+      console.error('Error updating block member status:', err);
+      throw err;
+    }
+  };
+
   const getDoctorById = (id) => {
     if (!id) return null;
     return doctors.find((doc) => doc.id === id || doc.membershipId === id) || null;
@@ -222,6 +267,7 @@ export function useDoctors() {
     verifyDoctor,
     rejectDoctor,
     deleteDoctor,
+    setBlockMemberStatus,
     getDoctorById,
     getCurrentDoctor,
   };

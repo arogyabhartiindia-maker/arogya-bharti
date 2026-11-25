@@ -11,6 +11,7 @@ import {
   Menu,
   X,
   QrCode,
+  Megaphone,
 } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import { useDoctors } from '../../hooks/useDoctors';
@@ -55,6 +56,11 @@ export function AdminLayout() {
       to: '/admin/banners',
       label: 'Hero Banners',
       icon: ImageIcon,
+    },
+    {
+      to: '/admin/notice',
+      label: 'Notice Bar',
+      icon: Megaphone,
     },
     {
       to: '/admin/payment-qr',

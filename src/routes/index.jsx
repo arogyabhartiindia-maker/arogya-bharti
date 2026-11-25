@@ -1,6 +1,7 @@
 import { Routes, Route } from 'react-router-dom';
 import { HomePage } from '../pages/HomePage';
 import { DoctorsPage } from '../pages/DoctorsPage';
+import { MembersPage } from '../pages/MembersPage';
 import { DoctorProfilePage } from '../pages/DoctorProfilePage';
 import { DoctorRegisterPage } from '../pages/DoctorRegisterPage';
 import { DoctorLoginPage } from '../pages/DoctorLoginPage';
@@ -15,6 +16,7 @@ import { AdminDashboard } from '../pages/admin/AdminDashboard';
 import { DoctorVerification } from '../pages/admin/DoctorVerification';
 import { EventsManager } from '../pages/admin/EventsManager';
 import { BannerManager } from '../pages/admin/BannerManager';
+import { NoticeManager } from '../pages/admin/NoticeManager';
 import { RoleManager } from '../pages/admin/RoleManager';
 import { PaymentQrManager } from '../pages/admin/PaymentQrManager';
 
@@ -23,6 +25,7 @@ export function AppRoutes() {
     <Routes>
       <Route path="/" element={<HomePage />} />
       <Route path="/doctors" element={<DoctorsPage />} />
+      <Route path="/members" element={<MembersPage />} />
       <Route path="/doctors/:id" element={<DoctorProfilePage />} />
       <Route path="/register-doctor" element={<DoctorRegisterPage />} />
       <Route path="/login" element={<DoctorLoginPage />} />
@@ -42,6 +45,7 @@ export function AppRoutes() {
         <Route path="doctors" element={<DoctorVerification />} />
         <Route path="events" element={<EventsManager />} />
         <Route path="banners" element={<BannerManager />} />
+        <Route path="notice" element={<NoticeManager />} />
         <Route path="payment-qr" element={<PaymentQrManager />} />
         <Route
           path="roles"

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Stethoscope, MapPin, Globe } from 'lucide-react';
+import { Stethoscope, MapPin, Globe, Users, Award, CheckCircle2, Megaphone } from 'lucide-react';
 import { HeroSlider } from '../components/HeroSlider';
 import { EventCard } from '../components/EventCard';
 import { DoctorCard } from '../components/DoctorCard';
@@ -10,17 +10,22 @@ import { Loader } from '../components/Loader';
 import { useLanguage } from '../hooks/useLanguage';
 import { useDoctors } from '../hooks/useDoctors';
 import { useEvents } from '../hooks/useEvents';
+import { useNoticeTicker } from '../hooks/useNoticeTicker';
 
 export function HomePage() {
   const { lang, t } = useLanguage();
   const location = useLocation();
   const { doctors, loading: loadingDoctors } = useDoctors();
   const { events, pastEvents, currentEvents, upcomingEvents, loading: loadingEvents } = useEvents();
+  const { noticeSettings } = useNoticeTicker();
 
   // Show only verified doctors on the home page
   const verifiedDoctors = doctors.filter(
     (doc) => doc.isVerified || doc.verificationStatus === 'VERIFIED'
   );
+
+  // Block members (assigned by admin)
+  const blockMembers = verifiedDoctors.filter((doc) => doc.isBlockMember);
 
   const [eventTab, setEventTab] = useState('ALL'); // ALL | CURRENT | UPCOMING | PAST
   const [selectedGalleryEvent, setSelectedGalleryEvent] = useState(null);
@@ -84,8 +89,107 @@ export function HomePage() {
 
   return (
     <div className="w-full overflow-x-hidden">
+      {/* Scrolling Notice Bar */}
+      {noticeSettings?.isActive && noticeSettings?.text?.trim() && (
+        <div className="w-full bg-gradient-to-r from-[#123b5d] via-[#176b87] to-[#159a87] text-white border-b border-white/15">
+          <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2 flex items-center gap-3 overflow-hidden">
+            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-white/15 text-[#f2b84b] text-[10px] sm:text-xs font-black uppercase tracking-wider shrink-0">
+              <Megaphone className="w-3.5 h-3.5" />
+              <span>Notice</span>
+            </span>
+            <div className="flex-1 overflow-hidden">
+              <div className="animate-notice-marquee text-xs sm:text-sm font-semibold whitespace-nowrap">
+                {[0, 1].map((half) => (
+                  <div key={half} className="flex shrink-0 items-center" aria-hidden={half === 1}>
+                    {[0, 1, 2, 3].map((i) => (
+                      <span key={i} className="pr-12">
+                        {noticeSettings.text}
+                      </span>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* 1. Hero Banner Slider */}
       <HeroSlider />
+
+      {/* Block Members Section */}
+      <section id="members" className="scroll-mt-16 sm:scroll-mt-20 py-12 sm:py-16 bg-white border-b border-[#dce8ec]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+            <div>
+              <span className="text-xs font-black uppercase tracking-wider text-[#159a87]">
+                {t('members')}
+              </span>
+              <h2 className="text-2xl sm:text-3xl font-extrabold text-[#123b5d] mt-1">
+                {t('blockMembersTitle')}
+              </h2>
+            </div>
+
+            <Link to="/members" className="w-full sm:w-auto">
+              <Button variant="outline" size="md" icon={Users} className="w-full sm:w-auto">
+                {t('viewAllMembers')} →
+              </Button>
+            </Link>
+          </div>
+
+          {loadingDoctors ? (
+            <Loader size="md" />
+          ) : blockMembers.length === 0 ? (
+            <div className="text-center py-10 px-4 bg-[#fbfdfd] rounded-3xl border border-[#dce8ec] text-[#607586]">
+              <Users className="w-8 h-8 mx-auto text-[#159a87]/50 mb-2" />
+              <p className="text-sm font-semibold text-[#123b5d]">{t('noMembersFound')}</p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {blockMembers.slice(0, 6).map((doc) => {
+                const displayName = doc.getDisplayName ? doc.getDisplayName(lang) : doc.displayName;
+                const locationParts = [doc.assignedBlock, doc.district, doc.state].filter(Boolean).join(', ');
+
+                return (
+                  <div
+                    key={doc.id}
+                    className="bg-[#fbfdfd] rounded-2xl border border-[#dce8ec] p-5 shadow-2xs hover:shadow-md hover:border-[#159a87]/40 transition-all flex flex-col items-center text-center gap-3"
+                  >
+                    <div className="relative shrink-0">
+                      <img
+                        src={doc.photo}
+                        alt={displayName}
+                        className="w-20 h-20 rounded-2xl object-cover border-2 border-[#dce8ec] bg-[#eef7f8]"
+                        loading="lazy"
+                        onError={(e) => {
+                          e.target.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(
+                            doc.fullName || 'Doctor'
+                          )}&background=159a87&color=ffffff&size=256`;
+                        }}
+                      />
+                      <span className="absolute -bottom-1 -right-1 w-5 h-5 bg-[#159a87] text-white rounded-full flex items-center justify-center border-2 border-white shadow-xs">
+                        <CheckCircle2 className="w-3 h-3" />
+                      </span>
+                    </div>
+
+                    <div className="w-full space-y-1 flex flex-col items-center">
+                      <h3 className="text-sm sm:text-base font-bold text-[#123b5d] line-clamp-1">
+                        {displayName}
+                      </h3>
+                      {locationParts && (
+                        <p className="flex items-center justify-center gap-1 text-xs text-[#607586] max-w-full">
+                          <MapPin className="w-3.5 h-3.5 text-[#176b87] shrink-0" />
+                          <span className="truncate">{locationParts}</span>
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </section>
 
       {/* 2. About Section (Mission & Principles) */}
       <section id="about" className="scroll-mt-16 sm:scroll-mt-20 py-12 sm:py-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -396,8 +500,8 @@ export function HomePage() {
               </Link>
             </div>
           ) : (
-            <div className="space-y-3 max-w-4xl mx-auto">
-              {verifiedDoctors.slice(0, 8).map((doctor) => (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {verifiedDoctors.slice(0, 6).map((doctor) => (
                 <DoctorCard key={doctor.id} doctor={doctor} />
               ))}
             </div>

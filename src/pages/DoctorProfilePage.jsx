@@ -189,6 +189,11 @@ export function DoctorProfilePage() {
                   <span>Verification Pending</span>
                 </p>
               )}
+              {doctor.isBlockMember && (
+                <span className="inline-block mt-1.5 px-2.5 py-0.5 rounded-full bg-white/20 text-white text-[10px] font-bold border border-white/30">
+                  {t('blockMemberBadge')}{doctor.assignedBlock ? `: ${doctor.assignedBlock}` : ''}
+                </span>
+              )}
             </div>
           </div>
         </div>
@@ -364,7 +369,7 @@ export function DoctorProfilePage() {
                       <span>Contact & Detailed Information Restricted</span>
                     </div>
                     <p className="text-xs text-[#607586] leading-relaxed">
-                      To safeguard practitioner privacy and institutional standards, full contact numbers, email addresses, and detailed dossier records are restricted to authorized administrators and the doctor.
+                      To safeguard practitioner privacy and institutional standards, full contact numbers, email addresses, and detailed profile records are restricted to authorized administrators and the doctor.
                     </p>
                     {!currentUser && (
                       <div className="pt-1.5">

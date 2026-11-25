@@ -14,6 +14,7 @@ import {
   RotateCcw,
   MapPin,
   Printer,
+  Users,
 } from 'lucide-react';
 import { useDoctors } from '../../hooks/useDoctors';
 import { useAuth } from '../../hooks/useAuth';
@@ -24,8 +25,8 @@ import { DoctorIdCard } from '../../components/DoctorIdCard';
 import { GEO_DATA } from '../../data/geoData';
 
 export function DoctorVerification() {
-  const { doctors, loading, verifyDoctor, rejectDoctor, deleteDoctor } = useDoctors();
-  const { currentUser } = useAuth();
+  const { doctors, loading, verifyDoctor, rejectDoctor, deleteDoctor, setBlockMemberStatus } = useDoctors();
+  const { currentUser, isAdmin } = useAuth();
 
   const [activeTab, setActiveTab] = useState('PENDING'); // 'PENDING' | 'VERIFIED' | 'REJECTED' | 'ALL'
   const [searchQuery, setSearchQuery] = useState('');
@@ -59,6 +60,29 @@ export function DoctorVerification() {
       await deleteDoctor(doctorId);
       showNotification('Doctor record was deleted.');
     }
+  };
+
+  const handleToggleBlockMember = async (doc, makeMember, customBlock) => {
+    if (!isAdmin) {
+      alert('Only administrators can manage block membership.');
+      return;
+    }
+    if (makeMember && !(doc.isVerified || doc.verificationStatus === 'VERIFIED')) {
+      alert('Only verified doctors can become block members.');
+      return;
+    }
+    const adminEmail = currentUser?.email || 'arogyabhartiindia@gmail.com';
+    const targetBlock = customBlock !== undefined ? customBlock : doc.assignedBlock;
+    if (makeMember && !targetBlock) {
+      alert('Block address is required for block membership.');
+      return;
+    }
+    await setBlockMemberStatus(doc.id, makeMember, targetBlock, adminEmail);
+    showNotification(
+      makeMember
+        ? `Dr. ${doc.fullName} is now a member of ${targetBlock} block.`
+        : `Block membership removed for Dr. ${doc.fullName}.`
+    );
   };
 
   const handlePrintRoster = () => {
@@ -148,6 +172,7 @@ export function DoctorVerification() {
       all: doctors.length,
       pending: doctors.filter((d) => d.verificationStatus === 'PENDING').length,
       verified: doctors.filter((d) => d.verificationStatus === 'VERIFIED').length,
+      members: doctors.filter((d) => d.isBlockMember).length,
       rejected: doctors.filter((d) => d.verificationStatus === 'REJECTED').length,
     };
   }, [doctors]);
@@ -158,6 +183,7 @@ export function DoctorVerification() {
       // Tab filter
       if (activeTab === 'PENDING' && doc.verificationStatus !== 'PENDING') return false;
       if (activeTab === 'VERIFIED' && doc.verificationStatus !== 'VERIFIED') return false;
+      if (activeTab === 'MEMBERS' && !doc.isBlockMember) return false;
       if (activeTab === 'REJECTED' && doc.verificationStatus !== 'REJECTED') return false;
 
       // State filter
@@ -252,6 +278,20 @@ export function DoctorVerification() {
           <span>Verified</span>
           <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${activeTab === 'VERIFIED' ? 'bg-white text-emerald-700' : 'bg-emerald-100 text-emerald-800'}`}>
             {counts.verified}
+          </span>
+        </button>
+
+        <button
+          onClick={() => setActiveTab('MEMBERS')}
+          className={`flex items-center gap-1.5 px-3 py-1.5 sm:px-4 sm:py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap shrink-0 cursor-pointer ${activeTab === 'MEMBERS'
+            ? 'bg-[#159a87] text-white shadow-xs'
+            : 'text-[#607586] hover:bg-[#eef7f8] hover:text-[#123b5d]'
+            }`}
+        >
+          <Users className="w-3.5 h-3.5" />
+          <span>Block Members</span>
+          <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${activeTab === 'MEMBERS' ? 'bg-white text-[#159a87]' : 'bg-[#d9f0eb] text-[#087865]'}`}>
+            {counts.members}
           </span>
         </button>
 
@@ -517,6 +557,13 @@ export function DoctorVerification() {
                     </span>
                   </div>
 
+                  {doc.isBlockMember && (
+                    <div className="mb-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#eef7f8] text-[#159a87] border border-[#159a87]/30 text-[11px] font-bold">
+                      <Users className="w-3.5 h-3.5 shrink-0" />
+                      <span>Block Member{doc.assignedBlock ? `: ${doc.assignedBlock}` : ''}</span>
+                    </div>
+                  )}
+
                   {/* Quick Meta */}
                   <div className="space-y-1.5 text-xs text-[#38566b] py-2 border-y border-[#dce8ec]/60 mb-3">
                     <p className="truncate">
@@ -555,7 +602,7 @@ export function DoctorVerification() {
                     onClick={() => setSelectedDoctor(doc)}
                     className="flex-1 min-w-[120px] justify-center text-xs"
                   >
-                    Review Dossier
+                    View Details
                   </Button>
 
                   <div className="flex items-center gap-1.5 shrink-0">
@@ -603,11 +650,12 @@ export function DoctorVerification() {
       {/* Review Dossier Modal */}
       {selectedDoctor && (
         <DoctorDossierModal
-          doctor={selectedDoctor}
+          doctor={doctors.find((d) => d.id === selectedDoctor.id) || selectedDoctor}
           isOpen={Boolean(selectedDoctor)}
           onClose={() => setSelectedDoctor(null)}
           onVerify={handleVerify}
           onReject={handleReject}
+          onToggleBlockMember={handleToggleBlockMember}
         />
       )}
 
