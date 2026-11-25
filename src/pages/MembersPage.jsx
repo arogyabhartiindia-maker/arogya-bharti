@@ -162,7 +162,7 @@ export function MembersPage() {
           <p className="text-sm font-semibold text-[#123b5d]">{t('noMembersFound')}</p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-5 sm:gap-7">
           {filteredMembers.map((doc) => {
             const displayName = doc.getDisplayName ? doc.getDisplayName(lang) : doc.displayName;
             const locationParts = [doc.assignedBlock, doc.district, doc.state].filter(Boolean).join(', ');
@@ -170,13 +170,13 @@ export function MembersPage() {
             return (
               <div
                 key={doc.id}
-                className="bg-white rounded-2xl border border-[#dce8ec] p-5 shadow-2xs hover:shadow-md hover:border-[#159a87]/40 transition-all flex flex-col items-center text-center gap-3 group"
+                className="flex flex-col items-center text-center group"
               >
-                <div className="relative shrink-0">
+                <div className="w-full aspect-square rounded-xl overflow-hidden bg-[#eef7f8] border border-[#dce8ec] shadow-xs">
                   <img
                     src={doc.photo}
                     alt={displayName}
-                    className="w-20 h-20 rounded-2xl object-cover border-2 border-[#dce8ec] bg-[#eef7f8]"
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                     loading="lazy"
                     onError={(e) => {
                       e.target.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(
@@ -184,23 +184,17 @@ export function MembersPage() {
                       )}&background=159a87&color=ffffff&size=256`;
                     }}
                   />
-                  <span className="absolute -bottom-1 -right-1 w-5 h-5 bg-[#159a87] text-white rounded-full flex items-center justify-center border-2 border-white shadow-xs">
-                    <CheckCircle2 className="w-3 h-3" />
-                  </span>
                 </div>
 
-                <div className="w-full space-y-1 flex flex-col items-center">
-                  <h3 className="text-sm sm:text-base font-bold text-[#123b5d] line-clamp-1 group-hover:text-[#159a87] transition-colors">
-                    {displayName}
-                  </h3>
+                <h3 className="mt-2.5 text-sm sm:text-base font-semibold text-[#123b5d] group-hover:text-[#159a87] transition-colors leading-snug line-clamp-2">
+                  {displayName}
+                </h3>
 
-                  {locationParts && (
-                    <p className="flex items-center justify-center gap-1 text-xs text-[#607586] max-w-full">
-                      <MapPin className="w-3.5 h-3.5 text-[#176b87] shrink-0" />
-                      <span className="truncate">{locationParts}</span>
-                    </p>
-                  )}
-                </div>
+                {locationParts && (
+                  <p className="mt-0.5 text-xs text-[#607586] leading-snug line-clamp-2">
+                    {locationParts}
+                  </p>
+                )}
               </div>
             );
           })}

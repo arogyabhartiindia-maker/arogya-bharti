@@ -117,80 +117,6 @@ export function HomePage() {
       {/* 1. Hero Banner Slider */}
       <HeroSlider />
 
-      {/* Block Members Section */}
-      <section id="members" className="scroll-mt-16 sm:scroll-mt-20 py-12 sm:py-16 bg-white border-b border-[#dce8ec]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
-            <div>
-              <span className="text-xs font-black uppercase tracking-wider text-[#159a87]">
-                {t('members')}
-              </span>
-              <h2 className="text-2xl sm:text-3xl font-extrabold text-[#123b5d] mt-1">
-                {t('blockMembersTitle')}
-              </h2>
-            </div>
-
-            <Link to="/members" className="w-full sm:w-auto">
-              <Button variant="outline" size="md" icon={Users} className="w-full sm:w-auto">
-                {t('viewAllMembers')} →
-              </Button>
-            </Link>
-          </div>
-
-          {loadingDoctors ? (
-            <Loader size="md" />
-          ) : blockMembers.length === 0 ? (
-            <div className="text-center py-10 px-4 bg-[#fbfdfd] rounded-3xl border border-[#dce8ec] text-[#607586]">
-              <Users className="w-8 h-8 mx-auto text-[#159a87]/50 mb-2" />
-              <p className="text-sm font-semibold text-[#123b5d]">{t('noMembersFound')}</p>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {blockMembers.slice(0, 6).map((doc) => {
-                const displayName = doc.getDisplayName ? doc.getDisplayName(lang) : doc.displayName;
-                const locationParts = [doc.assignedBlock, doc.district, doc.state].filter(Boolean).join(', ');
-
-                return (
-                  <div
-                    key={doc.id}
-                    className="bg-[#fbfdfd] rounded-2xl border border-[#dce8ec] p-5 shadow-2xs hover:shadow-md hover:border-[#159a87]/40 transition-all flex flex-col items-center text-center gap-3"
-                  >
-                    <div className="relative shrink-0">
-                      <img
-                        src={doc.photo}
-                        alt={displayName}
-                        className="w-20 h-20 rounded-2xl object-cover border-2 border-[#dce8ec] bg-[#eef7f8]"
-                        loading="lazy"
-                        onError={(e) => {
-                          e.target.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(
-                            doc.fullName || 'Doctor'
-                          )}&background=159a87&color=ffffff&size=256`;
-                        }}
-                      />
-                      <span className="absolute -bottom-1 -right-1 w-5 h-5 bg-[#159a87] text-white rounded-full flex items-center justify-center border-2 border-white shadow-xs">
-                        <CheckCircle2 className="w-3 h-3" />
-                      </span>
-                    </div>
-
-                    <div className="w-full space-y-1 flex flex-col items-center">
-                      <h3 className="text-sm sm:text-base font-bold text-[#123b5d] line-clamp-1">
-                        {displayName}
-                      </h3>
-                      {locationParts && (
-                        <p className="flex items-center justify-center gap-1 text-xs text-[#607586] max-w-full">
-                          <MapPin className="w-3.5 h-3.5 text-[#176b87] shrink-0" />
-                          <span className="truncate">{locationParts}</span>
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      </section>
-
       {/* 2. About Section (Mission & Principles) */}
       <section id="about" className="scroll-mt-16 sm:scroll-mt-20 py-12 sm:py-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-14 items-center">
@@ -223,11 +149,6 @@ export function HomePage() {
               <Link to="/register-doctor" className="w-full sm:w-auto">
                 <Button variant="primary" size="md" icon={Stethoscope} className="w-full sm:w-auto">
                   {t('registerDoctorNow')}
-                </Button>
-              </Link>
-              <Link to="/doctors" className="w-full sm:w-auto">
-                <Button variant="outline" size="md" className="w-full sm:w-auto">
-                  {t('doctors')}
                 </Button>
               </Link>
             </div>
@@ -294,7 +215,7 @@ export function HomePage() {
       {/* 4. Digital Features & Services (Cards Grid) */}
       <section id="services" className="scroll-mt-16 sm:scroll-mt-20 py-12 sm:py-20 bg-[#eef7f8]/60 border-y border-[#dce8ec]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center max-w-2xl mx-auto mb-10 sm:mb-12">
+          <div className="text-left sm:text-center max-w-2xl sm:mx-auto mb-10 sm:mb-12">
             <span className="text-xs font-black uppercase tracking-wider text-[#159a87]">
               {t('featureKicker')}
             </span>
@@ -452,6 +373,77 @@ export function HomePage() {
         </div>
       </section>
 
+      {/* Block Members Section */}
+      <section id="members" className="scroll-mt-16 sm:scroll-mt-20 py-14 sm:py-20 bg-white border-t border-[#dce8ec]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="mb-8 sm:mb-10">
+            <span className="text-xs font-black uppercase tracking-wider text-[#159a87]">
+              {t('members')}
+            </span>
+            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[#123b5d] mt-2">
+              {t('blockMembersTitle')}
+            </h2>
+            <p className="text-xs sm:text-sm text-[#607586] mt-1">
+              {t('blockMembersSub')}
+            </p>
+          </div>
+
+          {loadingDoctors ? (
+            <Loader size="md" />
+          ) : blockMembers.length === 0 ? (
+            <div className="text-center py-10 px-4 bg-[#fbfdfd] rounded-3xl border border-[#dce8ec] text-[#607586]">
+              <Users className="w-8 h-8 mx-auto text-[#159a87]/50 mb-2" />
+              <p className="text-sm font-semibold text-[#123b5d]">{t('noMembersFound')}</p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-5 sm:gap-7 max-w-4xl mx-auto">
+              {blockMembers.slice(0, 6).map((doc) => {
+                const displayName = doc.getDisplayName ? doc.getDisplayName(lang) : doc.displayName;
+                const locationParts = [doc.assignedBlock, doc.district, doc.state].filter(Boolean).join(', ');
+
+                return (
+                  <div
+                    key={doc.id}
+                    className="flex flex-col items-center text-center group"
+                  >
+                    <div className="w-full aspect-square rounded-xl overflow-hidden bg-[#eef7f8] border border-[#dce8ec] shadow-xs">
+                      <img
+                        src={doc.photo}
+                        alt={displayName}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                        loading="lazy"
+                        onError={(e) => {
+                          e.target.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(
+                            doc.fullName || 'Doctor'
+                          )}&background=159a87&color=ffffff&size=256`;
+                        }}
+                      />
+                    </div>
+
+                    <h3 className="mt-2.5 text-sm sm:text-base font-semibold text-[#123b5d] group-hover:text-[#159a87] transition-colors leading-snug line-clamp-2">
+                      {displayName}
+                    </h3>
+                    {locationParts && (
+                      <p className="mt-0.5 text-xs text-[#607586] leading-snug line-clamp-2">
+                        {locationParts}
+                      </p>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          <div className="mt-8 flex justify-center">
+            <Link to="/members" className="w-full sm:w-auto">
+              <Button variant="outline" size="md" icon={Users} className="w-full sm:w-auto">
+                {t('viewAllMembers')} →
+              </Button>
+            </Link>
+          </div>
+        </div>
+      </section>
+
       {/* 6. Registered Local Doctors Directory Preview */}
       <section className="py-14 sm:py-20 bg-gradient-to-b from-[#eef7f8]/50 to-white border-t border-[#dce8ec]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -500,7 +492,7 @@ export function HomePage() {
               </Link>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-5 sm:gap-7 max-w-4xl mx-auto">
               {verifiedDoctors.slice(0, 6).map((doctor) => (
                 <DoctorCard key={doctor.id} doctor={doctor} />
               ))}
@@ -511,7 +503,7 @@ export function HomePage() {
 
       {/* 7. State Committees & Organizational Network */}
       <section id="states" className="scroll-mt-16 sm:scroll-mt-20 py-12 sm:py-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="text-center max-w-2xl mx-auto mb-10 sm:mb-12">
+        <div className="text-left sm:text-center max-w-2xl sm:mx-auto mb-10 sm:mb-12">
           <span className="text-xs font-black uppercase tracking-wider text-[#159a87]">
             {t('stateKicker')}
           </span>
@@ -622,7 +614,7 @@ export function HomePage() {
       {/* 9. Call to Action Banner (Dedicated to Doctor Registration) */}
       <section id="contact" className="scroll-mt-16 sm:scroll-mt-20 py-12 sm:py-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="bg-gradient-to-r from-[#123b5d] via-[#176b87] to-[#123b5d] text-white rounded-3xl p-6 sm:p-12 flex flex-col md:flex-row items-center justify-between gap-6 sm:gap-8 shadow-2xl">
-          <div className="space-y-2 text-center md:text-left">
+          <div className="space-y-2 text-left">
             <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black">
               {t('ctaTitle')}
             </h2>
