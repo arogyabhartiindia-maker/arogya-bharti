@@ -54,19 +54,24 @@ export function Footer() {
                 </Link>
               </li>
               <li>
-                <a href="#about" className="hover:text-white hover:underline transition-colors">
+                <Link to="/about" className="hover:text-white hover:underline transition-colors">
                   {t('about')}
-                </a>
+                </Link>
               </li>
               <li>
-                <a href="#services" className="hover:text-white hover:underline transition-colors">
-                  {t('features')}
-                </a>
+                <Link to="/organisation/national-committee" className="hover:text-white hover:underline transition-colors">
+                  {t('navNationalCommittee')}
+                </Link>
               </li>
               <li>
-                <a href="#states" className="hover:text-white hover:underline transition-colors">
-                  {t('committees')}
-                </a>
+                <Link to="/organisation/state-committees" className="hover:text-white hover:underline transition-colors">
+                  {t('navStateCommittees')}
+                </Link>
+              </li>
+              <li>
+                <Link to="/contact" className="hover:text-white hover:underline transition-colors">
+                  {t('contact')}
+                </Link>
               </li>
             </ul>
           </div>

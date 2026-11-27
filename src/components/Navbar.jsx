@@ -1,6 +1,18 @@
-import { useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Menu, X, Globe, UserCheck, Stethoscope, LogIn, LogOut, ShieldCheck } from 'lucide-react';
+import { useState, useEffect, useRef } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import {
+  Menu,
+  X,
+  Globe,
+  UserCheck,
+  Stethoscope,
+  LogIn,
+  LogOut,
+  ShieldCheck,
+  ChevronDown,
+  Mail,
+  Phone,
+} from 'lucide-react';
 import { useLanguage } from '../hooks/useLanguage';
 import { useDoctors } from '../hooks/useDoctors';
 import { useAuth } from '../hooks/useAuth';
@@ -8,132 +20,159 @@ import { Button } from './Button';
 
 export function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [openDropdown, setOpenDropdown] = useState(null);
+  const [mobileAccordion, setMobileAccordion] = useState(null);
   const { lang, setLang, t } = useLanguage();
   const { getDoctorById } = useDoctors();
   const { currentUser, currentDoctor: authDoctor, logout } = useAuth();
   const location = useLocation();
-  const navigate = useNavigate();
+  const navRef = useRef(null);
 
-  const currentDoctor = authDoctor || (currentUser?.doctorId ? getDoctorById(currentUser.doctorId) : null);
+  const currentDoctor =
+    authDoctor || (currentUser?.doctorId ? getDoctorById(currentUser.doctorId) : null);
   const currentDoctorName = currentDoctor
-    ? (currentDoctor.getDisplayName ? currentDoctor.getDisplayName(lang) : currentDoctor.displayName)
+    ? currentDoctor.getDisplayName
+      ? currentDoctor.getDisplayName(lang)
+      : currentDoctor.displayName
     : '';
 
-  const navItems = [
-    { label: t('home'), path: '/' },
-    { label: t('doctors'), path: '/doctors' },
-    { label: t('members'), path: '/members' },
-    { label: t('events'), path: '/events' },
+  // Close menus on route change
+  useEffect(() => {
+    setOpenDropdown(null);
+    setMobileMenuOpen(false);
+  }, [location.pathname]);
+
+  // Close desktop dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (navRef.current && !navRef.current.contains(e.target)) {
+        setOpenDropdown(null);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const navMenus = [
+    {
+      id: 'home',
+      label: t('home'),
+      path: '/',
+    },
+    {
+      id: 'about',
+      label: t('navAbout'),
+      matchPrefix: ['/about', '/philosophy', '/leadership'],
+      children: [
+        { label: t('navAboutOrg'), path: '/about' },
+        { label: t('navPhilosophy'), path: '/philosophy' },
+        { label: t('navLeadership'), path: '/leadership' },
+      ],
+    },
+    {
+      id: 'organisation',
+      label: t('navOrganisation'),
+      matchPrefix: ['/organisation', '/members'],
+      children: [
+        { label: t('navNationalCommittee'), path: '/organisation/national-committee' },
+        { label: t('navStateCommittees'), path: '/organisation/state-committees' },
+        { label: t('navDistrictCommittees'), path: '/organisation/district-committees' },
+        { label: t('navBlockMembers'), path: '/members' },
+      ],
+    },
+    {
+      id: 'membership',
+      label: t('navMembership'),
+      matchPrefix: ['/doctors', '/register-doctor', '/login'],
+      children: [
+        { label: t('navDoctorsDirectory'), path: '/doctors' },
+        { label: t('doctorRegister'), path: '/register-doctor' },
+        ...(currentDoctor
+          ? [{ label: t('myProfile'), path: `/doctors/${currentDoctor.id}` }]
+          : [{ label: t('signIn'), path: '/login' }]),
+      ],
+    },
+    {
+      id: 'media',
+      label: t('navMediaCoverage'),
+      matchPrefix: ['/events', '/media'],
+      children: [
+        { label: t('events'), path: '/events' },
+        { label: t('navMediaGallery'), path: '/media/gallery' },
+        { label: t('navVideoGallery'), path: '/media/videos' },
+      ],
+    },
+    {
+      id: 'downloads',
+      label: t('navDownloads'),
+      path: '/downloads',
+    },
+    {
+      id: 'contact',
+      label: t('contact'),
+      path: '/contact',
+    },
   ];
 
-  const handleNavClick = (e, path) => {
-    setMobileMenuOpen(false);
-
-    if (path.startsWith('/#')) {
-      if (e) e.preventDefault();
-      const id = path.replace('/#', '');
-
-      if (location.pathname === '/') {
-        // Wait for the mobile drawer to collapse (100ms) before scrolling to the exact element position
-        setTimeout(() => {
-          const el = document.getElementById(id);
-          if (el) {
-            el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            window.history.replaceState(null, '', `/#${id}`);
-          }
-        }, 100);
-      } else {
-        navigate(`/#${id}`);
-      }
-    } else {
-      if (path === '/' && location.pathname === '/') {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      }
+  const isMenuActive = (item) => {
+    if (item.path) {
+      return item.path === '/'
+        ? location.pathname === '/'
+        : location.pathname.startsWith(item.path);
     }
+    if (item.matchPrefix) {
+      return item.matchPrefix.some((prefix) => location.pathname.startsWith(prefix));
+    }
+    return false;
   };
 
   return (
-    <>
-      {/* 1. Organization Brand Header (Desktop only: scrolls away naturally) */}
-      <div className="hidden lg:block w-full bg-white border-b border-[#dce8ec]/50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex items-center justify-center text-center">
-          <Link
-            to="/"
-            className="inline-flex items-center justify-center gap-3 group focus:outline-hidden"
-          >
-            {/* Medical Emblem / Official Logo */}
+    <div ref={navRef} className="w-full">
+      {/* 1. Top Organization Brand & Utility Header (Desktop: scrolls away naturally) */}
+      <div className="hidden lg:block w-full bg-white border-b border-[#dce8ec]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-6">
+          {/* Left: Official Logo + Organization Name & Tagline */}
+          <Link to="/" className="flex items-center gap-3.5 group focus:outline-hidden">
             <img
               src="/logo.png"
               alt="Arogya Bharti Logo"
-              className="w-10 h-10 object-contain shrink-0 group-hover:scale-105 transition-transform"
+              className="w-12 h-12 object-contain shrink-0 group-hover:scale-105 transition-transform"
             />
-
-            {/* Organization Full Name */}
-            <h1 className="text-2xl md:text-3xl font-black text-[#123b5d] tracking-tight leading-tight group-hover:text-[#159a87] transition-colors">
-              {t('org')}
-            </h1>
-          </Link>
-        </div>
-      </div>
-
-      {/* 2. Header Bar (Sticky) */}
-      <header className="sticky top-0 z-50 w-full bg-white/95 backdrop-blur-md border-b border-[#dce8ec] shadow-xs">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-14 sm:h-15 gap-4">
-            {/* Small Devices (< lg): ONLY Logo + Org Name on Left */}
-            <div className="lg:hidden flex items-center min-w-0 flex-1 mr-2">
-              <Link to="/" className="flex items-center gap-2.5 min-w-0 group">
-                <img
-                  src="/logo.png"
-                  alt="Arogya Bharti Logo"
-                  className="w-8 h-8 object-contain shrink-0 group-hover:scale-105 transition-transform"
-                />
-                <span className="text-sm sm:text-base font-black text-[#123b5d] tracking-tight leading-tight truncate">
-                  {t('org')}
-                </span>
-              </Link>
+            <div>
+              <h1 className="text-xl xl:text-2xl font-black text-[#123b5d] tracking-tight leading-tight group-hover:text-[#159a87] transition-colors">
+                {t('org')}
+              </h1>
+              <p className="text-[11px] font-bold uppercase tracking-wider text-[#159a87] mt-0.5">
+                {t('topline')}
+              </p>
             </div>
+          </Link>
 
-            {/* Desktop (>= lg): Navigation Links */}
-            <nav className="hidden lg:flex items-center gap-5 xl:gap-7 text-sm font-semibold text-[#38566b]">
-              {navItems.map((item) => {
-                const isInternalHash = item.path.startsWith('/#');
-                if (isInternalHash) {
-                  return (
-                    <a
-                      key={item.label}
-                      href={item.path}
-                      onClick={(e) => handleNavClick(e, item.path)}
-                      className="hover:text-[#159a87] transition-colors whitespace-nowrap py-1 cursor-pointer"
-                    >
-                      {item.label}
-                    </a>
-                  );
-                }
-                const isActive = location.pathname === item.path;
-                return (
-                  <Link
-                    key={item.label}
-                    to={item.path}
-                    className={`hover:text-[#159a87] transition-colors whitespace-nowrap py-1 ${
-                      isActive ? 'text-[#159a87] font-bold border-b-2 border-[#159a87]' : ''
-                    }`}
-                  >
-                    {item.label}
-                  </Link>
-                );
-              })}
-            </nav>
-
-            {/* Desktop (>= lg): Language Selector, Doctor Profile & Register Button */}
-            <div className="hidden lg:flex items-center gap-2.5 shrink-0">
-              {/* Language Selector */}
-              <div className="relative flex items-center">
-                <Globe className="w-4 h-4 text-[#123b5d] absolute left-2.5 pointer-events-none" />
+          {/* Right: Support Info + Language + Account Controls */}
+          <div className="flex flex-col items-end gap-2">
+            {/* Top utility row: Helpline / Email + Language */}
+            <div className="flex items-center gap-4 text-xs text-[#607586]">
+              <Link
+                to="/contact"
+                className="inline-flex items-center gap-1.5 font-semibold text-[#123b5d] hover:text-[#159a87] transition-colors"
+              >
+                <Mail className="w-3.5 h-3.5 text-[#159a87]" />
+                <span>arogyabhartiindia@gmail.com</span>
+              </Link>
+              <span className="text-[#dce8ec]">|</span>
+              <Link
+                to="/contact"
+                className="inline-flex items-center gap-1.5 font-semibold text-[#123b5d] hover:text-[#159a87] transition-colors"
+              >
+                <Phone className="w-3.5 h-3.5 text-[#159a87]" />
+                <span>{t('topright')}</span>
+              </Link>
+              <div className="relative flex items-center ml-1">
+                <Globe className="w-3.5 h-3.5 text-[#123b5d] absolute left-2.5 pointer-events-none" />
                 <select
                   value={lang}
                   onChange={(e) => setLang(e.target.value)}
-                  className="pl-8 pr-3 py-1.5 text-xs font-semibold text-[#123b5d] bg-white border border-[#dce8ec] rounded-xl hover:border-[#159a87] focus:outline-hidden focus:ring-2 focus:ring-[#159a87]/30 transition-all cursor-pointer shadow-xs"
+                  className="pl-7 pr-2.5 py-1 text-xs font-semibold text-[#123b5d] bg-[#eef7f8] border border-[#dce8ec] rounded-lg hover:border-[#159a87] focus:outline-hidden focus:ring-2 focus:ring-[#159a87]/30 transition-all cursor-pointer"
                   aria-label="Choose language"
                 >
                   <option value="bn">বাংলা (BN)</option>
@@ -141,34 +180,26 @@ export function Navbar() {
                   <option value="en">English (EN)</option>
                 </select>
               </div>
+            </div>
 
-              {/* When User / Doctor is Logged In */}
+            {/* Second utility row: Auth / Profile / Admin */}
+            <div className="flex items-center gap-2">
               {currentUser || currentDoctor ? (
-                <div className="flex items-center gap-2">
+                <>
                   {currentUser?.isAdmin && (
                     <Link to="/admin">
-                      <Button
-                        variant="purpleOutline"
-                        size="sm"
-                        icon={ShieldCheck}
-                      >
+                      <Button variant="purpleOutline" size="sm" icon={ShieldCheck}>
                         Admin Desk
                       </Button>
                     </Link>
                   )}
-
-                  {currentDoctor ? (
+                  {currentDoctor && (
                     <Link to={`/doctors/${currentDoctor.id}`}>
-                      <Button
-                        variant="tealOutline"
-                        size="sm"
-                        icon={UserCheck}
-                      >
+                      <Button variant="tealOutline" size="sm" icon={UserCheck}>
                         {currentDoctorName || t('myProfile')}
                       </Button>
                     </Link>
-                  ) : null}
-
+                  )}
                   <Button
                     variant="dangerOutline"
                     size="sm"
@@ -179,29 +210,137 @@ export function Navbar() {
                   >
                     {t('signOut')}
                   </Button>
-                </div>
+                </>
               ) : (
-                /* When NOT Logged In */
-                <div className="flex items-center gap-2">
-                  <Link to="/login">
-                    <Button variant="outline" size="sm" icon={LogIn} className="shadow-xs">
-                      {t('signIn')}
-                    </Button>
-                  </Link>
-                  <Link to="/register-doctor">
-                    <Button variant="primary" size="sm" icon={Stethoscope} className="shadow-xs">
-                      {t('doctorRegister')}
-                    </Button>
-                  </Link>
-                </div>
+                <Link to="/login">
+                  <Button variant="outline" size="sm" icon={LogIn}>
+                    {t('signIn')}
+                  </Button>
+                </Link>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* 2. Main Navigation Bar (Sticky) */}
+      <header className="sticky top-0 z-50 w-full bg-[#123b5d] text-white shadow-md border-b border-[#0d2d46]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center justify-between h-14 lg:h-12">
+            {/* Mobile (< lg): Logo + Org Name on Left */}
+            <div className="lg:hidden flex items-center min-w-0 flex-1 mr-2">
+              <Link to="/" className="flex items-center gap-2.5 min-w-0 group">
+                <img
+                  src="/logo.png"
+                  alt="Arogya Bharti Logo"
+                  className="w-8 h-8 object-contain shrink-0 bg-white rounded-md p-0.5"
+                />
+                <span className="text-sm sm:text-base font-black text-white tracking-tight leading-tight truncate">
+                  {t('org')}
+                </span>
+              </Link>
+            </div>
+
+            {/* Desktop (>= lg): Dark Bar with Flush Teal Hover/Active Dropdowns */}
+            <nav className="hidden lg:flex items-center h-full">
+              {navMenus.map((item) => {
+                const active = isMenuActive(item);
+                const isOpen = openDropdown === item.id;
+
+                if (!item.children) {
+                  return (
+                    <Link
+                      key={item.id}
+                      to={item.path}
+                      className={`h-full flex items-center px-3.5 xl:px-4 text-[12px] xl:text-[13px] font-bold uppercase tracking-wide whitespace-nowrap transition-colors ${
+                        active
+                          ? 'bg-[#159a87] text-white'
+                          : 'text-white/95 hover:bg-[#159a87] hover:text-white'
+                      }`}
+                    >
+                      {item.label}
+                    </Link>
+                  );
+                }
+
+                return (
+                  <div
+                    key={item.id}
+                    className="relative h-full"
+                    onMouseEnter={() => setOpenDropdown(item.id)}
+                    onMouseLeave={() => setOpenDropdown(null)}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setOpenDropdown(isOpen ? null : item.id)}
+                      className={`h-full flex items-center gap-1 px-3.5 xl:px-4 text-[12px] xl:text-[13px] font-bold uppercase tracking-wide whitespace-nowrap transition-colors cursor-pointer ${
+                        isOpen || active
+                          ? 'bg-[#159a87] text-white'
+                          : 'text-white/95 hover:bg-[#159a87] hover:text-white'
+                      }`}
+                      aria-expanded={isOpen}
+                    >
+                      <span>{item.label}</span>
+                      <ChevronDown
+                        className={`w-3.5 h-3.5 transition-transform duration-150 ${
+                          isOpen ? 'rotate-180' : ''
+                        }`}
+                      />
+                    </button>
+
+                    {/* Flush Dropdown Panel */}
+                    {isOpen && (
+                      <div className="absolute left-0 top-full min-w-[235px] bg-[#159a87] text-white shadow-xl border-t border-white/15 z-50">
+                        {item.children.map((sub) => {
+                          const subActive = location.pathname === sub.path;
+                          return (
+                            <Link
+                              key={sub.path}
+                              to={sub.path}
+                              onClick={() => setOpenDropdown(null)}
+                              className={`block px-4 py-2.5 text-[13px] font-semibold border-b border-white/15 last:border-b-0 transition-colors ${
+                                subActive
+                                  ? 'bg-[#0e7c6c] text-white font-bold'
+                                  : 'text-white/95 hover:bg-[#0e7c6c] hover:text-white'
+                              }`}
+                            >
+                              {sub.label}
+                            </Link>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </nav>
+
+            {/* Desktop (>= lg): Right-side Highlighted CTA Button (matching reference style) */}
+            <div className="hidden lg:flex items-center h-full">
+              {currentDoctor ? (
+                <Link
+                  to={`/doctors/${currentDoctor.id}`}
+                  className="h-9 px-4 rounded-md bg-[#f2b84b] hover:bg-[#e5a835] text-[#123b5d] text-xs font-black uppercase tracking-wide inline-flex items-center gap-1.5 shadow-xs transition-colors whitespace-nowrap"
+                >
+                  <UserCheck className="w-3.5 h-3.5" />
+                  <span>{t('myProfile')}</span>
+                </Link>
+              ) : (
+                <Link
+                  to="/register-doctor"
+                  className="h-9 px-4 rounded-md bg-[#f2b84b] hover:bg-[#e5a835] text-[#123b5d] text-xs font-black uppercase tracking-wide inline-flex items-center gap-1.5 shadow-xs transition-colors whitespace-nowrap"
+                >
+                  <Stethoscope className="w-3.5 h-3.5" />
+                  <span>{t('doctorRegister')}</span>
+                </Link>
               )}
             </div>
 
-            {/* Small Devices (< lg): ONLY 3-Bar Hamburger Menu Button on Right */}
+            {/* Mobile (< lg): Hamburger Button */}
             <div className="lg:hidden flex items-center shrink-0">
               <button
                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                className="p-2 rounded-xl border border-[#dce8ec] text-[#123b5d] hover:bg-[#eef7f8] transition-colors cursor-pointer"
+                className="p-2 rounded-lg border border-white/20 text-white hover:bg-white/10 transition-colors cursor-pointer"
                 aria-label="Toggle navigation"
               >
                 {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -215,123 +354,166 @@ export function Navbar() {
           <>
             <div
               onClick={() => setMobileMenuOpen(false)}
-              className="fixed inset-0 top-14 sm:top-15 bg-slate-900/40 backdrop-blur-xs z-40 lg:hidden"
+              className="fixed inset-0 top-14 bg-slate-900/50 backdrop-blur-xs z-40 lg:hidden"
               aria-hidden="true"
             />
-            <div className="lg:hidden absolute top-full left-0 right-0 bg-white border-b border-[#dce8ec] px-4 pt-3.5 pb-6 space-y-3.5 shadow-2xl z-50 max-h-[calc(100vh-4rem)] overflow-y-auto animate-in slide-in-from-top-2">
-              {/* Language Selector inside Mobile Menu */}
-            <div className="flex items-center justify-between p-2.5 rounded-xl bg-[#eef7f8] border border-[#dce8ec]">
-              <span className="text-xs font-bold text-[#123b5d] flex items-center gap-2">
-                <Globe className="w-4 h-4 text-[#159a87]" />
-                <span>ভাষা / Language:</span>
-              </span>
-              <select
-                value={lang}
-                onChange={(e) => setLang(e.target.value)}
-                className="py-1 px-2.5 text-xs font-semibold text-[#123b5d] bg-white border border-[#dce8ec] rounded-lg focus:ring-2 focus:ring-[#159a87]/30 shadow-xs cursor-pointer"
-                aria-label="Choose language"
-              >
-                <option value="bn">বাংলা (BN)</option>
-                <option value="hi">हिन्दी (HI)</option>
-                <option value="en">English (EN)</option>
-              </select>
-            </div>
+            <div className="lg:hidden absolute top-full left-0 right-0 bg-white text-[#183247] border-b border-[#dce8ec] px-4 pt-3.5 pb-6 space-y-3 shadow-2xl z-50 max-h-[calc(100vh-3.5rem)] overflow-y-auto">
+              {/* Language Selector */}
+              <div className="flex items-center justify-between p-2.5 rounded-xl bg-[#eef7f8] border border-[#dce8ec]">
+                <span className="text-xs font-bold text-[#123b5d] flex items-center gap-2">
+                  <Globe className="w-4 h-4 text-[#159a87]" />
+                  <span>ভাষা / Language:</span>
+                </span>
+                <select
+                  value={lang}
+                  onChange={(e) => setLang(e.target.value)}
+                  className="py-1 px-2.5 text-xs font-semibold text-[#123b5d] bg-white border border-[#dce8ec] rounded-lg focus:ring-2 focus:ring-[#159a87]/30 shadow-xs cursor-pointer"
+                  aria-label="Choose language"
+                >
+                  <option value="bn">বাংলা (BN)</option>
+                  <option value="hi">हिन्दी (HI)</option>
+                  <option value="en">English (EN)</option>
+                </select>
+              </div>
 
-            {/* Mobile Nav Links */}
-            <nav className="flex flex-col space-y-1">
-              {navItems.map((item) => {
-                const isInternalHash = item.path.startsWith('/#');
-                if (isInternalHash) {
+              {/* Mobile Nav Links with Accordions */}
+              <nav className="flex flex-col space-y-1">
+                {navMenus.map((item) => {
+                  if (!item.children) {
+                    const active = isMenuActive(item);
+                    return (
+                      <Link
+                        key={item.id}
+                        to={item.path}
+                        onClick={() => setMobileMenuOpen(false)}
+                        className={`px-3 py-2.5 text-sm font-bold rounded-xl transition-colors ${
+                          active
+                            ? 'bg-[#eef7f8] text-[#159a87]'
+                            : 'text-[#123b5d] hover:bg-[#eef7f8] hover:text-[#159a87]'
+                        }`}
+                      >
+                        {item.label}
+                      </Link>
+                    );
+                  }
+
+                  const expanded = mobileAccordion === item.id;
+                  const active = isMenuActive(item);
+
                   return (
-                    <a
-                      key={item.label}
-                      href={item.path}
-                      onClick={(e) => handleNavClick(e, item.path)}
-                      className="px-3 py-2.5 text-sm font-semibold text-[#38566b] hover:bg-[#eef7f8] hover:text-[#159a87] rounded-xl transition-colors cursor-pointer"
-                    >
-                      {item.label}
-                    </a>
+                    <div key={item.id} className="rounded-xl overflow-hidden">
+                      <button
+                        type="button"
+                        onClick={() => setMobileAccordion(expanded ? null : item.id)}
+                        className={`w-full flex items-center justify-between px-3 py-2.5 text-sm font-bold rounded-xl transition-colors cursor-pointer ${
+                          active || expanded
+                            ? 'bg-[#eef7f8] text-[#159a87]'
+                            : 'text-[#123b5d] hover:bg-[#eef7f8]'
+                        }`}
+                      >
+                        <span>{item.label}</span>
+                        <ChevronDown
+                          className={`w-4 h-4 transition-transform ${
+                            expanded ? 'rotate-180' : ''
+                          }`}
+                        />
+                      </button>
+                      {expanded && (
+                        <div className="mt-1 ml-3 pl-3 border-l-2 border-[#159a87]/30 space-y-1">
+                          {item.children.map((sub) => (
+                            <Link
+                              key={sub.path}
+                              to={sub.path}
+                              onClick={() => setMobileMenuOpen(false)}
+                              className={`block px-3 py-2 text-xs sm:text-sm font-semibold rounded-lg transition-colors ${
+                                location.pathname === sub.path
+                                  ? 'bg-[#159a87] text-white'
+                                  : 'text-[#38566b] hover:bg-[#eef7f8] hover:text-[#159a87]'
+                              }`}
+                            >
+                              {sub.label}
+                            </Link>
+                          ))}
+                        </div>
+                      )}
+                    </div>
                   );
-                }
-                const isActive = location.pathname === item.path;
-                return (
-                  <Link
-                    key={item.label}
-                    to={item.path}
-                    onClick={() => setMobileMenuOpen(false)}
-                    className={`px-3 py-2.5 text-sm font-semibold rounded-xl transition-colors ${
-                      isActive ? 'bg-[#eef7f8] text-[#159a87] font-bold' : 'text-[#38566b] hover:bg-[#eef7f8] hover:text-[#159a87]'
-                    }`}
-                  >
-                    {item.label}
-                  </Link>
-                );
-              })}
-            </nav>
+                })}
+              </nav>
 
-            {/* Mobile Actions */}
-            <div className="pt-3 border-t border-[#dce8ec] flex flex-col gap-2">
-              {currentUser || currentDoctor ? (
-                <>
-                  {currentUser?.isAdmin && (
-                    <Link to="/admin" onClick={() => setMobileMenuOpen(false)}>
-                      <Button
-                        variant="purpleOutline"
-                        size="md"
-                        className="w-full justify-center"
-                        icon={ShieldCheck}
+              {/* Mobile Auth & CTA Actions */}
+              <div className="pt-3 border-t border-[#dce8ec] flex flex-col gap-2">
+                {currentUser || currentDoctor ? (
+                  <>
+                    {currentUser?.isAdmin && (
+                      <Link to="/admin" onClick={() => setMobileMenuOpen(false)}>
+                        <Button
+                          variant="purpleOutline"
+                          size="md"
+                          className="w-full justify-center"
+                          icon={ShieldCheck}
+                        >
+                          Admin Desk
+                        </Button>
+                      </Link>
+                    )}
+                    {currentDoctor && (
+                      <Link
+                        to={`/doctors/${currentDoctor.id}`}
+                        onClick={() => setMobileMenuOpen(false)}
                       >
-                        Admin Desk
-                      </Button>
-                    </Link>
-                  )}
-                  {currentDoctor && (
-                    <Link
-                      to={`/doctors/${currentDoctor.id}`}
-                      onClick={() => setMobileMenuOpen(false)}
+                        <Button
+                          variant="tealOutline"
+                          size="md"
+                          className="w-full justify-center"
+                          icon={UserCheck}
+                        >
+                          {t('myProfile')} ({currentDoctorName})
+                        </Button>
+                      </Link>
+                    )}
+                    <Button
+                      variant="dangerOutline"
+                      size="md"
+                      className="w-full justify-center"
+                      icon={LogOut}
+                      onClick={() => {
+                        logout();
+                        setMobileMenuOpen(false);
+                      }}
                     >
+                      {t('signOut')}
+                    </Button>
+                  </>
+                ) : (
+                  <>
+                    <Link to="/login" onClick={() => setMobileMenuOpen(false)}>
                       <Button
-                        variant="tealOutline"
+                        variant="outline"
                         size="md"
                         className="w-full justify-center"
-                        icon={UserCheck}
+                        icon={LogIn}
                       >
-                        {t('myProfile')} ({currentDoctorName})
+                        {t('signIn')}
                       </Button>
                     </Link>
-                  )}
-                  <Button
-                    variant="dangerOutline"
-                    size="md"
-                    className="w-full justify-center"
-                    icon={LogOut}
-                    onClick={() => {
-                      logout();
-                      setMobileMenuOpen(false);
-                    }}
-                  >
-                    {t('signOut')}
-                  </Button>
-                </>
-              ) : (
-                <>
-                  <Link to="/login" onClick={() => setMobileMenuOpen(false)}>
-                    <Button variant="outline" size="md" className="w-full justify-center" icon={LogIn}>
-                      {t('signIn')}
-                    </Button>
-                  </Link>
-                  <Link to="/register-doctor" onClick={() => setMobileMenuOpen(false)}>
-                    <Button variant="primary" size="md" className="w-full justify-center" icon={Stethoscope}>
-                      {t('doctorRegister')}
-                    </Button>
-                  </Link>
-                </>
-              )}
+                    <Link to="/register-doctor" onClick={() => setMobileMenuOpen(false)}>
+                      <Button
+                        variant="primary"
+                        size="md"
+                        className="w-full justify-center"
+                        icon={Stethoscope}
+                      >
+                        {t('doctorRegister')}
+                      </Button>
+                    </Link>
+                  </>
+                )}
+              </div>
             </div>
-          </div>
-        </>
-      )}
-    </header>
-    </>
+          </>
+        )}
+      </header>
+    </div>
   );
 }
