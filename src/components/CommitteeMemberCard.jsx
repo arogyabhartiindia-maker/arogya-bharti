@@ -1,63 +1,87 @@
-import { Link } from 'react-router-dom';
+import { useDoctors } from '../hooks/useDoctors';
+import { useLanguage } from '../hooks/useLanguage';
 
 /**
- * Displays a committee person tile matching the home page Block Members portrait grid style.
+ * Displays a committee person card with a left portrait frame and right details panel
+ * (Designation header, Name, Address, Phone, Email) following the website theme.
  */
-export function CommitteeMemberCard({ member, hideLocation = false }) {
-  const locationText =
-    hideLocation || member.level === 'national'
-      ? ''
-      : [member.district, member.state].filter(Boolean).join(', ');
+export function CommitteeMemberCard({ member }) {
+  const { lang } = useLanguage();
+  const { doctors } = useDoctors();
 
-  const avatarSrc =
+  const linkedDoctor = member.doctorId
+    ? doctors.find((d) => d.id === member.doctorId)
+    : null;
+
+  const resolvedName = member.name || linkedDoctor?.fullName || '';
+  const resolvedPhoto =
     member.photo ||
+    linkedDoctor?.photo ||
     `https://ui-avatars.com/api/?name=${encodeURIComponent(
-      member.name || 'Member'
+      resolvedName || 'Member'
     )}&background=159a87&color=ffffff&size=256`;
 
-  const tileContent = (
-    <>
-      <div className="w-full aspect-square rounded-md overflow-hidden bg-[#eef7f8] border border-[#dce8ec]">
+  const resolvedPhone = member.phone || linkedDoctor?.phone || '';
+  const resolvedEmail = member.email || linkedDoctor?.email || '';
+  const resolvedAddress =
+    (linkedDoctor?.getFormattedPermanentAddress
+      ? linkedDoctor.getFormattedPermanentAddress(lang)
+      : '') ||
+    (linkedDoctor?.getFormattedChamberAddress
+      ? linkedDoctor.getFormattedChamberAddress(lang)
+      : '') ||
+    member.address ||
+    [member.district, member.state].filter(Boolean).join(', ');
+
+  return (
+    <div className="bg-white rounded-2xl border border-[#dce8ec] shadow-xs p-3.5 sm:p-5 flex flex-col sm:flex-row gap-4 sm:gap-6 items-stretch hover:border-[#159a87]/60 transition-colors">
+      {/* Left: Framed Portrait */}
+      <div className="w-full sm:w-44 md:w-48 aspect-square rounded-xl overflow-hidden bg-[#eef7f8] border border-[#dce8ec] shrink-0">
         <img
-          src={avatarSrc}
-          alt={member.name}
-          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+          src={resolvedPhoto}
+          alt={resolvedName}
+          className="w-full h-full object-cover"
           loading="lazy"
           onError={(e) => {
             e.target.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(
-              member.name || 'Member'
+              resolvedName || 'Member'
             )}&background=159a87&color=ffffff&size=256`;
           }}
         />
       </div>
 
-      <h3 className="mt-1.5 sm:mt-2 text-[11px] sm:text-xs font-semibold text-[#123b5d] group-hover:text-[#159a87] transition-colors leading-snug line-clamp-2">
-        {member.name}
-      </h3>
+      {/* Right: Designation & Contact Details */}
+      <div className="flex-1 bg-[#fbfdfd] rounded-xl border border-[#dce8ec]/90 p-4 sm:p-5 flex flex-col justify-center min-w-0">
+        <div className="flex items-center gap-2 pb-2.5 mb-3 border-b-2 border-[#159a87]/75">
+          <img
+            src="/logo.png"
+            alt=""
+            className="w-5 h-5 object-contain shrink-0"
+          />
+          <span className="text-sm sm:text-base font-black uppercase tracking-wide text-[#159a87] truncate">
+            {member.designation}
+          </span>
+        </div>
 
-      {member.designation && (
-        <p className="mt-0.5 text-[10px] sm:text-[11px] font-bold text-[#159a87] leading-tight line-clamp-1">
-          {member.designation}
-        </p>
-      )}
+        <h3 className="text-base sm:text-lg font-extrabold text-[#123b5d] mb-2.5">
+          {resolvedName}
+        </h3>
 
-      {locationText && (
-        <p className="mt-0.5 text-[10px] text-[#607586] leading-tight line-clamp-1">
-          {locationText}
-        </p>
-      )}
-    </>
+        <div className="space-y-1.5 text-xs sm:text-sm text-[#38566b]">
+          <p className="leading-relaxed">
+            <strong className="font-semibold text-[#123b5d]">Address :</strong>{' '}
+            <span>{resolvedAddress || '—'}</span>
+          </p>
+          <p>
+            <strong className="font-semibold text-[#123b5d]">Phone :</strong>{' '}
+            <span>{resolvedPhone || '—'}</span>
+          </p>
+          <p className="break-all">
+            <strong className="font-semibold text-[#123b5d]">Email Id :</strong>{' '}
+            <span>{resolvedEmail || '—'}</span>
+          </p>
+        </div>
+      </div>
+    </div>
   );
-
-  const tileClasses = 'flex flex-col items-center text-center group sm:w-28';
-
-  if (member.doctorId) {
-    return (
-      <Link to={`/doctors/${member.doctorId}`} className={tileClasses}>
-        {tileContent}
-      </Link>
-    );
-  }
-
-  return <div className={tileClasses}>{tileContent}</div>;
 }

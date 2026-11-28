@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Stethoscope, MapPin, Globe, Users, Calendar, Phone, Mail } from 'lucide-react';
+import { Stethoscope, MapPin, Globe, Users, Calendar, Phone, Mail, Award, Building2, Layers, ArrowRight } from 'lucide-react';
 import {
   WhatsAppIcon,
   SOCIAL_LINKS,
@@ -32,9 +32,6 @@ export function HomePage() {
   const verifiedDoctors = doctors.filter(
     (doc) => doc.isVerified || doc.verificationStatus === 'VERIFIED'
   );
-
-  // Block members (assigned by admin)
-  const blockMembers = verifiedDoctors.filter((doc) => doc.isBlockMember);
 
   const [eventTab, setEventTab] = useState('ALL'); // ALL | CURRENT | UPCOMING | PAST
   const [selectedGalleryEvent, setSelectedGalleryEvent] = useState(null);
@@ -247,352 +244,208 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* 2. About Section (Mission & Principles) */}
-      <section id="about" className="scroll-mt-16 sm:scroll-mt-20 py-12 sm:py-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-14 items-center">
-          {/* Left Text */}
-          <div className="space-y-5 sm:space-y-6">
-            <div>
-              <span className="text-xs font-black uppercase tracking-wider text-[#159a87]">
-                {t('aboutKicker')}
-              </span>
-              <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[#123b5d] mt-2">
-                {t('aboutTitle')}
-              </h2>
-            </div>
-            <p className="text-sm sm:text-base text-[#526b7b] leading-relaxed">
-              {t('aboutText')}
-            </p>
-
-            <ul className="space-y-3 pt-2">
-              {[t('about1'), t('about2'), t('about3'), t('about4')].map((item, idx) => (
-                <li key={idx} className="flex items-start gap-3 text-xs sm:text-sm text-[#38566b] font-medium">
-                  <span className="w-5 h-5 rounded-full bg-[#d9f0eb] text-[#087865] flex items-center justify-center shrink-0 text-xs font-bold mt-0.5">
-                    ✓
-                  </span>
-                  <span>{item}</span>
-                </li>
-              ))}
-            </ul>
-
-            <div className="pt-3 flex flex-wrap gap-3">
-              <Link to="/register-doctor" className="w-full sm:w-auto">
-                <Button variant="primary" size="md" icon={Stethoscope} className="w-full sm:w-auto">
-                  {t('registerDoctorNow')}
-                </Button>
-              </Link>
-            </div>
-          </div>
-
-          {/* Right Panel: Our Commitments */}
-          <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[#dce8ec] shadow-xl space-y-6">
-            <div>
-              <h3 className="text-xl font-bold text-[#123b5d]">
-                {t('principles')}
-              </h3>
-              <p className="text-xs sm:text-sm text-[#607586] mt-1 leading-relaxed">
-                {t('principlesText')}
-              </p>
-            </div>
-
-            <div className="space-y-3.5">
-              <div className="flex items-start gap-4 p-4 rounded-2xl bg-[#eef7f8] border border-[#dce8ec]/80">
-                <div className="w-10 h-10 rounded-xl bg-white text-[#159a87] font-black flex items-center justify-center shadow-xs shrink-0 text-sm">
-                  01
-                </div>
-                <div>
-                  <strong className="block text-sm font-bold text-[#123b5d]">
-                    {t('principle1')}
-                  </strong>
-                  <small className="block text-xs text-[#607586] mt-0.5">
-                    {t('principle1d')}
-                  </small>
-                </div>
-              </div>
-
-              <div className="flex items-start gap-4 p-4 rounded-2xl bg-[#eef7f8] border border-[#dce8ec]/80">
-                <div className="w-10 h-10 rounded-xl bg-white text-[#159a87] font-black flex items-center justify-center shadow-xs shrink-0 text-sm">
-                  02
-                </div>
-                <div>
-                  <strong className="block text-sm font-bold text-[#123b5d]">
-                    {t('principle2')}
-                  </strong>
-                  <small className="block text-xs text-[#607586] mt-0.5">
-                    {t('principle2d')}
-                  </small>
-                </div>
-              </div>
-
-              <div className="flex items-start gap-4 p-4 rounded-2xl bg-[#eef7f8] border border-[#dce8ec]/80">
-                <div className="w-10 h-10 rounded-xl bg-white text-[#159a87] font-black flex items-center justify-center shadow-xs shrink-0 text-sm">
-                  03
-                </div>
-                <div>
-                  <strong className="block text-sm font-bold text-[#123b5d]">
-                    {t('principle3')}
-                  </strong>
-                  <small className="block text-xs text-[#607586] mt-0.5">
-                    {t('principle3d')}
-                  </small>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 4. Digital Features & Services (Cards Grid) */}
-      <section id="services" className="scroll-mt-16 sm:scroll-mt-20 py-12 sm:py-20 bg-[#eef7f8]/60 border-y border-[#dce8ec]">
+      {/* 2. Committees & Block Members Directory Links */}
+      <section id="members" className="scroll-mt-16 sm:scroll-mt-20 py-14 sm:py-20 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-left sm:text-center max-w-2xl sm:mx-auto mb-10 sm:mb-12">
+          <div className="mb-8 sm:mb-10">
             <span className="text-xs font-black uppercase tracking-wider text-[#159a87]">
-              {t('featureKicker')}
+              {t('navOrganisation')}
             </span>
             <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[#123b5d] mt-2">
-              {t('featureTitle')}
-            </h2>
-            <p className="text-xs sm:text-sm text-[#607586] mt-2">
-              {t('featureText')}
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            <div className="bg-white rounded-2xl p-6 border border-[#dce8ec] shadow-xs hover:shadow-xl hover:border-[#159a87]/50 transition-all duration-300">
-              <div className="w-12 h-12 rounded-xl bg-[#e5f5f1] text-[#159a87] flex items-center justify-center text-xl font-bold mb-4">
-                🩺
-              </div>
-              <h3 className="text-lg font-bold text-[#123b5d] mb-2">{t('f1')}</h3>
-              <p className="text-xs sm:text-sm text-[#607586] leading-relaxed">{t('f1d')}</p>
-            </div>
-
-            <div className="bg-white rounded-2xl p-6 border border-[#dce8ec] shadow-xs hover:shadow-xl hover:border-[#159a87]/50 transition-all duration-300">
-              <div className="w-12 h-12 rounded-xl bg-[#e5f5f1] text-[#159a87] flex items-center justify-center text-xl font-bold mb-4">
-                ▣
-              </div>
-              <h3 className="text-lg font-bold text-[#123b5d] mb-2">{t('f2')}</h3>
-              <p className="text-xs sm:text-sm text-[#607586] leading-relaxed">{t('f2d')}</p>
-            </div>
-
-            <div className="bg-white rounded-2xl p-6 border border-[#dce8ec] shadow-xs hover:shadow-xl hover:border-[#159a87]/50 transition-all duration-300">
-              <div className="w-12 h-12 rounded-xl bg-[#e5f5f1] text-[#159a87] flex items-center justify-center text-xl font-bold mb-4">
-                ▤
-              </div>
-              <h3 className="text-lg font-bold text-[#123b5d] mb-2">{t('f3')}</h3>
-              <p className="text-xs sm:text-sm text-[#607586] leading-relaxed">{t('f3d')}</p>
-            </div>
-
-            <div className="bg-white rounded-2xl p-6 border border-[#dce8ec] shadow-xs hover:shadow-xl hover:border-[#159a87]/50 transition-all duration-300">
-              <div className="w-12 h-12 rounded-xl bg-[#e5f5f1] text-[#159a87] flex items-center justify-center text-xl font-bold mb-4">
-                🎓
-              </div>
-              <h3 className="text-lg font-bold text-[#123b5d] mb-2">{t('f4')}</h3>
-              <p className="text-xs sm:text-sm text-[#607586] leading-relaxed">{t('f4d')}</p>
-            </div>
-
-            <div className="bg-white rounded-2xl p-6 border border-[#dce8ec] shadow-xs hover:shadow-xl hover:border-[#159a87]/50 transition-all duration-300">
-              <div className="w-12 h-12 rounded-xl bg-[#e5f5f1] text-[#159a87] flex items-center justify-center text-xl font-bold mb-4">
-                📢
-              </div>
-              <h3 className="text-lg font-bold text-[#123b5d] mb-2">{t('f5')}</h3>
-              <p className="text-xs sm:text-sm text-[#607586] leading-relaxed">{t('f5d')}</p>
-            </div>
-
-            <div className="bg-white rounded-2xl p-6 border border-[#dce8ec] shadow-xs hover:shadow-xl hover:border-[#159a87]/50 transition-all duration-300">
-              <div className="w-12 h-12 rounded-xl bg-[#e5f5f1] text-[#159a87] flex items-center justify-center text-xl font-bold mb-4">
-                🤝
-              </div>
-              <h3 className="text-lg font-bold text-[#123b5d] mb-2">{t('f6')}</h3>
-              <p className="text-xs sm:text-sm text-[#607586] leading-relaxed">{t('f6d')}</p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 5. Past & Future Events Showcase */}
-      <section id="events" className="scroll-mt-16 sm:scroll-mt-20 py-12 sm:py-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
-          <div>
-            <span className="text-xs font-black uppercase tracking-wider text-[#159a87]">
-              {t('events')}
-            </span>
-            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[#123b5d] mt-2">
-              {t('eventsTitle')}
+              {lang === 'bn'
+                ? 'কমিটি ও ব্লক সদস্যবৃন্দ'
+                : lang === 'hi'
+                ? 'समितियाँ एवं प्रखंड सदस्य'
+                : 'Committees & Block Members'}
             </h2>
             <p className="text-xs sm:text-sm text-[#607586] mt-1">
-              {t('eventsSubtitle')}
-            </p>
-          </div>
-
-          <div className="flex flex-col items-start md:items-end gap-3 self-start md:self-auto max-w-full">
-            <Link to="/events" className="hidden md:inline-block shrink-0">
-              <Button variant="outline" size="md">
-                {t('seeAllEvents')}
-              </Button>
-            </Link>
-
-            {/* Filter Tabs */}
-            <div className="inline-flex p-1 bg-[#eef7f8] rounded-xl border border-[#dce8ec] overflow-x-auto max-w-full">
-              <button
-                onClick={() => setEventTab('ALL')}
-                className={`px-3 sm:px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
-                  eventTab === 'ALL'
-                    ? 'bg-white text-[#123b5d] shadow-xs'
-                    : 'text-[#607586] hover:text-[#123b5d]'
-                }`}
-              >
-                {t('allEvents')}
-              </button>
-              <button
-                onClick={() => setEventTab('CURRENT')}
-                className={`px-3 sm:px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
-                  eventTab === 'CURRENT'
-                    ? 'bg-amber-500 text-white shadow-xs'
-                    : 'text-[#607586] hover:text-[#123b5d]'
-                }`}
-              >
-                {t('currentTab') || 'Current Events'} ({currentEvents.length})
-              </button>
-              <button
-                onClick={() => setEventTab('UPCOMING')}
-                className={`px-3 sm:px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
-                  eventTab === 'UPCOMING'
-                    ? 'bg-[#159a87] text-white shadow-xs'
-                    : 'text-[#607586] hover:text-[#123b5d]'
-                }`}
-              >
-                {t('upcomingTab')} ({upcomingEvents.length})
-              </button>
-              <button
-                onClick={() => setEventTab('PAST')}
-                className={`px-3 sm:px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
-                  eventTab === 'PAST'
-                    ? 'bg-[#123b5d] text-white shadow-xs'
-                    : 'text-[#607586] hover:text-[#123b5d]'
-                }`}
-              >
-                {t('pastTab')} ({pastEvents.length})
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* Events Grid */}
-        {loadingEvents ? (
-          <Loader size="lg" text={lang === 'bn' ? 'কর্মসূচি ও শিবিরের তথ্য লোড হচ্ছে...' : lang === 'hi' ? 'कार्यक्रम और शिविर लोड हो रहे हैं...' : 'Loading health camps & events...'} />
-        ) : displayedEvents.length === 0 ? (
-          <div className="text-center py-12 px-4 bg-white rounded-3xl border border-[#dce8ec] text-[#607586]">
-            <p className="text-sm font-medium">
               {lang === 'bn'
-                ? 'বর্তমানে কোন কর্মসূচি বা শিবির তালিকাভুক্ত নেই। শীঘ্রই নতুন তালিকা প্রকাশিত হবে।'
+                ? 'জাতীয়, রাজ্য, জেলা কমিটি এবং ব্লক সদস্য তালিকা দেখুন'
                 : lang === 'hi'
-                ? 'वर्तमान में कोई कार्यक्रम सूचीबद्ध नहीं है। जल्द ही नई जानकारी प्रकाशित की जाएगी।'
-                : 'No camps or events are currently listed. Please check back soon.'}
+                ? 'राष्ट्रीय, राज्य, जिला समितियाँ और प्रखंड सदस्य देखें'
+                : 'Visit National, State, District committees and Block Members'}
             </p>
           </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {displayedEvents.map((evt) => (
-              <EventCard
-                key={evt.id}
-                event={evt}
-                onPhotoClick={(item) => setSelectedGalleryEvent(item)}
-              />
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+            {[
+              {
+                to: '/organisation/national-committee',
+                title: t('navNationalCommittee'),
+                desc:
+                  lang === 'bn'
+                    ? 'জাতীয় পর্যায়ের নেতৃত্ব ও পদাধিকারী'
+                    : lang === 'hi'
+                    ? 'राष्ट्रीय स्तर के पदाधिकारी'
+                    : 'National leadership & office bearers',
+                Icon: Award,
+              },
+              {
+                to: '/organisation/state-committees',
+                title: t('navStateCommittees'),
+                desc:
+                  lang === 'bn'
+                    ? 'রাজ্যভিত্তিক কমিটি ও সদস্যবৃন্দ'
+                    : lang === 'hi'
+                    ? 'राज्यवार समितियाँ एवं सदस्य'
+                    : 'State-level committees & members',
+                Icon: Building2,
+              },
+              {
+                to: '/organisation/district-committees',
+                title: t('navDistrictCommittees'),
+                desc:
+                  lang === 'bn'
+                    ? 'জেলাভিত্তিক কমিটি ও ব্লক সূচি'
+                    : lang === 'hi'
+                    ? 'जिलावार समितियाँ एवं ब्लॉक'
+                    : 'District committees & covered blocks',
+                Icon: Layers,
+              },
+              {
+                to: '/members',
+                title: t('navBlockMembers'),
+                desc:
+                  lang === 'bn'
+                    ? 'ব্লক পর্যায়ের নিবন্ধিত সদস্যবৃন্দ'
+                    : lang === 'hi'
+                    ? 'प्रखंड स्तर के सत्यापित सदस्य'
+                    : 'Verified block-level practitioners',
+                Icon: Users,
+              },
+            ].map(({ to, title, desc, Icon }) => (
+              <Link
+                key={to}
+                to={to}
+                className="group bg-[#fbfdfd] rounded-2xl border border-[#dce8ec] p-5 sm:p-6 hover:bg-white hover:border-[#159a87] hover:shadow-md transition-all flex flex-col justify-between"
+              >
+                <div>
+                  <div className="w-11 h-11 rounded-xl bg-[#eef7f8] text-[#159a87] flex items-center justify-center mb-4 group-hover:bg-[#159a87] group-hover:text-white transition-colors">
+                    <Icon className="w-5 h-5" />
+                  </div>
+                  <h3 className="text-base sm:text-lg font-black text-[#123b5d] group-hover:text-[#159a87] transition-colors">
+                    {title}
+                  </h3>
+                  <p className="text-xs text-[#607586] mt-1 leading-relaxed">{desc}</p>
+                </div>
+
+                <div className="mt-4 pt-3 border-t border-[#dce8ec] flex items-center justify-between text-xs font-bold text-[#159a87]">
+                  <span>
+                    {lang === 'bn' ? 'দেখুন' : lang === 'hi' ? 'देखें' : 'Visit'}
+                  </span>
+                  <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                </div>
+              </Link>
             ))}
           </div>
-        )}
-
-        <div className="mt-6 flex justify-center md:hidden">
-          <Link to="/events" className="w-full sm:w-auto">
-            <Button variant="outline" size="md" className="w-full sm:w-auto">
-              {t('seeAllEvents')}
-            </Button>
-          </Link>
         </div>
       </section>
 
-      {/* Block Members Section */}
-      <section id="members" className="scroll-mt-16 sm:scroll-mt-20 py-14 sm:py-20 bg-white border-t border-[#dce8ec]">
+      {/* 3. Past & Future Events Showcase */}
+      <section id="events" className="scroll-mt-16 sm:scroll-mt-20 py-12 sm:py-20 bg-[#fbfdfd] border-t border-[#dce8ec]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 sm:gap-6 mb-8 sm:mb-10">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
             <div>
               <span className="text-xs font-black uppercase tracking-wider text-[#159a87]">
-                {t('members')}
+                {t('events')}
               </span>
               <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[#123b5d] mt-2">
-                {t('blockMembersTitle')}
+                {t('eventsTitle')}
               </h2>
               <p className="text-xs sm:text-sm text-[#607586] mt-1">
-                {t('blockMembersSub')}
+                {t('eventsSubtitle')}
               </p>
             </div>
 
-            <Link to="/members" className="hidden md:inline-block shrink-0">
-              <Button variant="outline" size="md" icon={Users}>
-                {t('viewAllMembers')} →
-              </Button>
-            </Link>
+            <div className="flex flex-col items-start md:items-end gap-3 self-start md:self-auto max-w-full">
+              <Link to="/events" className="hidden md:inline-block shrink-0">
+                <Button variant="outline" size="md">
+                  {t('seeAllEvents')}
+                </Button>
+              </Link>
+
+              {/* Filter Tabs */}
+              <div className="inline-flex p-1 bg-[#eef7f8] rounded-xl border border-[#dce8ec] overflow-x-auto max-w-full">
+                <button
+                  onClick={() => setEventTab('ALL')}
+                  className={`px-3 sm:px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+                    eventTab === 'ALL'
+                      ? 'bg-white text-[#123b5d] shadow-xs'
+                      : 'text-[#607586] hover:text-[#123b5d]'
+                  }`}
+                >
+                  {t('allEvents')}
+                </button>
+                <button
+                  onClick={() => setEventTab('CURRENT')}
+                  className={`px-3 sm:px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+                    eventTab === 'CURRENT'
+                      ? 'bg-amber-500 text-white shadow-xs'
+                      : 'text-[#607586] hover:text-[#123b5d]'
+                  }`}
+                >
+                  {t('currentTab') || 'Current Events'} ({currentEvents.length})
+                </button>
+                <button
+                  onClick={() => setEventTab('UPCOMING')}
+                  className={`px-3 sm:px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+                    eventTab === 'UPCOMING'
+                      ? 'bg-[#159a87] text-white shadow-xs'
+                      : 'text-[#607586] hover:text-[#123b5d]'
+                  }`}
+                >
+                  {t('upcomingTab')} ({upcomingEvents.length})
+                </button>
+                <button
+                  onClick={() => setEventTab('PAST')}
+                  className={`px-3 sm:px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+                    eventTab === 'PAST'
+                      ? 'bg-[#123b5d] text-white shadow-xs'
+                      : 'text-[#607586] hover:text-[#123b5d]'
+                  }`}
+                >
+                  {t('pastTab')} ({pastEvents.length})
+                </button>
+              </div>
+            </div>
           </div>
 
-          {loadingDoctors ? (
-            <Loader size="md" />
-          ) : blockMembers.length === 0 ? (
-            <div className="text-center py-10 px-4 bg-[#fbfdfd] rounded-3xl border border-[#dce8ec] text-[#607586]">
-              <Users className="w-8 h-8 mx-auto text-[#159a87]/50 mb-2" />
-              <p className="text-sm font-semibold text-[#123b5d]">{t('noMembersFound')}</p>
+          {/* Events Grid */}
+          {loadingEvents ? (
+            <Loader size="lg" text={lang === 'bn' ? 'কর্মসূচি ও শিবিরের তথ্য লোড হচ্ছে...' : lang === 'hi' ? 'कार्यक्रम और शिविर लोड हो रहे हैं...' : 'Loading health camps & events...'} />
+          ) : displayedEvents.length === 0 ? (
+            <div className="text-center py-12 px-4 bg-white rounded-3xl border border-[#dce8ec] text-[#607586]">
+              <p className="text-sm font-medium">
+                {lang === 'bn'
+                  ? 'বর্তমানে কোন কর্মসূচি বা শিবির তালিকাভুক্ত নেই। শীঘ্রই নতুন তালিকা প্রকাশিত হবে।'
+                  : lang === 'hi'
+                  ? 'वर्तमान में कोई कार्यक्रम सूचीबद्ध नहीं है। जल्द ही नई जानकारी प्रकाशित की जाएगी।'
+                  : 'No camps or events are currently listed. Please check back soon.'}
+              </p>
             </div>
           ) : (
-            <div className="bg-white rounded-2xl border border-[#dce8ec] shadow-xs p-3.5 sm:p-5 w-full sm:w-fit sm:max-w-full">
-              <div className="grid grid-cols-3 gap-2.5 sm:flex sm:flex-wrap sm:justify-start sm:gap-3.5">
-                {blockMembers.slice(0, 6).map((doc) => {
-                  const displayName = doc.getDisplayName ? doc.getDisplayName(lang) : doc.displayName;
-                  const locationParts = [doc.assignedBlock, doc.district, doc.state].filter(Boolean).join(', ');
-
-                  return (
-                    <div
-                      key={doc.id}
-                      className="flex flex-col items-center text-center group sm:w-28"
-                    >
-                      <div className="w-full aspect-square rounded-md overflow-hidden bg-[#eef7f8] border border-[#dce8ec]">
-                        <img
-                          src={doc.photo}
-                          alt={displayName}
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                          loading="lazy"
-                          onError={(e) => {
-                            e.target.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(
-                              doc.fullName || 'Doctor'
-                            )}&background=159a87&color=ffffff&size=256`;
-                          }}
-                        />
-                      </div>
-
-                      <h3 className="mt-1.5 sm:mt-2 text-[11px] sm:text-xs font-semibold text-[#123b5d] group-hover:text-[#159a87] transition-colors leading-snug line-clamp-2">
-                        {displayName}
-                      </h3>
-                      {locationParts && (
-                        <p className="mt-0.5 text-[10px] sm:text-[11px] text-[#607586] leading-tight line-clamp-1">
-                          {locationParts}
-                        </p>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {displayedEvents.map((evt) => (
+                <EventCard
+                  key={evt.id}
+                  event={evt}
+                  onPhotoClick={(item) => setSelectedGalleryEvent(item)}
+                />
+              ))}
             </div>
           )}
 
           <div className="mt-6 flex justify-center md:hidden">
-            <Link to="/members" className="w-full sm:w-auto">
-              <Button variant="outline" size="md" icon={Users} className="w-full sm:w-auto">
-                {t('viewAllMembers')} →
+            <Link to="/events" className="w-full sm:w-auto">
+              <Button variant="outline" size="md" className="w-full sm:w-auto">
+                {t('seeAllEvents')}
               </Button>
             </Link>
           </div>
         </div>
       </section>
 
-      {/* 6. Registered Local Doctors Directory Preview */}
+      {/* 4. Registered Local Doctors Directory Preview */}
       <section className="py-14 sm:py-20 bg-gradient-to-b from-[#eef7f8]/50 to-white border-t border-[#dce8ec]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10 sm:mb-12">
@@ -664,40 +517,206 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* 7. State Committees & Organizational Network */}
-      <section id="states" className="scroll-mt-16 sm:scroll-mt-20 py-12 sm:py-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="text-left sm:text-center max-w-2xl sm:mx-auto mb-10 sm:mb-12">
-          <span className="text-xs font-black uppercase tracking-wider text-[#159a87]">
-            {t('stateKicker')}
-          </span>
-          <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[#123b5d] mt-2">
-            {t('stateTitle')}
-          </h2>
-          <p className="text-xs sm:text-sm text-[#607586] mt-2">
-            {t('stateText')}
-          </p>
-        </div>
+      {/* 5. State Committees & Organizational Network */}
+      <section id="states" className="scroll-mt-16 sm:scroll-mt-20 py-12 sm:py-20 bg-white border-t border-[#dce8ec]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-left sm:text-center max-w-2xl sm:mx-auto mb-10 sm:mb-12">
+            <span className="text-xs font-black uppercase tracking-wider text-[#159a87]">
+              {t('stateKicker')}
+            </span>
+            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[#123b5d] mt-2">
+              {t('stateTitle')}
+            </h2>
+            <p className="text-xs sm:text-sm text-[#607586] mt-2">
+              {t('stateText')}
+            </p>
+          </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5 sm:gap-6">
-          {stateList.map((st) => (
-            <Link
-              key={st.key}
-              to={`/doctors?state=${encodeURIComponent(st.key)}`}
-              className="bg-white border border-[#dce8ec] rounded-2xl p-4 sm:p-6 flex flex-col items-center justify-center text-center shadow-xs hover:border-[#159a87] hover:shadow-md hover:-translate-y-0.5 transition-all group"
-            >
-              <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-[#eef7f8] text-[#159a87] flex items-center justify-center mb-2.5 sm:mb-3 group-hover:bg-[#159a87] group-hover:text-white transition-colors shadow-2xs">
-                {st.key === 'Others' ? <Globe className="w-5 h-5" /> : <MapPin className="w-5 h-5" />}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5 sm:gap-6">
+            {stateList.map((st) => (
+              <Link
+                key={st.key}
+                to={`/doctors?state=${encodeURIComponent(st.key)}`}
+                className="bg-white border border-[#dce8ec] rounded-2xl p-4 sm:p-6 flex flex-col items-center justify-center text-center shadow-xs hover:border-[#159a87] hover:shadow-md hover:-translate-y-0.5 transition-all group"
+              >
+                <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-[#eef7f8] text-[#159a87] flex items-center justify-center mb-2.5 sm:mb-3 group-hover:bg-[#159a87] group-hover:text-white transition-colors shadow-2xs">
+                  {st.key === 'Others' ? <Globe className="w-5 h-5" /> : <MapPin className="w-5 h-5" />}
+                </div>
+                <strong className="text-sm sm:text-base font-bold text-[#123b5d] group-hover:text-[#159a87] transition-colors">
+                  {st.name}
+                </strong>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 6. About Section (Mission & Principles) */}
+      <section id="about" className="scroll-mt-16 sm:scroll-mt-20 py-12 sm:py-20 border-t border-[#dce8ec]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-14 items-center">
+            {/* Left Text */}
+            <div className="space-y-5 sm:space-y-6">
+              <div>
+                <span className="text-xs font-black uppercase tracking-wider text-[#159a87]">
+                  {t('aboutKicker')}
+                </span>
+                <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[#123b5d] mt-2">
+                  {t('aboutTitle')}
+                </h2>
               </div>
-              <strong className="text-sm sm:text-base font-bold text-[#123b5d] group-hover:text-[#159a87] transition-colors">
-                {st.name}
-              </strong>
-            </Link>
-          ))}
+              <p className="text-sm sm:text-base text-[#526b7b] leading-relaxed">
+                {t('aboutText')}
+              </p>
+
+              <ul className="space-y-3 pt-2">
+                {[t('about1'), t('about2'), t('about3'), t('about4')].map((item, idx) => (
+                  <li key={idx} className="flex items-start gap-3 text-xs sm:text-sm text-[#38566b] font-medium">
+                    <span className="w-5 h-5 rounded-full bg-[#d9f0eb] text-[#087865] flex items-center justify-center shrink-0 text-xs font-bold mt-0.5">
+                      ✓
+                    </span>
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+
+              <div className="pt-3 flex flex-wrap gap-3">
+                <Link to="/register-doctor" className="w-full sm:w-auto">
+                  <Button variant="primary" size="md" icon={Stethoscope} className="w-full sm:w-auto">
+                    {t('registerDoctorNow')}
+                  </Button>
+                </Link>
+              </div>
+            </div>
+
+            {/* Right Panel: Our Commitments */}
+            <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[#dce8ec] shadow-xl space-y-6">
+              <div>
+                <h3 className="text-xl font-bold text-[#123b5d]">
+                  {t('principles')}
+                </h3>
+                <p className="text-xs sm:text-sm text-[#607586] mt-1 leading-relaxed">
+                  {t('principlesText')}
+                </p>
+              </div>
+
+              <div className="space-y-3.5">
+                <div className="flex items-start gap-4 p-4 rounded-2xl bg-[#eef7f8] border border-[#dce8ec]/80">
+                  <div className="w-10 h-10 rounded-xl bg-white text-[#159a87] font-black flex items-center justify-center shadow-xs shrink-0 text-sm">
+                    01
+                  </div>
+                  <div>
+                    <strong className="block text-sm font-bold text-[#123b5d]">
+                      {t('principle1')}
+                    </strong>
+                    <small className="block text-xs text-[#607586] mt-0.5">
+                      {t('principle1d')}
+                    </small>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-4 p-4 rounded-2xl bg-[#eef7f8] border border-[#dce8ec]/80">
+                  <div className="w-10 h-10 rounded-xl bg-white text-[#159a87] font-black flex items-center justify-center shadow-xs shrink-0 text-sm">
+                    02
+                  </div>
+                  <div>
+                    <strong className="block text-sm font-bold text-[#123b5d]">
+                      {t('principle2')}
+                    </strong>
+                    <small className="block text-xs text-[#607586] mt-0.5">
+                      {t('principle2d')}
+                    </small>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-4 p-4 rounded-2xl bg-[#eef7f8] border border-[#dce8ec]/80">
+                  <div className="w-10 h-10 rounded-xl bg-white text-[#159a87] font-black flex items-center justify-center shadow-xs shrink-0 text-sm">
+                    03
+                  </div>
+                  <div>
+                    <strong className="block text-sm font-bold text-[#123b5d]">
+                      {t('principle3')}
+                    </strong>
+                    <small className="block text-xs text-[#607586] mt-0.5">
+                      {t('principle3d')}
+                    </small>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 7. Digital Features & Services (Cards Grid) */}
+      <section id="services" className="scroll-mt-16 sm:scroll-mt-20 py-12 sm:py-20 bg-[#eef7f8]/60 border-y border-[#dce8ec]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-left sm:text-center max-w-2xl sm:mx-auto mb-10 sm:mb-12">
+            <span className="text-xs font-black uppercase tracking-wider text-[#159a87]">
+              {t('featureKicker')}
+            </span>
+            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[#123b5d] mt-2">
+              {t('featureTitle')}
+            </h2>
+            <p className="text-xs sm:text-sm text-[#607586] mt-2">
+              {t('featureText')}
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="bg-white rounded-2xl p-6 border border-[#dce8ec] shadow-xs hover:shadow-xl hover:border-[#159a87]/50 transition-all duration-300">
+              <div className="w-12 h-12 rounded-xl bg-[#e5f5f1] text-[#159a87] flex items-center justify-center text-xl font-bold mb-4">
+                🩺
+              </div>
+              <h3 className="text-lg font-bold text-[#123b5d] mb-2">{t('f1')}</h3>
+              <p className="text-xs sm:text-sm text-[#607586] leading-relaxed">{t('f1d')}</p>
+            </div>
+
+            <div className="bg-white rounded-2xl p-6 border border-[#dce8ec] shadow-xs hover:shadow-xl hover:border-[#159a87]/50 transition-all duration-300">
+              <div className="w-12 h-12 rounded-xl bg-[#e5f5f1] text-[#159a87] flex items-center justify-center text-xl font-bold mb-4">
+                ▣
+              </div>
+              <h3 className="text-lg font-bold text-[#123b5d] mb-2">{t('f2')}</h3>
+              <p className="text-xs sm:text-sm text-[#607586] leading-relaxed">{t('f2d')}</p>
+            </div>
+
+            <div className="bg-white rounded-2xl p-6 border border-[#dce8ec] shadow-xs hover:shadow-xl hover:border-[#159a87]/50 transition-all duration-300">
+              <div className="w-12 h-12 rounded-xl bg-[#e5f5f1] text-[#159a87] flex items-center justify-center text-xl font-bold mb-4">
+                ▤
+              </div>
+              <h3 className="text-lg font-bold text-[#123b5d] mb-2">{t('f3')}</h3>
+              <p className="text-xs sm:text-sm text-[#607586] leading-relaxed">{t('f3d')}</p>
+            </div>
+
+            <div className="bg-white rounded-2xl p-6 border border-[#dce8ec] shadow-xs hover:shadow-xl hover:border-[#159a87]/50 transition-all duration-300">
+              <div className="w-12 h-12 rounded-xl bg-[#e5f5f1] text-[#159a87] flex items-center justify-center text-xl font-bold mb-4">
+                🎓
+              </div>
+              <h3 className="text-lg font-bold text-[#123b5d] mb-2">{t('f4')}</h3>
+              <p className="text-xs sm:text-sm text-[#607586] leading-relaxed">{t('f4d')}</p>
+            </div>
+
+            <div className="bg-white rounded-2xl p-6 border border-[#dce8ec] shadow-xs hover:shadow-xl hover:border-[#159a87]/50 transition-all duration-300">
+              <div className="w-12 h-12 rounded-xl bg-[#e5f5f1] text-[#159a87] flex items-center justify-center text-xl font-bold mb-4">
+                📢
+              </div>
+              <h3 className="text-lg font-bold text-[#123b5d] mb-2">{t('f5')}</h3>
+              <p className="text-xs sm:text-sm text-[#607586] leading-relaxed">{t('f5d')}</p>
+            </div>
+
+            <div className="bg-white rounded-2xl p-6 border border-[#dce8ec] shadow-xs hover:shadow-xl hover:border-[#159a87]/50 transition-all duration-300">
+              <div className="w-12 h-12 rounded-xl bg-[#e5f5f1] text-[#159a87] flex items-center justify-center text-xl font-bold mb-4">
+                🤝
+              </div>
+              <h3 className="text-lg font-bold text-[#123b5d] mb-2">{t('f6')}</h3>
+              <p className="text-xs sm:text-sm text-[#607586] leading-relaxed">{t('f6d')}</p>
+            </div>
+          </div>
         </div>
       </section>
 
       {/* Call to Action Banner (Dedicated to Doctor Registration) */}
-      <section id="contact" className="scroll-mt-16 sm:scroll-mt-20 pt-4 sm:pt-6 pb-12 sm:pb-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <section id="contact" className="scroll-mt-16 sm:scroll-mt-20 py-12 sm:py-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="bg-gradient-to-r from-[#123b5d] via-[#176b87] to-[#123b5d] text-white rounded-3xl p-6 sm:p-12 flex flex-col md:flex-row items-center justify-between gap-6 sm:gap-8 shadow-2xl">
           <div className="space-y-2 text-left">
             <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black">

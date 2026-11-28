@@ -197,6 +197,10 @@ export function CommitteeManager() {
 
       setBusyId(doc.id);
       try {
+        const resolvedAddress =
+          doc.formattedPermanentAddress ||
+          doc.formattedChamberAddress ||
+          [doc.block, doc.district, doc.state].filter(Boolean).join(', ');
         const res = await addCommitteeMember({
           doctorId: doc.id,
           membershipId: doc.membershipId || '',
@@ -207,6 +211,8 @@ export function CommitteeManager() {
           district: level === 'district' ? doc.district || '' : '',
           photo: doc.photo || '',
           phone: doc.phone || '',
+          email: doc.email || '',
+          address: resolvedAddress,
         });
 
         if (res.success) {

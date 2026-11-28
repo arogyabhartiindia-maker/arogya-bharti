@@ -178,12 +178,10 @@ export function StateCommitteesPage() {
                     </span>
                   </div>
 
-                  <div className="bg-white rounded-2xl border border-[#dce8ec] shadow-xs p-3.5 sm:p-5 w-full sm:w-fit sm:max-w-full">
-                    <div className="grid grid-cols-3 gap-2.5 sm:flex sm:flex-wrap sm:justify-start sm:gap-3.5">
-                      {members.map((member) => (
-                        <CommitteeMemberCard key={member.id} member={member} hideLocation />
-                      ))}
-                    </div>
+                  <div className="space-y-4 max-w-4xl mx-auto">
+                    {members.map((member) => (
+                      <CommitteeMemberCard key={member.id} member={member} />
+                    ))}
                   </div>
                 </div>
               ))}
@@ -192,47 +190,67 @@ export function StateCommitteesPage() {
         )}
 
         {/* State Cards Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          {statesList.map((state) => (
-            <Link
-              key={state.name}
-              to={`/organisation/district-committees?state=${encodeURIComponent(state.name)}`}
-              className="group bg-white rounded-2xl border border-[#dce8ec] p-6 hover:border-[#159a87] hover:shadow-md transition-all flex flex-col justify-between"
-            >
-              <div>
-                <div className="flex items-start justify-between gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-[#eef7f8] text-[#159a87] flex items-center justify-center shrink-0 group-hover:bg-[#159a87] group-hover:text-white transition-colors">
-                    <MapPin className="w-5 h-5" />
+        <div className="pt-6 sm:pt-8 space-y-5">
+          <div className="pb-3 border-b border-[#dce8ec] flex items-center justify-between gap-3">
+            <div>
+              <span className="text-xs font-black uppercase tracking-wider text-[#159a87]">
+                {t('navStateCommittees')}
+              </span>
+              <h2 className="text-xl sm:text-2xl font-black text-[#123b5d] mt-1">
+                {lang === 'bn'
+                  ? 'সকল রাজ্য দেখুন'
+                  : lang === 'hi'
+                  ? 'सभी राज्य देखें'
+                  : 'Explore All States'}
+              </h2>
+            </div>
+            <span className="px-3 py-1 rounded-full bg-[#eef7f8] border border-[#dce8ec] text-xs font-bold text-[#123b5d]">
+              {statesList.length}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            {statesList.map((state) => (
+              <Link
+                key={state.name}
+                to={`/organisation/district-committees?state=${encodeURIComponent(state.name)}`}
+                className="group bg-white rounded-2xl border border-[#dce8ec] p-6 hover:border-[#159a87] hover:shadow-md transition-all flex flex-col justify-between"
+              >
+                <div>
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-[#eef7f8] text-[#159a87] flex items-center justify-center shrink-0 group-hover:bg-[#159a87] group-hover:text-white transition-colors">
+                      <MapPin className="w-5 h-5" />
+                    </div>
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#eef7f8] text-[#123b5d] text-[11px] font-bold">
+                      <Users className="w-3 h-3 text-[#159a87]" />
+                      {state.doctorCount}
+                    </span>
                   </div>
-                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#eef7f8] text-[#123b5d] text-[11px] font-bold">
-                    <Users className="w-3 h-3 text-[#159a87]" />
-                    {state.doctorCount}
-                  </span>
+
+                  <h2 className="text-lg font-black text-[#123b5d] mt-4 group-hover:text-[#159a87] transition-colors">
+                    {state.name}
+                  </h2>
+                  <p className="text-xs text-[#607586] mt-1">
+                    {state.districtCount}{' '}
+                    {lang === 'bn' ? 'টি জেলা' : lang === 'hi' ? 'जिले' : 'Districts'} •{' '}
+                    {state.blockCount}{' '}
+                    {lang === 'bn' ? 'টি ব্লক' : lang === 'hi' ? 'ब्लॉक' : 'Blocks'}
+                  </p>
                 </div>
 
-                <h2 className="text-lg font-black text-[#123b5d] mt-4 group-hover:text-[#159a87] transition-colors">
-                  {state.name}
-                </h2>
-                <p className="text-xs text-[#607586] mt-1">
-                  {state.districtCount}{' '}
-                  {lang === 'bn' ? 'টি জেলা' : lang === 'hi' ? 'जिले' : 'Districts'} •{' '}
-                  {state.blockCount}{' '}
-                  {lang === 'bn' ? 'টি ব্লক' : lang === 'hi' ? 'ब्लॉक' : 'Blocks'}
-                </p>
-              </div>
-
-              <div className="mt-5 pt-4 border-t border-[#dce8ec] flex items-center justify-between text-xs font-bold text-[#159a87]">
-                <span>
-                  {lang === 'bn'
-                    ? 'জেলা কমিটি দেখুন'
-                    : lang === 'hi'
-                    ? 'जिला समिति देखें'
-                    : 'View District Committees'}
-                </span>
-                <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-              </div>
-            </Link>
-          ))}
+                <div className="mt-5 pt-4 border-t border-[#dce8ec] flex items-center justify-between text-xs font-bold text-[#159a87]">
+                  <span>
+                    {lang === 'bn'
+                      ? 'জেলা কমিটি দেখুন'
+                      : lang === 'hi'
+                      ? 'जिला समिति देखें'
+                      : 'View District Committees'}
+                  </span>
+                  <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                </div>
+              </Link>
+            ))}
+          </div>
         </div>
       </section>
     </div>

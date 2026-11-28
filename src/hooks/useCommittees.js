@@ -35,6 +35,8 @@ function normalizeMembers(raw) {
       district: String(m?.district || '').trim(),
       photo: String(m?.photo || '').trim(),
       phone: String(m?.phone || '').trim(),
+      email: String(m?.email || '').trim(),
+      address: String(m?.address || '').trim(),
       doctorId: String(m?.doctorId || '').trim(),
       membershipId: String(m?.membershipId || '').trim(),
       createdAt: m?.createdAt || '',

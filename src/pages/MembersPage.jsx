@@ -4,6 +4,7 @@ import { Search, MapPin, Users } from 'lucide-react';
 import { useDoctors } from '../hooks/useDoctors';
 import { useLanguage } from '../hooks/useLanguage';
 import { Loader } from '../components/Loader';
+import { CommitteeMemberCard } from '../components/CommitteeMemberCard';
 
 export function MembersPage() {
   const { lang, t } = useLanguage();
@@ -285,38 +286,29 @@ export function MembersPage() {
                                 </span>
                               </div>
 
-                              <div className="bg-white rounded-2xl border border-[#dce8ec] shadow-xs p-3.5 sm:p-5 w-full sm:w-fit sm:max-w-full">
-                                <div className="grid grid-cols-3 gap-2.5 sm:flex sm:flex-wrap sm:justify-start sm:gap-3.5">
-                                  {members.map((doc) => {
-                                    const displayName = doc.getDisplayName
-                                      ? doc.getDisplayName(lang)
-                                      : doc.displayName;
-                                    return (
-                                      <div
-                                        key={doc.id}
-                                        className="flex flex-col items-center text-center group sm:w-28"
-                                      >
-                                        <div className="w-full aspect-square rounded-md overflow-hidden bg-[#eef7f8] border border-[#dce8ec]">
-                                          <img
-                                            src={doc.photo}
-                                            alt={displayName}
-                                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                                            loading="lazy"
-                                            onError={(e) => {
-                                              e.target.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(
-                                                doc.fullName || 'Doctor'
-                                              )}&background=159a87&color=ffffff&size=256`;
-                                            }}
-                                          />
-                                        </div>
-
-                                        <h5 className="mt-1.5 sm:mt-2 text-[11px] sm:text-xs font-semibold text-[#123b5d] group-hover:text-[#159a87] transition-colors leading-snug line-clamp-2">
-                                          {displayName}
-                                        </h5>
-                                      </div>
-                                    );
-                                  })}
-                                </div>
+                              <div className="space-y-4 max-w-4xl mx-auto">
+                                {members.map((doc) => {
+                                  const displayName = doc.getDisplayName
+                                    ? doc.getDisplayName(lang)
+                                    : doc.displayName;
+                                  const address = doc.getFormattedPermanentAddress
+                                    ? doc.getFormattedPermanentAddress(lang)
+                                    : doc.formattedPermanentAddress;
+                                  return (
+                                    <CommitteeMemberCard
+                                      key={doc.id}
+                                      member={{
+                                        doctorId: doc.id,
+                                        name: displayName,
+                                        designation: `${blockName} ${t('blockMemberBadge')}`.trim(),
+                                        photo: doc.photo,
+                                        phone: doc.phone,
+                                        email: doc.email,
+                                        address,
+                                      }}
+                                    />
+                                  );
+                                })}
                               </div>
                             </div>
                           ))}

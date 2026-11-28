@@ -284,16 +284,10 @@ export function DistrictCommitteesPage() {
                           </span>
                         </div>
 
-                        <div className="bg-white rounded-2xl border border-[#dce8ec] shadow-xs p-3.5 sm:p-5 w-full sm:w-fit sm:max-w-full">
-                          <div className="grid grid-cols-3 gap-2.5 sm:flex sm:flex-wrap sm:justify-start sm:gap-3.5">
-                            {members.map((member) => (
-                              <CommitteeMemberCard
-                                key={member.id}
-                                member={member}
-                                hideLocation
-                              />
-                            ))}
-                          </div>
+                        <div className="space-y-4 max-w-4xl mx-auto">
+                          {members.map((member) => (
+                            <CommitteeMemberCard key={member.id} member={member} />
+                          ))}
                         </div>
                       </div>
                     ))}
@@ -305,59 +299,79 @@ export function DistrictCommitteesPage() {
         )}
 
         {/* Compact District Cards (click to open details pop-up) */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          {displayedDistricts.map((dist) => (
-            <button
-              key={`${dist.stateName}-${dist.name}`}
-              type="button"
-              onClick={() => setModalDistrict(dist)}
-              className="group text-left bg-white rounded-2xl border border-[#dce8ec] p-6 hover:border-[#159a87] hover:shadow-md transition-all flex flex-col justify-between cursor-pointer"
-            >
-              <div>
-                <div className="flex items-start justify-between gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-[#eef7f8] text-[#159a87] flex items-center justify-center shrink-0 group-hover:bg-[#159a87] group-hover:text-white transition-colors">
-                    <MapPin className="w-5 h-5" />
+        <div className="pt-6 sm:pt-8 space-y-5">
+          <div className="pb-3 border-b border-[#dce8ec] flex items-center justify-between gap-3">
+            <div>
+              <span className="text-xs font-black uppercase tracking-wider text-[#159a87]">
+                {selectedState === 'ALL' ? t('allStates') : selectedState}
+              </span>
+              <h2 className="text-xl sm:text-2xl font-black text-[#123b5d] mt-1">
+                {lang === 'bn'
+                  ? 'সকল জেলা দেখুন'
+                  : lang === 'hi'
+                  ? 'सभी जिले देखें'
+                  : 'Explore All Districts'}
+              </h2>
+            </div>
+            <span className="px-3 py-1 rounded-full bg-[#eef7f8] border border-[#dce8ec] text-xs font-bold text-[#123b5d]">
+              {displayedDistricts.length}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            {displayedDistricts.map((dist) => (
+              <button
+                key={`${dist.stateName}-${dist.name}`}
+                type="button"
+                onClick={() => setModalDistrict(dist)}
+                className="group text-left bg-white rounded-2xl border border-[#dce8ec] p-6 hover:border-[#159a87] hover:shadow-md transition-all flex flex-col justify-between cursor-pointer"
+              >
+                <div>
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-[#eef7f8] text-[#159a87] flex items-center justify-center shrink-0 group-hover:bg-[#159a87] group-hover:text-white transition-colors">
+                      <MapPin className="w-5 h-5" />
+                    </div>
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#eef7f8] text-[#123b5d] text-[11px] font-bold">
+                      <Users className="w-3 h-3 text-[#159a87]" />
+                      {dist.doctors.length}
+                    </span>
                   </div>
-                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#eef7f8] text-[#123b5d] text-[11px] font-bold">
-                    <Users className="w-3 h-3 text-[#159a87]" />
-                    {dist.doctors.length}
+
+                  <span className="block text-[11px] font-bold uppercase tracking-wider text-[#159a87] mt-4">
+                    {dist.stateName}
                   </span>
+                  <h2 className="text-lg font-black text-[#123b5d] mt-0.5 group-hover:text-[#159a87] transition-colors">
+                    {dist.name}
+                  </h2>
+                  <p className="text-xs text-[#607586] mt-1">
+                    {dist.blocks.length}{' '}
+                    {lang === 'bn' ? 'টি ব্লক' : lang === 'hi' ? 'ब्लॉक' : 'Blocks'}
+                    {dist.committee.length > 0 && (
+                      <>
+                        {' '}• {dist.committee.length}{' '}
+                        {lang === 'bn'
+                          ? 'জন কমিটি সদস্য'
+                          : lang === 'hi'
+                          ? 'समिति सदस्य'
+                          : 'Committee'}
+                      </>
+                    )}
+                  </p>
                 </div>
 
-                <span className="block text-[11px] font-bold uppercase tracking-wider text-[#159a87] mt-4">
-                  {dist.stateName}
-                </span>
-                <h2 className="text-lg font-black text-[#123b5d] mt-0.5 group-hover:text-[#159a87] transition-colors">
-                  {dist.name}
-                </h2>
-                <p className="text-xs text-[#607586] mt-1">
-                  {dist.blocks.length}{' '}
-                  {lang === 'bn' ? 'টি ব্লক' : lang === 'hi' ? 'ब्लॉक' : 'Blocks'}
-                  {dist.committee.length > 0 && (
-                    <>
-                      {' '}• {dist.committee.length}{' '}
-                      {lang === 'bn'
-                        ? 'জন কমিটি সদস্য'
-                        : lang === 'hi'
-                        ? 'समिति सदस्य'
-                        : 'Committee'}
-                    </>
-                  )}
-                </p>
-              </div>
-
-              <div className="mt-5 pt-4 border-t border-[#dce8ec] flex items-center justify-between text-xs font-bold text-[#159a87] w-full">
-                <span>
-                  {lang === 'bn'
-                    ? 'বিস্তারিত দেখুন'
-                    : lang === 'hi'
-                    ? 'विवरण देखें'
-                    : 'View Details'}
-                </span>
-                <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-              </div>
-            </button>
-          ))}
+                <div className="mt-5 pt-4 border-t border-[#dce8ec] flex items-center justify-between text-xs font-bold text-[#159a87] w-full">
+                  <span>
+                    {lang === 'bn'
+                      ? 'বিস্তারিত দেখুন'
+                      : lang === 'hi'
+                      ? 'विवरण देखें'
+                      : 'View Details'}
+                  </span>
+                  <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                </div>
+              </button>
+            ))}
+          </div>
         </div>
       </section>
 
@@ -430,9 +444,9 @@ export function DistrictCommitteesPage() {
                       ? 'जिला समिति सदस्य:'
                       : 'District Committee Members'}
                   </p>
-                  <div className="grid grid-cols-3 gap-2.5 sm:flex sm:flex-wrap sm:justify-start sm:gap-3.5">
+                  <div className="space-y-4">
                     {modalDistrict.committee.map((cm) => (
-                      <CommitteeMemberCard key={cm.id} member={cm} hideLocation />
+                      <CommitteeMemberCard key={cm.id} member={cm} />
                     ))}
                   </div>
                 </div>

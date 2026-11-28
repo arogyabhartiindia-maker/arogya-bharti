@@ -199,12 +199,10 @@ export function NationalCommitteePage() {
                 : 'No national committee members have been added yet.'}
             </div>
           ) : (
-            <div className="bg-white rounded-2xl border border-[#dce8ec] shadow-xs p-3.5 sm:p-5 w-full sm:w-fit sm:max-w-full">
-              <div className="grid grid-cols-3 gap-2.5 sm:flex sm:flex-wrap sm:justify-start sm:gap-3.5">
-                {nationalMembers.map((member) => (
-                  <CommitteeMemberCard key={member.id} member={member} />
-                ))}
-              </div>
+            <div className="space-y-4 max-w-4xl mx-auto">
+              {nationalMembers.map((member) => (
+                <CommitteeMemberCard key={member.id} member={member} />
+              ))}
             </div>
           )}
         </div>
