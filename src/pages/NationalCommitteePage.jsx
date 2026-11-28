@@ -1,24 +1,20 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { Award, ShieldCheck, Users, MapPin, Building2, CheckCircle2, ArrowRight } from 'lucide-react';
+import { Award, ShieldCheck, Users, Building2, ArrowRight } from 'lucide-react';
 import { useLanguage } from '../hooks/useLanguage';
-import { useDoctors } from '../hooks/useDoctors';
+import { useCommittees } from '../hooks/useCommittees';
+import { CommitteeMemberCard } from '../components/CommitteeMemberCard';
 import { Loader } from '../components/Loader';
 import { Button } from '../components/Button';
 
 export function NationalCommitteePage() {
   const { lang, t } = useLanguage();
-  const { doctors, loading } = useDoctors();
+  const { committeeMembers, loading } = useCommittees();
 
-  const verifiedDoctors = useMemo(
-    () => doctors.filter((doc) => doc.isVerified || doc.verificationStatus === 'VERIFIED'),
-    [doctors]
+  const nationalMembers = useMemo(
+    () => committeeMembers.filter((m) => m.level === 'national'),
+    [committeeMembers]
   );
-
-  const featuredMembers = useMemo(() => {
-    const blockLeaders = verifiedDoctors.filter((d) => d.isBlockMember);
-    return (blockLeaders.length > 0 ? blockLeaders : verifiedDoctors).slice(0, 6);
-  }, [verifiedDoctors]);
 
   const committeeWings = [
     {
@@ -170,7 +166,7 @@ export function NationalCommitteePage() {
           </div>
         </div>
 
-        {/* Verified Representatives */}
+        {/* National Committee Members */}
         <div>
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6 pb-4 border-b border-[#dce8ec]">
             <div>
@@ -179,10 +175,10 @@ export function NationalCommitteePage() {
               </span>
               <h2 className="text-xl sm:text-2xl font-black text-[#123b5d] mt-1">
                 {lang === 'bn'
-                  ? 'যাচাইকৃত প্রতিনিধি ও সদস্যবৃন্দ'
+                  ? 'জাতীয় কমিটির সদস্যবৃন্দ'
                   : lang === 'hi'
-                  ? 'सत्यापित प्रतिनिधि एवं सदस्य'
-                  : 'Verified Representatives & Members'}
+                  ? 'राष्ट्रीय समिति के सदस्य'
+                  : 'National Committee Members'}
               </h2>
             </div>
             <Link to="/doctors">
@@ -192,47 +188,23 @@ export function NationalCommitteePage() {
             </Link>
           </div>
 
-          {loading ? (
+          {loading && nationalMembers.length === 0 ? (
             <Loader />
-          ) : featuredMembers.length === 0 ? (
+          ) : nationalMembers.length === 0 ? (
             <div className="bg-[#eef7f8] border border-[#dce8ec] rounded-2xl p-8 text-center text-sm text-[#607586]">
-              {t('noMembersFound')}
+              {lang === 'bn'
+                ? 'জাতীয় কমিটির কোনো সদস্য এখনো যুক্ত করা হয়নি।'
+                : lang === 'hi'
+                ? 'राष्ट्रीय समिति के सदस्य अभी जोड़े नहीं गए हैं।'
+                : 'No national committee members have been added yet.'}
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-              {featuredMembers.map((doc) => {
-                const name = doc.getDisplayName ? doc.getDisplayName(lang) : doc.fullName;
-                return (
-                  <Link
-                    key={doc.id}
-                    to={`/doctors/${doc.id}`}
-                    className="bg-white rounded-2xl border border-[#dce8ec] p-5 hover:border-[#159a87] hover:shadow-md transition-all flex items-start gap-4"
-                  >
-                    <img
-                      src={doc.photoUrl || '/logo.png'}
-                      alt={name}
-                      className="w-14 h-14 rounded-xl object-cover border border-[#dce8ec] shrink-0 bg-[#eef7f8]"
-                    />
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-1.5">
-                        <h3 className="text-sm sm:text-base font-black text-[#123b5d] truncate">
-                          {name}
-                        </h3>
-                        <CheckCircle2 className="w-4 h-4 text-[#159a87] shrink-0" />
-                      </div>
-                      <p className="text-xs font-semibold text-[#159a87] truncate mt-0.5">
-                        {doc.specialization || t('blockMemberBadge')}
-                      </p>
-                      <p className="text-xs text-[#607586] flex items-center gap-1 mt-1.5 truncate">
-                        <MapPin className="w-3.5 h-3.5 shrink-0 text-[#123b5d]" />
-                        <span className="truncate">
-                          {[doc.district, doc.state].filter(Boolean).join(', ')}
-                        </span>
-                      </p>
-                    </div>
-                  </Link>
-                );
-              })}
+            <div className="bg-white rounded-2xl border border-[#dce8ec] shadow-xs p-3.5 sm:p-5 w-full sm:w-fit sm:max-w-full">
+              <div className="grid grid-cols-3 gap-2.5 sm:flex sm:flex-wrap sm:justify-start sm:gap-3.5">
+                {nationalMembers.map((member) => (
+                  <CommitteeMemberCard key={member.id} member={member} />
+                ))}
+              </div>
             </div>
           )}
         </div>

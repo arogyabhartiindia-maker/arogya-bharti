@@ -3,6 +3,8 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard,
   UserCheck,
+  Users,
+  Building2,
   CalendarDays,
   Image as ImageIcon,
   ShieldCheck,
@@ -32,6 +34,9 @@ export function AdminLayout() {
   }, [location.pathname]);
 
   const pendingDoctorsCount = doctors.filter((d) => d.verificationStatus === 'PENDING').length;
+  const activeMembersCount = doctors.filter(
+    (d) => d.isBlockMember && (d.isVerified || d.verificationStatus === 'VERIFIED')
+  ).length;
 
   const navLinks = [
     {
@@ -46,6 +51,18 @@ export function AdminLayout() {
       icon: UserCheck,
       badge: pendingDoctorsCount > 0 ? pendingDoctorsCount : null,
       badgeColor: 'bg-amber-500 text-white',
+    },
+    {
+      to: '/admin/members',
+      label: 'Block Members',
+      icon: Users,
+      badge: activeMembersCount > 0 ? activeMembersCount : null,
+      badgeColor: 'bg-[#d9f0eb] text-[#087865]',
+    },
+    {
+      to: '/admin/committees',
+      label: 'Committees',
+      icon: Building2,
     },
     {
       to: '/admin/events',
@@ -175,7 +192,7 @@ export function AdminLayout() {
                 to={link.to}
                 end={link.end}
                 onClick={() => setMobileMenuOpen(false)}
-                className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition-colors ${
+                className={`flex items-center justify-between px-3.5 py-2 rounded-xl text-xs font-bold transition-colors ${
                   isActive
                     ? 'bg-[#159a87] text-white shadow-sm'
                     : 'text-[#38566b] hover:bg-[#eef7f8] hover:text-[#159a87]'

@@ -3,17 +3,46 @@ import { Link } from 'react-router-dom';
 import { MapPin, Search, Users, Building2, ArrowRight } from 'lucide-react';
 import { GEO_DATA } from '../data/geoData';
 import { useDoctors } from '../hooks/useDoctors';
+import { useCommittees } from '../hooks/useCommittees';
 import { useLanguage } from '../hooks/useLanguage';
+import { CommitteeMemberCard } from '../components/CommitteeMemberCard';
 
 export function StateCommitteesPage() {
   const { lang, t } = useLanguage();
   const { doctors } = useDoctors();
+  const { committeeMembers } = useCommittees();
   const [searchQuery, setSearchQuery] = useState('');
 
   const verifiedDoctors = useMemo(
     () => doctors.filter((doc) => doc.isVerified || doc.verificationStatus === 'VERIFIED'),
     [doctors]
   );
+
+  const stateCommitteeMembers = useMemo(() => {
+    const q = searchQuery.toLowerCase().trim();
+    return committeeMembers
+      .filter((m) => m.level === 'state')
+      .filter((m) => {
+        if (!q) return true;
+        return (
+          m.name.toLowerCase().includes(q) ||
+          m.designation.toLowerCase().includes(q) ||
+          m.state.toLowerCase().includes(q)
+        );
+      });
+  }, [committeeMembers, searchQuery]);
+
+  const groupedStateMembers = useMemo(() => {
+    const groups = new Map();
+    stateCommitteeMembers.forEach((member) => {
+      const stateKey = member.state || 'Other';
+      if (!groups.has(stateKey)) {
+        groups.set(stateKey, []);
+      }
+      groups.get(stateKey).push(member);
+    });
+    return Array.from(groups.entries()).sort(([a], [b]) => a.localeCompare(b));
+  }, [stateCommitteeMembers]);
 
   const statesList = useMemo(() => {
     const q = searchQuery.toLowerCase().trim();
@@ -29,15 +58,19 @@ export function StateCommitteesPage() {
         const doctorCount = verifiedDoctors.filter(
           (d) => (d.state || '').toLowerCase() === stateName.toLowerCase()
         ).length;
+        const committeeCount = committeeMembers.filter(
+          (m) => m.level === 'state' && m.state.toLowerCase() === stateName.toLowerCase()
+        ).length;
 
         return {
           name: stateName,
           districtCount,
           blockCount,
           doctorCount,
+          committeeCount,
         };
       });
-  }, [searchQuery, verifiedDoctors]);
+  }, [searchQuery, verifiedDoctors, committeeMembers]);
 
   return (
     <div className="w-full">
@@ -83,9 +116,9 @@ export function StateCommitteesPage() {
         </div>
       </section>
 
-      <section className="py-10 sm:py-14 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <section className="py-10 sm:py-14 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
         {/* Search Bar */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="relative w-full sm:max-w-sm">
             <Search className="w-4 h-4 text-[#607586] absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
@@ -110,6 +143,53 @@ export function StateCommitteesPage() {
             </span>
           </div>
         </div>
+
+        {/* State Committee Members (Grouped by State) */}
+        {groupedStateMembers.length > 0 && (
+          <div className="space-y-6">
+            <div className="pb-3 border-b border-[#dce8ec] flex items-center justify-between gap-3">
+              <div>
+                <span className="text-xs font-black uppercase tracking-wider text-[#159a87]">
+                  {t('navStateCommittees')}
+                </span>
+                <h2 className="text-xl sm:text-2xl font-black text-[#123b5d] mt-1">
+                  {lang === 'bn'
+                    ? 'রাজ্য কমিটির সদস্যবৃন্দ'
+                    : lang === 'hi'
+                    ? 'राज्य समिति के सदस्य'
+                    : 'State Committee Members'}
+                </h2>
+              </div>
+              <span className="px-3 py-1 rounded-full bg-[#eef7f8] border border-[#dce8ec] text-xs font-bold text-[#123b5d]">
+                {stateCommitteeMembers.length}
+              </span>
+            </div>
+
+            <div className="space-y-6">
+              {groupedStateMembers.map(([stateName, members]) => (
+                <div key={stateName} className="space-y-3">
+                  <div className="flex items-center gap-2">
+                    <MapPin className="w-4 h-4 text-[#159a87] shrink-0" />
+                    <h3 className="text-base sm:text-lg font-extrabold text-[#123b5d]">
+                      {stateName}
+                    </h3>
+                    <span className="px-2 py-0.5 rounded-full bg-[#eef7f8] border border-[#dce8ec] text-[11px] font-bold text-[#159a87]">
+                      {members.length}
+                    </span>
+                  </div>
+
+                  <div className="bg-white rounded-2xl border border-[#dce8ec] shadow-xs p-3.5 sm:p-5 w-full sm:w-fit sm:max-w-full">
+                    <div className="grid grid-cols-3 gap-2.5 sm:flex sm:flex-wrap sm:justify-start sm:gap-3.5">
+                      {members.map((member) => (
+                        <CommitteeMemberCard key={member.id} member={member} hideLocation />
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* State Cards Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">

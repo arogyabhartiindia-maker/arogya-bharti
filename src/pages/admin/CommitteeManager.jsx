@@ -1,0 +1,872 @@
+import { useState, useMemo } from 'react';
+import {
+  Building2,
+  Search,
+  RotateCcw,
+  CheckCircle2,
+  AlertCircle,
+  Award,
+  MapPin,
+  Phone,
+  Users,
+  UserPlus,
+  Trash2,
+  Edit2,
+  Eye,
+  X,
+} from 'lucide-react';
+import {
+  useCommittees,
+  COMMITTEE_LEVELS,
+  COMMON_DESIGNATIONS,
+} from '../../hooks/useCommittees';
+import { useDoctors } from '../../hooks/useDoctors';
+import { GEO_DATA } from '../../data/geoData';
+import { Button } from '../../components/Button';
+import { Loader } from '../../components/Loader';
+import { DoctorDossierModal } from './DoctorDossierModal';
+
+const LEVEL_BADGE_STYLES = {
+  national: 'bg-[#123b5d] text-white',
+  state: 'bg-[#176b87] text-white',
+  district: 'bg-[#eef7f8] text-[#159a87] border border-[#159a87]/30',
+};
+
+const LEVEL_LABELS = {
+  national: 'National',
+  state: 'State',
+  district: 'District',
+};
+
+/**
+ * Admin console page to manage 3-level (National, State, District) committee members
+ * using verified doctors' details via a clean assignment pop-up.
+ */
+export function CommitteeManager() {
+  const {
+    committeeMembers,
+    loading: loadingCommittees,
+    saving,
+    addCommitteeMember,
+    updateCommitteeMember,
+    removeCommitteeMember,
+  } = useCommittees();
+  const { doctors, loading: loadingDoctors } = useDoctors();
+
+  const [activeTab, setActiveTab] = useState('MEMBERS'); // 'MEMBERS' | 'ADD'
+  const [levelFilter, setLevelFilter] = useState('ALL'); // 'ALL' | 'national' | 'state' | 'district'
+  const [searchQuery, setSearchQuery] = useState('');
+  const [stateFilter, setStateFilter] = useState('ALL');
+  const [districtFilter, setDistrictFilter] = useState('ALL');
+
+  // Pop-up modal state for adding or editing a committee person
+  const [assignModal, setAssignModal] = useState(null); // { mode: 'add' | 'edit', doctor?, member? }
+  const [modalLevel, setModalLevel] = useState('national');
+  const [modalDesignation, setModalDesignation] = useState('');
+
+  const [busyId, setBusyId] = useState(null);
+  const [selectedDoctor, setSelectedDoctor] = useState(null);
+  const [notification, setNotification] = useState(null);
+
+  const showToast = (type, message) => {
+    setNotification({ type, message });
+    setTimeout(() => setNotification(null), 4000);
+  };
+
+  const verifiedDoctors = useMemo(
+    () => doctors.filter((d) => d.isVerified || d.verificationStatus === 'VERIFIED'),
+    [doctors]
+  );
+
+  const availableStates = useMemo(() => {
+    const geoStates = Object.keys(GEO_DATA || {});
+    const docStates = verifiedDoctors.map((d) => d.state).filter(Boolean);
+    return Array.from(new Set([...geoStates, ...docStates])).sort();
+  }, [verifiedDoctors]);
+
+  const availableDistricts = useMemo(() => {
+    if (stateFilter !== 'ALL' && GEO_DATA[stateFilter]) {
+      return Object.keys(GEO_DATA[stateFilter]).sort();
+    }
+    return Array.from(
+      new Set([
+        ...verifiedDoctors.map((d) => d.district).filter(Boolean),
+        ...committeeMembers.map((m) => m.district).filter(Boolean),
+      ])
+    ).sort();
+  }, [stateFilter, verifiedDoctors, committeeMembers]);
+
+  const levelCounts = useMemo(
+    () => ({
+      all: committeeMembers.length,
+      national: committeeMembers.filter((m) => m.level === 'national').length,
+      state: committeeMembers.filter((m) => m.level === 'state').length,
+      district: committeeMembers.filter((m) => m.level === 'district').length,
+    }),
+    [committeeMembers]
+  );
+
+  const filteredCommitteeMembers = useMemo(() => {
+    const q = searchQuery.toLowerCase().trim();
+    return committeeMembers.filter((m) => {
+      if (levelFilter !== 'ALL' && m.level !== levelFilter) return false;
+      if (stateFilter !== 'ALL' && m.state !== stateFilter) return false;
+      if (districtFilter !== 'ALL' && m.district !== districtFilter) return false;
+
+      if (!q) return true;
+      return (
+        (m.name || '').toLowerCase().includes(q) ||
+        (m.designation || '').toLowerCase().includes(q) ||
+        (m.membershipId || '').toLowerCase().includes(q) ||
+        (m.state || '').toLowerCase().includes(q) ||
+        (m.district || '').toLowerCase().includes(q) ||
+        (m.phone || '').toLowerCase().includes(q)
+      );
+    });
+  }, [committeeMembers, levelFilter, stateFilter, districtFilter, searchQuery]);
+
+  const filteredDoctors = useMemo(() => {
+    const q = searchQuery.toLowerCase().trim();
+    return verifiedDoctors.filter((doc) => {
+      if (stateFilter !== 'ALL' && doc.state !== stateFilter) return false;
+      if (districtFilter !== 'ALL' && doc.district !== districtFilter) return false;
+
+      if (!q) return true;
+      return (
+        (doc.fullName || '').toLowerCase().includes(q) ||
+        (doc.membershipId || '').toLowerCase().includes(q) ||
+        (doc.phone || '').toLowerCase().includes(q) ||
+        (doc.lastQualification || '').toLowerCase().includes(q) ||
+        (doc.block || '').toLowerCase().includes(q) ||
+        (doc.district || '').toLowerCase().includes(q) ||
+        (doc.state || '').toLowerCase().includes(q)
+      );
+    });
+  }, [verifiedDoctors, stateFilter, districtFilter, searchQuery]);
+
+  const handleResetFilters = () => {
+    setLevelFilter('ALL');
+    setStateFilter('ALL');
+    setDistrictFilter('ALL');
+    setSearchQuery('');
+  };
+
+  const openAddPopup = (doc) => {
+    setAssignModal({ mode: 'add', doctor: doc });
+    setModalLevel('national');
+    setModalDesignation('');
+  };
+
+  const openEditPopup = (member) => {
+    const linkedDoc = doctors.find((d) => d.id === member.doctorId);
+    setAssignModal({ mode: 'edit', member, doctor: linkedDoc });
+    setModalLevel(member.level || 'national');
+    setModalDesignation(member.designation || '');
+  };
+
+  const handleModalSubmit = async (e) => {
+    e.preventDefault();
+    if (!assignModal) return;
+
+    const designation = modalDesignation.trim();
+    const level = modalLevel || 'national';
+
+    if (!designation) {
+      showToast('error', 'Please enter a designation.');
+      return;
+    }
+
+    if (assignModal.mode === 'add') {
+      const doc = assignModal.doctor;
+      if ((level === 'state' || level === 'district') && !doc.state) {
+        showToast('error', `${doc.fullName} does not have a State on their profile.`);
+        return;
+      }
+      if (level === 'district' && !doc.district) {
+        showToast('error', `${doc.fullName} does not have a District on their profile.`);
+        return;
+      }
+
+      const alreadyInLevel = committeeMembers.some(
+        (m) => m.doctorId === doc.id && m.level === level
+      );
+      if (alreadyInLevel) {
+        showToast('error', `${doc.fullName} is already in the ${LEVEL_LABELS[level]} Committee.`);
+        return;
+      }
+
+      setBusyId(doc.id);
+      try {
+        const res = await addCommitteeMember({
+          doctorId: doc.id,
+          membershipId: doc.membershipId || '',
+          name: doc.fullName || '',
+          designation,
+          level,
+          state: level === 'national' ? '' : doc.state || '',
+          district: level === 'district' ? doc.district || '' : '',
+          photo: doc.photo || '',
+          phone: doc.phone || '',
+        });
+
+        if (res.success) {
+          setAssignModal(null);
+          showToast(
+            'success',
+            `${doc.fullName} added to ${LEVEL_LABELS[level]} Committee as ${designation}.`
+          );
+        } else {
+          showToast('error', 'Added locally, but could not sync to Firestore.');
+        }
+      } finally {
+        setBusyId(null);
+      }
+      return;
+    }
+
+    // Edit mode
+    const member = assignModal.member;
+    const sourceDoc = assignModal.doctor;
+    const resolvedState =
+      level === 'national' ? '' : member.state || sourceDoc?.state || '';
+    const resolvedDistrict =
+      level === 'district' ? member.district || sourceDoc?.district || '' : '';
+
+    if ((level === 'state' || level === 'district') && !resolvedState) {
+      showToast('error', 'This person does not have a State on their profile.');
+      return;
+    }
+    if (level === 'district' && !resolvedDistrict) {
+      showToast('error', 'This person does not have a District on their profile.');
+      return;
+    }
+
+    setBusyId(member.id);
+    try {
+      const res = await updateCommitteeMember(member.id, {
+        level,
+        designation,
+        state: resolvedState,
+        district: resolvedDistrict,
+      });
+
+      if (res.success) {
+        setAssignModal(null);
+        showToast('success', `${member.name} updated.`);
+      } else {
+        showToast('error', 'Updated locally, but could not sync to Firestore.');
+      }
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleRemove = async (member) => {
+    if (!window.confirm(`Remove ${member.name} (${member.designation}) from committee?`)) {
+      return;
+    }
+    setBusyId(member.id);
+    try {
+      const res = await removeCommitteeMember(member.id);
+      if (res.success) {
+        showToast('success', `${member.name} removed from committee.`);
+      } else {
+        showToast('error', 'Removed locally, but could not sync to Firestore.');
+      }
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const modalPerson = assignModal?.mode === 'add' ? assignModal.doctor : assignModal?.member;
+  const modalPersonName =
+    assignModal?.mode === 'add' ? assignModal.doctor?.fullName : assignModal?.member?.name;
+  const modalPersonState =
+    assignModal?.doctor?.state || assignModal?.member?.state || '';
+  const modalPersonDistrict =
+    assignModal?.doctor?.district || assignModal?.member?.district || '';
+
+  return (
+    <div className="space-y-6">
+      <datalist id="committee-designations">
+        {COMMON_DESIGNATIONS.map((des) => (
+          <option key={des} value={des} />
+        ))}
+      </datalist>
+
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#dce8ec]">
+        <div>
+          <h1 className="text-xl sm:text-2xl font-black text-[#123b5d]">Committee Manager</h1>
+          <p className="text-xs sm:text-sm text-[#607586] mt-0.5">
+            Assign verified practitioners to National, State, or District committees with a designation.
+          </p>
+        </div>
+
+        <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#eef7f8] border border-[#dce8ec] text-xs font-bold text-[#123b5d] self-start sm:self-auto">
+          <Building2 className="w-4 h-4 text-[#159a87]" />
+          <span>{committeeMembers.length} Committee Members</span>
+        </div>
+      </div>
+
+      {/* Toast */}
+      {notification && (
+        <div
+          className={`p-4 rounded-2xl border text-xs sm:text-sm flex items-center justify-between shadow-xs ${
+            notification.type === 'success'
+              ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+              : 'bg-rose-50 border-rose-200 text-rose-800'
+          }`}
+        >
+          <span className="flex items-center gap-2 font-semibold">
+            {notification.type === 'success' ? (
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+            ) : (
+              <AlertCircle className="w-4 h-4 shrink-0" />
+            )}
+            <span>{notification.message}</span>
+          </span>
+          <button
+            type="button"
+            onClick={() => setNotification(null)}
+            className="text-xs font-bold px-2 cursor-pointer"
+          >
+            ✕
+          </button>
+        </div>
+      )}
+
+      {/* Main Tabs */}
+      <div className="flex items-center gap-2 border-b border-[#dce8ec] pb-2 overflow-x-auto">
+        <button
+          type="button"
+          onClick={() => setActiveTab('MEMBERS')}
+          className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+            activeTab === 'MEMBERS'
+              ? 'bg-[#159a87] text-white shadow-xs'
+              : 'text-[#607586] hover:bg-[#eef7f8] hover:text-[#123b5d]'
+          }`}
+        >
+          <Building2 className="w-3.5 h-3.5" />
+          <span>Committee Members</span>
+          <span
+            className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
+              activeTab === 'MEMBERS'
+                ? 'bg-white text-[#159a87]'
+                : 'bg-[#d9f0eb] text-[#087865]'
+            }`}
+          >
+            {committeeMembers.length}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab('ADD')}
+          className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+            activeTab === 'ADD'
+              ? 'bg-[#123b5d] text-white shadow-xs'
+              : 'text-[#607586] hover:bg-[#eef7f8] hover:text-[#123b5d]'
+          }`}
+        >
+          <UserPlus className="w-3.5 h-3.5" />
+          <span>Add From Verified Doctors</span>
+          <span
+            className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
+              activeTab === 'ADD'
+                ? 'bg-white text-[#123b5d]'
+                : 'bg-slate-200 text-slate-700'
+            }`}
+          >
+            {verifiedDoctors.length}
+          </span>
+        </button>
+      </div>
+
+      {/* Level Pills (on Committee Members tab) */}
+      {activeTab === 'MEMBERS' && (
+        <div className="flex flex-wrap items-center gap-2">
+          {[
+            { key: 'ALL', label: 'All Levels', count: levelCounts.all },
+            { key: 'national', label: 'National', count: levelCounts.national },
+            { key: 'state', label: 'State', count: levelCounts.state },
+            { key: 'district', label: 'District', count: levelCounts.district },
+          ].map((lvl) => {
+            const active = levelFilter === lvl.key;
+            return (
+              <button
+                key={lvl.key}
+                type="button"
+                onClick={() => setLevelFilter(lvl.key)}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                  active
+                    ? 'bg-[#123b5d] text-white border-[#123b5d] shadow-xs'
+                    : 'bg-white text-[#38566b] border-[#dce8ec] hover:border-[#159a87]'
+                }`}
+              >
+                <span>{lvl.label}</span>
+                <span
+                  className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
+                    active ? 'bg-white/20 text-white' : 'bg-[#eef7f8] text-[#123b5d]'
+                  }`}
+                >
+                  {lvl.count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Search & Location Filters */}
+      <div className="bg-white p-4 sm:p-5 rounded-2xl border border-[#dce8ec] shadow-xs space-y-3.5">
+        <div className="relative">
+          <Search className="w-4 h-4 text-[#607586] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder={
+              activeTab === 'ADD'
+                ? 'Search verified doctors by Name, Membership ID, Phone, Qualification, Block, District...'
+                : 'Search committee members by Name, Membership ID, Designation, District, State...'
+            }
+            className="w-full pl-10 pr-10 py-2.5 bg-[#fbfdfd] border border-[#dce8ec] rounded-xl text-xs text-[#123b5d] placeholder:text-[#607586]/70 focus:outline-hidden focus:ring-2 focus:ring-[#159a87]/30"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery('')}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs p-1 cursor-pointer"
+            >
+              ✕
+            </button>
+          )}
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <select
+            value={stateFilter}
+            onChange={(e) => {
+              setStateFilter(e.target.value);
+              setDistrictFilter('ALL');
+            }}
+            className="w-full px-3 py-2 bg-[#fbfdfd] border border-[#dce8ec] rounded-xl text-xs font-semibold text-[#123b5d] focus:outline-hidden focus:ring-2 focus:ring-[#159a87]/30 cursor-pointer"
+          >
+            <option value="ALL">All States</option>
+            {availableStates.map((st) => (
+              <option key={st} value={st}>
+                {st}
+              </option>
+            ))}
+          </select>
+
+          <select
+            value={districtFilter}
+            onChange={(e) => setDistrictFilter(e.target.value)}
+            disabled={availableDistricts.length === 0}
+            className="w-full px-3 py-2 bg-[#fbfdfd] border border-[#dce8ec] rounded-xl text-xs font-semibold text-[#123b5d] focus:outline-hidden focus:ring-2 focus:ring-[#159a87]/30 cursor-pointer disabled:opacity-50"
+          >
+            <option value="ALL">All Districts</option>
+            {availableDistricts.map((d) => (
+              <option key={d} value={d}>
+                {d}
+              </option>
+            ))}
+          </select>
+
+          <button
+            type="button"
+            onClick={handleResetFilters}
+            disabled={
+              levelFilter === 'ALL' &&
+              stateFilter === 'ALL' &&
+              districtFilter === 'ALL' &&
+              !searchQuery
+            }
+            className="w-full flex items-center justify-center gap-2 px-3 py-2 bg-slate-100 hover:bg-slate-200 text-[#123b5d] text-xs font-bold rounded-xl transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+            <span>Reset Filters</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Tab Content */}
+      {activeTab === 'MEMBERS' ? (
+        loadingCommittees && committeeMembers.length === 0 ? (
+          <div className="p-16 text-center bg-white rounded-3xl border border-[#dce8ec]">
+            <Loader size="lg" text="Loading committee members..." />
+          </div>
+        ) : filteredCommitteeMembers.length === 0 ? (
+          <div className="p-12 text-center bg-white rounded-3xl border border-[#dce8ec]">
+            <div className="w-12 h-12 rounded-2xl bg-[#eef7f8] text-[#159a87] mx-auto flex items-center justify-center mb-3">
+              <Building2 className="w-6 h-6" />
+            </div>
+            <h3 className="text-base font-bold text-[#123b5d]">No committee members found</h3>
+            <p className="text-xs text-[#607586] mt-1 mb-4">
+              Switch to &ldquo;Add From Verified Doctors&rdquo; to assign a practitioner with a designation.
+            </p>
+            <Button variant="primary" size="sm" icon={UserPlus} onClick={() => setActiveTab('ADD')}>
+              Add From Verified Doctors
+            </Button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+            {filteredCommitteeMembers.map((member) => {
+              const isBusy = busyId === member.id || saving;
+              const linkedDoctor = doctors.find((d) => d.id === member.doctorId);
+              const locationText =
+                member.level === 'national'
+                  ? 'National Level'
+                  : [member.district, member.state].filter(Boolean).join(', ');
+
+              return (
+                <div
+                  key={member.id}
+                  className="bg-white rounded-2xl border border-[#dce8ec] p-5 shadow-xs hover:shadow-md transition-shadow flex flex-col justify-between gap-4"
+                >
+                  <div className="space-y-3">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <img
+                          src={
+                            member.photo ||
+                            `https://ui-avatars.com/api/?name=${encodeURIComponent(
+                              member.name
+                            )}&background=159a87&color=ffffff&size=128`
+                          }
+                          alt={member.name}
+                          className="w-12 h-12 rounded-xl object-cover border border-[#dce8ec] shrink-0 bg-[#eef7f8]"
+                          onError={(e) => {
+                            e.target.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(
+                              member.name
+                            )}&background=159a87&color=ffffff&size=128`;
+                          }}
+                        />
+                        <div className="min-w-0">
+                          <h4 className="text-sm font-bold text-[#123b5d] truncate">
+                            {member.name}
+                          </h4>
+                          <p className="text-xs font-bold text-[#159a87] flex items-center gap-1 mt-0.5 truncate">
+                            <Award className="w-3.5 h-3.5 shrink-0" />
+                            <span className="truncate">{member.designation}</span>
+                          </p>
+                        </div>
+                      </div>
+
+                      <span
+                        className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider shrink-0 ${
+                          LEVEL_BADGE_STYLES[member.level] || LEVEL_BADGE_STYLES.national
+                        }`}
+                      >
+                        {LEVEL_LABELS[member.level] || member.level}
+                      </span>
+                    </div>
+
+                    <div className="space-y-1 text-xs text-[#38566b] pt-2 border-t border-[#dce8ec]/60">
+                      {member.membershipId && (
+                        <p className="font-mono font-bold text-[11px] text-[#159a87]">
+                          {member.membershipId}
+                        </p>
+                      )}
+                      <p className="flex items-center gap-1.5 truncate">
+                        <MapPin className="w-3.5 h-3.5 text-[#159a87] shrink-0" />
+                        <span className="truncate">{locationText}</span>
+                      </p>
+                      {member.phone && (
+                        <p className="flex items-center gap-1.5 truncate">
+                          <Phone className="w-3.5 h-3.5 text-[#159a87] shrink-0" />
+                          <span>{member.phone}</span>
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2 pt-1">
+                    {linkedDoctor && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        icon={Eye}
+                        onClick={() => setSelectedDoctor(linkedDoctor)}
+                        className="justify-center text-xs"
+                      >
+                        Details
+                      </Button>
+                    )}
+
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      icon={Edit2}
+                      onClick={() => openEditPopup(member)}
+                      className="flex-1 justify-center text-xs"
+                    >
+                      Edit
+                    </Button>
+
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      icon={Trash2}
+                      disabled={isBusy}
+                      onClick={() => handleRemove(member)}
+                      className="flex-1 justify-center text-xs text-rose-600 border-rose-200 hover:bg-rose-50"
+                    >
+                      Remove
+                    </Button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )
+      ) : loadingDoctors && verifiedDoctors.length === 0 ? (
+        <div className="p-16 text-center bg-white rounded-3xl border border-[#dce8ec]">
+          <Loader size="lg" text="Loading verified practitioners..." />
+        </div>
+      ) : filteredDoctors.length === 0 ? (
+        <div className="p-12 text-center bg-white rounded-3xl border border-[#dce8ec]">
+          <div className="w-12 h-12 rounded-2xl bg-[#eef7f8] text-[#159a87] mx-auto flex items-center justify-center mb-3">
+            <Users className="w-6 h-6" />
+          </div>
+          <h3 className="text-base font-bold text-[#123b5d]">No verified practitioners found</h3>
+          <p className="text-xs text-[#607586] mt-1">
+            Try adjusting your search or state/district filters.
+          </p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+          {filteredDoctors.map((doc) => {
+            const assignedTags = committeeMembers
+              .filter((m) => m.doctorId === doc.id)
+              .map((m) => `${LEVEL_LABELS[m.level]}: ${m.designation}`);
+
+            return (
+              <div
+                key={doc.id}
+                className="bg-white rounded-2xl border border-[#dce8ec] p-5 shadow-xs hover:shadow-md transition-shadow flex flex-col justify-between gap-4"
+              >
+                <div className="space-y-3">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <img
+                        src={doc.photo}
+                        alt={doc.fullName}
+                        className="w-12 h-12 rounded-xl object-cover border border-[#dce8ec] shrink-0 bg-[#eef7f8]"
+                        onError={(e) => {
+                          e.target.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(
+                            doc.fullName || 'Doctor'
+                          )}&background=159a87&color=ffffff&size=128`;
+                        }}
+                      />
+                      <div className="min-w-0">
+                        <h4 className="text-sm font-bold text-[#123b5d] truncate">
+                          {doc.fullName}
+                        </h4>
+                        <span className="text-[11px] font-mono font-bold text-[#159a87] block">
+                          {doc.membershipId}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="space-y-1 text-xs text-[#38566b] py-2 border-y border-[#dce8ec]/60">
+                    <p className="flex items-center gap-1.5 truncate">
+                      <Award className="w-3.5 h-3.5 text-[#159a87] shrink-0" />
+                      <span className="truncate">{doc.lastQualification || 'General'}</span>
+                    </p>
+                    <p className="flex items-center gap-1.5 truncate">
+                      <Phone className="w-3.5 h-3.5 text-[#159a87] shrink-0" />
+                      <span>{doc.phone || 'N/A'}</span>
+                    </p>
+                    <p className="flex items-center gap-1.5 truncate">
+                      <MapPin className="w-3.5 h-3.5 text-[#159a87] shrink-0" />
+                      <span className="truncate">
+                        {[doc.district, doc.state].filter(Boolean).join(', ') || 'N/A'}
+                      </span>
+                    </p>
+                  </div>
+
+                  {assignedTags.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5">
+                      {assignedTags.map((tag, i) => (
+                        <span
+                          key={i}
+                          className="px-2 py-0.5 rounded-md bg-[#eef7f8] border border-[#159a87]/30 text-[10px] font-bold text-[#159a87]"
+                        >
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-2 pt-1">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    icon={Eye}
+                    onClick={() => setSelectedDoctor(doc)}
+                    className="justify-center text-xs"
+                  >
+                    Details
+                  </Button>
+
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    icon={UserPlus}
+                    onClick={() => openAddPopup(doc)}
+                    className="flex-1 justify-center text-xs"
+                  >
+                    Add to Committee
+                  </Button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Assign / Edit Committee Pop-up Modal */}
+      {assignModal && modalPerson && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setAssignModal(null)}
+        >
+          <div
+            className="bg-white rounded-3xl border border-[#dce8ec] shadow-2xl w-full max-w-md overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="p-5 border-b border-[#dce8ec] flex items-center justify-between bg-[#f8fbfa]">
+              <div>
+                <h2 className="text-base sm:text-lg font-black text-[#123b5d]">
+                  {assignModal.mode === 'add' ? 'Add to Committee' : 'Edit Committee Role'}
+                </h2>
+                <p className="text-xs text-[#607586]">
+                  Choose committee level and enter designation.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setAssignModal(null)}
+                className="p-2 rounded-xl text-[#607586] hover:bg-[#eef7f8] cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleModalSubmit} className="p-5 space-y-4">
+              {/* Person Summary */}
+              <div className="flex items-center gap-3 p-3.5 rounded-2xl bg-[#eef7f8]/70 border border-[#dce8ec]">
+                <img
+                  src={
+                    modalPerson.photo ||
+                    `https://ui-avatars.com/api/?name=${encodeURIComponent(
+                      modalPersonName || 'Doctor'
+                    )}&background=159a87&color=ffffff&size=128`
+                  }
+                  alt={modalPersonName}
+                  className="w-11 h-11 rounded-xl object-cover border border-[#dce8ec] shrink-0 bg-white"
+                />
+                <div className="min-w-0">
+                  <p className="text-sm font-bold text-[#123b5d] truncate">{modalPersonName}</p>
+                  <p className="text-[11px] text-[#607586] truncate">
+                    {[modalPersonDistrict, modalPersonState].filter(Boolean).join(', ') ||
+                      modalPerson.membershipId}
+                  </p>
+                </div>
+              </div>
+
+              {/* Committee Level */}
+              <div className="space-y-1.5">
+                <label className="block text-xs font-bold uppercase tracking-wider text-[#123b5d]">
+                  Committee Level *
+                </label>
+                <div className="grid grid-cols-3 gap-2">
+                  {COMMITTEE_LEVELS.map((lvl) => (
+                    <button
+                      key={lvl.value}
+                      type="button"
+                      onClick={() => setModalLevel(lvl.value)}
+                      className={`px-3 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                        modalLevel === lvl.value
+                          ? 'bg-[#123b5d] text-white border-[#123b5d] shadow-xs'
+                          : 'bg-[#fbfdfd] text-[#38566b] border-[#dce8ec] hover:border-[#159a87]'
+                      }`}
+                    >
+                      {LEVEL_LABELS[lvl.value]}
+                    </button>
+                  ))}
+                </div>
+                {modalLevel !== 'national' && (
+                  <p className="text-[11px] text-[#607586] pt-0.5">
+                    Assigned to:{' '}
+                    <strong className="text-[#123b5d]">
+                      {modalLevel === 'state'
+                        ? modalPersonState || 'No state on profile'
+                        : [modalPersonDistrict, modalPersonState].filter(Boolean).join(', ') ||
+                          'No district/state on profile'}
+                    </strong>
+                  </p>
+                )}
+              </div>
+
+              {/* Designation */}
+              <div className="space-y-1.5">
+                <label className="block text-xs font-bold uppercase tracking-wider text-[#123b5d]">
+                  Designation *
+                </label>
+                <input
+                  type="text"
+                  required
+                  autoFocus
+                  list="committee-designations"
+                  value={modalDesignation}
+                  onChange={(e) => setModalDesignation(e.target.value)}
+                  placeholder="e.g., President, General Secretary"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#dce8ec] bg-[#fbfdfd] text-sm font-semibold text-[#123b5d] focus:outline-hidden focus:ring-2 focus:ring-[#159a87]/30 focus:border-[#159a87]"
+                />
+              </div>
+
+              <div className="pt-2 border-t border-[#dce8ec] flex items-center justify-end gap-2.5">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="md"
+                  onClick={() => setAssignModal(null)}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  variant="primary"
+                  size="md"
+                  icon={assignModal.mode === 'add' ? UserPlus : CheckCircle2}
+                  disabled={saving || busyId !== null || !modalDesignation.trim()}
+                >
+                  {saving || busyId !== null
+                    ? 'Saving...'
+                    : assignModal.mode === 'add'
+                    ? 'Add'
+                    : 'Save'}
+                </Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Doctor Dossier Modal */}
+      {selectedDoctor && (
+        <DoctorDossierModal
+          doctor={doctors.find((d) => d.id === selectedDoctor.id) || selectedDoctor}
+          isOpen={Boolean(selectedDoctor)}
+          onClose={() => setSelectedDoctor(null)}
+        />
+      )}
+    </div>
+  );
+}

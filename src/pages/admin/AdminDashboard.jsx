@@ -1,6 +1,8 @@
 import { Link } from 'react-router-dom';
 import {
   UserCheck,
+  Users,
+  Building2,
   Clock,
   CalendarDays,
   Image as ImageIcon,
@@ -230,6 +232,28 @@ export function AdminDashboard() {
                 <span className="flex items-center gap-2.5">
                   <UserCheck className="w-4 h-4 text-[#159a87]" />
                   <span>Verify Doctor Applications</span>
+                </span>
+                <ArrowRight className="w-3.5 h-3.5 text-slate-400" />
+              </Link>
+
+              <Link
+                to="/admin/members"
+                className="flex items-center justify-between p-3 rounded-2xl bg-[#f8fbfa] hover:bg-[#eef7f8] text-[#123b5d] font-bold text-xs transition-colors border border-[#dce8ec]"
+              >
+                <span className="flex items-center gap-2.5">
+                  <Users className="w-4 h-4 text-[#159a87]" />
+                  <span>Manage Block Members</span>
+                </span>
+                <ArrowRight className="w-3.5 h-3.5 text-slate-400" />
+              </Link>
+
+              <Link
+                to="/admin/committees"
+                className="flex items-center justify-between p-3 rounded-2xl bg-[#f8fbfa] hover:bg-[#eef7f8] text-[#123b5d] font-bold text-xs transition-colors border border-[#dce8ec]"
+              >
+                <span className="flex items-center gap-2.5">
+                  <Building2 className="w-4 h-4 text-[#159a87]" />
+                  <span>Manage Committees</span>
                 </span>
                 <ArrowRight className="w-3.5 h-3.5 text-slate-400" />
               </Link>
