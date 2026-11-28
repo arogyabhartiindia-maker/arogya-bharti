@@ -1,35 +1,15 @@
-import { Mail, MapPin, Clock, Phone, MessageCircle, Globe, Share2 } from 'lucide-react';
+import { Mail, MapPin, Clock, Phone, Share2 } from 'lucide-react';
 import { useLanguage } from '../hooks/useLanguage';
+import {
+  WhatsAppIcon,
+  SOCIAL_LINKS,
+  SUPPORT_EMAIL,
+  GMAIL_COMPOSE_URL,
+  WHATSAPP_URL,
+} from '../components/SocialIcons';
 
 export function ContactPage() {
   const { lang, t } = useLanguage();
-
-  const socialLinks = [
-    {
-      name: 'Facebook',
-      handle: '@ArogyaBhartiIndia',
-      href: 'https://facebook.com',
-      color: 'bg-[#1877F2]',
-    },
-    {
-      name: 'YouTube',
-      handle: 'Arogya Bharti Official',
-      href: 'https://youtube.com',
-      color: 'bg-[#FF0000]',
-    },
-    {
-      name: 'Instagram',
-      handle: '@arogyabharti.india',
-      href: 'https://instagram.com',
-      color: 'bg-gradient-to-tr from-[#f58529] via-[#dd2a7b] to-[#8134af]',
-    },
-    {
-      name: 'X (Twitter)',
-      handle: '@ArogyaBhartiIN',
-      href: 'https://x.com',
-      color: 'bg-[#0f172a]',
-    },
-  ];
 
   return (
     <div className="w-full">
@@ -47,11 +27,13 @@ export function ContactPage() {
       </section>
 
       <section className="py-10 sm:py-14 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-        {/* Direct Contact Channels: Email, Phone, WhatsApp */}
+        {/* Direct Contact Channels: Email (Gmail), Phone, WhatsApp */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {/* Email */}
+          {/* Email -> Opens Gmail Compose */}
           <a
-            href="mailto:arogyabhartiindia@gmail.com"
+            href={GMAIL_COMPOSE_URL}
+            target="_blank"
+            rel="noopener noreferrer"
             className="group bg-white rounded-2xl border border-[#dce8ec] p-6 shadow-xs hover:border-[#159a87] hover:shadow-md transition-all flex flex-col justify-between"
           >
             <div>
@@ -62,11 +44,15 @@ export function ContactPage() {
                 {lang === 'bn' ? 'ইমেইল সহায়তা' : lang === 'hi' ? 'ईमेल सहायता' : 'Email Support'}
               </p>
               <h2 className="text-base sm:text-lg font-black text-[#123b5d] mt-1 break-all">
-                arogyabhartiindia@gmail.com
+                {SUPPORT_EMAIL}
               </h2>
             </div>
             <p className="text-xs font-bold text-[#159a87] mt-4">
-              {lang === 'bn' ? 'ইমেইল পাঠান →' : lang === 'hi' ? 'ईमेल भेजें →' : 'Send Email →'}
+              {lang === 'bn'
+                ? 'Gmail-এ ইমেইল পাঠান →'
+                : lang === 'hi'
+                ? 'Gmail पर ईमेल भेजें →'
+                : 'Send Email via Gmail →'}
             </p>
           </a>
 
@@ -91,14 +77,14 @@ export function ContactPage() {
 
           {/* WhatsApp */}
           <a
-            href="https://wa.me/"
+            href={WHATSAPP_URL}
             target="_blank"
             rel="noopener noreferrer"
             className="group bg-white rounded-2xl border border-[#dce8ec] p-6 shadow-xs hover:border-[#25D366] hover:shadow-md transition-all flex flex-col justify-between"
           >
             <div>
               <div className="w-12 h-12 rounded-xl bg-[#25D366]/15 text-[#128C7E] flex items-center justify-center mb-4 group-hover:bg-[#25D366] group-hover:text-white transition-colors">
-                <MessageCircle className="w-6 h-6" />
+                <WhatsAppIcon className="w-6 h-6" />
               </div>
               <p className="text-xs font-black uppercase tracking-wider text-[#607586]">
                 WhatsApp
@@ -141,29 +127,29 @@ export function ContactPage() {
             </p>
           </div>
 
-          {/* All Social Media */}
+          {/* All Social Media with Actual Logos */}
           <div className="lg:col-span-7 bg-white rounded-2xl border border-[#dce8ec] p-6 shadow-xs">
             <div className="flex items-center gap-2.5 mb-4">
               <Share2 className="w-5 h-5 text-[#159a87]" />
               <h2 className="text-lg font-black text-[#123b5d]">{t('followUs')}</h2>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {socialLinks.map((item) => (
+              {SOCIAL_LINKS.map(({ name, handle, href, color, Icon }) => (
                 <a
-                  key={item.name}
-                  href={item.href}
+                  key={name}
+                  href={href}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex items-center gap-3.5 p-4 rounded-xl bg-[#fbfdfd] border border-[#dce8ec] hover:border-[#159a87] hover:bg-[#eef7f8]/60 transition-all"
                 >
                   <div
-                    className={`w-10 h-10 rounded-xl ${item.color} text-white flex items-center justify-center shrink-0 font-black text-sm`}
+                    className={`w-10 h-10 rounded-xl ${color} text-white flex items-center justify-center shrink-0`}
                   >
-                    <Globe className="w-5 h-5" />
+                    <Icon className="w-5 h-5" />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-sm font-black text-[#123b5d]">{item.name}</p>
-                    <p className="text-xs text-[#607586] truncate">{item.handle}</p>
+                    <p className="text-sm font-black text-[#123b5d]">{name}</p>
+                    <p className="text-xs text-[#607586] truncate">{handle}</p>
                   </div>
                 </a>
               ))}

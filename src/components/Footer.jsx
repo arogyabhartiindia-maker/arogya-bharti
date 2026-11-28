@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useLanguage } from '../hooks/useLanguage';
+import { SOCIAL_LINKS } from './SocialIcons';
 
 export function Footer() {
   const { t } = useLanguage();
@@ -93,6 +94,28 @@ export function Footer() {
               <p className="text-xs text-[#8aaabf] pt-2 leading-relaxed">
                 {t('footerOffices')}
               </p>
+
+              {/* Social Media Links */}
+              <div className="pt-3">
+                <span className="block text-[11px] font-bold uppercase tracking-wider text-[#159a87] mb-2.5">
+                  {t('followUs')}
+                </span>
+                <div className="flex flex-wrap items-center gap-2.5">
+                  {SOCIAL_LINKS.map(({ name, handle, href, color, Icon }) => (
+                    <a
+                      key={name}
+                      href={href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={name}
+                      title={`${name} (${handle})`}
+                      className={`w-8 h-8 rounded-lg ${color} text-white flex items-center justify-center hover:opacity-90 hover:-translate-y-0.5 transition-all shadow-xs`}
+                    >
+                      <Icon className="w-4 h-4" />
+                    </a>
+                  ))}
+                </div>
+              </div>
             </div>
           </div>
         </div>

@@ -12,10 +12,12 @@ import {
   ChevronDown,
   Mail,
   Phone,
+  Megaphone,
 } from 'lucide-react';
 import { useLanguage } from '../hooks/useLanguage';
 import { useDoctors } from '../hooks/useDoctors';
 import { useAuth } from '../hooks/useAuth';
+import { useNoticeTicker, normalizeTickerItems, buildMarqueeItems } from '../hooks/useNoticeTicker';
 import { Button } from './Button';
 
 export function Navbar() {
@@ -25,16 +27,13 @@ export function Navbar() {
   const { lang, setLang, t } = useLanguage();
   const { getDoctorById } = useDoctors();
   const { currentUser, currentDoctor: authDoctor, logout } = useAuth();
+  const { noticeSettings } = useNoticeTicker();
+  const tickerMarqueeItems = buildMarqueeItems(normalizeTickerItems(noticeSettings));
   const location = useLocation();
   const navRef = useRef(null);
 
   const currentDoctor =
     authDoctor || (currentUser?.doctorId ? getDoctorById(currentUser.doctorId) : null);
-  const currentDoctorName = currentDoctor
-    ? currentDoctor.getDisplayName
-      ? currentDoctor.getDisplayName(lang)
-      : currentDoctor.displayName
-    : '';
 
   // Close menus on route change
   useEffect(() => {
@@ -127,8 +126,8 @@ export function Navbar() {
   };
 
   return (
-    <div ref={navRef} className="w-full">
-      {/* 1. Top Organization Brand & Utility Header (Desktop: scrolls away naturally) */}
+    <div ref={navRef} className="sticky top-0 z-50 w-full">
+      {/* 1. Top Organization Brand & Utility Header */}
       <div className="hidden lg:block w-full bg-white border-b border-[#dce8ec]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-6">
           {/* Left: Official Logo + Organization Name & Tagline */}
@@ -148,10 +147,10 @@ export function Navbar() {
             </div>
           </Link>
 
-          {/* Right: Support Info + Language + Account Controls */}
+          {/* Right: Support Info + Admin Desk / Language / Sign Out Line */}
           <div className="flex flex-col items-end gap-2">
-            {/* Top utility row: Helpline / Email + Language */}
-            <div className="flex items-center gap-4 text-xs text-[#607586]">
+            {/* Top utility row: Email & Support Desk */}
+            <div className="flex items-center gap-3 text-xs text-[#607586]">
               <Link
                 to="/contact"
                 className="inline-flex items-center gap-1.5 font-semibold text-[#123b5d] hover:text-[#159a87] transition-colors"
@@ -167,12 +166,17 @@ export function Navbar() {
                 <Phone className="w-3.5 h-3.5 text-[#159a87]" />
                 <span>{t('topright')}</span>
               </Link>
-              <div className="relative flex items-center ml-1">
+            </div>
+
+            {/* Second utility row: Language Selector + Admin Desk + Profile + Modern Sign Out */}
+            <div className="flex items-center gap-2">
+              {/* Language Selector */}
+              <div className="relative flex items-center">
                 <Globe className="w-3.5 h-3.5 text-[#123b5d] absolute left-2.5 pointer-events-none" />
                 <select
                   value={lang}
                   onChange={(e) => setLang(e.target.value)}
-                  className="pl-7 pr-2.5 py-1 text-xs font-semibold text-[#123b5d] bg-[#eef7f8] border border-[#dce8ec] rounded-lg hover:border-[#159a87] focus:outline-hidden focus:ring-2 focus:ring-[#159a87]/30 transition-all cursor-pointer"
+                  className="pl-7 pr-2.5 py-1.5 text-xs font-semibold text-[#123b5d] bg-[#eef7f8] border border-[#dce8ec] rounded-xl hover:border-[#159a87] focus:outline-hidden focus:ring-2 focus:ring-[#159a87]/30 transition-all cursor-pointer"
                   aria-label="Choose language"
                 >
                   <option value="bn">বাংলা (BN)</option>
@@ -180,36 +184,28 @@ export function Navbar() {
                   <option value="en">English (EN)</option>
                 </select>
               </div>
-            </div>
 
-            {/* Second utility row: Auth / Profile / Admin */}
-            <div className="flex items-center gap-2">
               {currentUser || currentDoctor ? (
                 <>
                   {currentUser?.isAdmin && (
-                    <Link to="/admin">
-                      <Button variant="purpleOutline" size="sm" icon={ShieldCheck}>
-                        Admin Desk
-                      </Button>
+                    <Link
+                      to="/admin"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-[#123b5d] bg-[#eef7f8] hover:bg-[#123b5d] hover:text-white border border-[#dce8ec] hover:border-[#123b5d] shadow-2xs transition-all duration-200 active:scale-[0.98]"
+                    >
+                      <ShieldCheck className="w-3.5 h-3.5 shrink-0 text-[#159a87] group-hover:text-white" />
+                      <span>Admin Desk</span>
                     </Link>
                   )}
-                  {currentDoctor && (
-                    <Link to={`/doctors/${currentDoctor.id}`}>
-                      <Button variant="tealOutline" size="sm" icon={UserCheck}>
-                        {currentDoctorName || t('myProfile')}
-                      </Button>
-                    </Link>
-                  )}
-                  <Button
-                    variant="dangerOutline"
-                    size="sm"
-                    icon={LogOut}
+                  <button
+                    type="button"
                     onClick={() => logout()}
                     title={t('signOut')}
                     aria-label={t('signOut')}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-[#38566b] bg-[#f1f5f9] hover:bg-rose-50 hover:text-rose-600 border border-[#dce8ec] hover:border-rose-200 transition-all duration-200 cursor-pointer active:scale-[0.98]"
                   >
-                    {t('signOut')}
-                  </Button>
+                    <LogOut className="w-3.5 h-3.5 shrink-0" />
+                    <span>{t('signOut')}</span>
+                  </button>
                 </>
               ) : (
                 <Link to="/login">
@@ -223,8 +219,8 @@ export function Navbar() {
         </div>
       </div>
 
-      {/* 2. Main Navigation Bar (Sticky) */}
-      <header className="sticky top-0 z-50 w-full bg-[#123b5d] text-white shadow-md border-b border-[#0d2d46]">
+      {/* 2. Main Navigation Bar */}
+      <header className="relative z-50 w-full bg-[#123b5d] text-white shadow-md border-b border-[#0d2d46]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-14 lg:h-12">
             {/* Mobile (< lg): Logo + Org Name on Left */}
@@ -377,7 +373,7 @@ export function Navbar() {
               </div>
 
               {/* Mobile Nav Links with Accordions */}
-              <nav className="flex flex-col space-y-1">
+              <nav className="flex flex-col space-y-1.5">
                 {navMenus.map((item) => {
                   if (!item.children) {
                     const active = isMenuActive(item);
@@ -386,13 +382,13 @@ export function Navbar() {
                         key={item.id}
                         to={item.path}
                         onClick={() => setMobileMenuOpen(false)}
-                        className={`px-3 py-2.5 text-sm font-bold rounded-xl transition-colors ${
+                        className={`flex items-center justify-between px-3.5 py-2.5 text-sm font-bold rounded-xl border transition-all duration-150 active:scale-[0.99] ${
                           active
-                            ? 'bg-[#eef7f8] text-[#159a87]'
-                            : 'text-[#123b5d] hover:bg-[#eef7f8] hover:text-[#159a87]'
+                            ? 'bg-gradient-to-r from-[#159a87] to-[#176b87] text-white border-transparent shadow-sm'
+                            : 'bg-[#fbfdfd] text-[#123b5d] border-[#dce8ec]/70 hover:bg-[#eef7f8] hover:border-[#159a87]/40 hover:text-[#159a87]'
                         }`}
                       >
-                        {item.label}
+                        <span>{item.label}</span>
                       </Link>
                     );
                   }
@@ -401,33 +397,45 @@ export function Navbar() {
                   const active = isMenuActive(item);
 
                   return (
-                    <div key={item.id} className="rounded-xl overflow-hidden">
+                    <div key={item.id} className="rounded-xl">
                       <button
                         type="button"
                         onClick={() => setMobileAccordion(expanded ? null : item.id)}
-                        className={`w-full flex items-center justify-between px-3 py-2.5 text-sm font-bold rounded-xl transition-colors cursor-pointer ${
-                          active || expanded
-                            ? 'bg-[#eef7f8] text-[#159a87]'
-                            : 'text-[#123b5d] hover:bg-[#eef7f8]'
+                        className={`w-full flex items-center justify-between px-3.5 py-2.5 text-sm font-bold rounded-xl border transition-all duration-150 cursor-pointer active:scale-[0.99] ${
+                          active
+                            ? 'bg-gradient-to-r from-[#159a87] to-[#176b87] text-white border-transparent shadow-sm'
+                            : expanded
+                            ? 'bg-[#eef7f8] text-[#159a87] border-[#159a87]/30'
+                            : 'bg-[#fbfdfd] text-[#123b5d] border-[#dce8ec]/70 hover:bg-[#eef7f8] hover:border-[#159a87]/40'
                         }`}
                       >
                         <span>{item.label}</span>
-                        <ChevronDown
-                          className={`w-4 h-4 transition-transform ${
-                            expanded ? 'rotate-180' : ''
+                        <span
+                          className={`w-6 h-6 rounded-lg flex items-center justify-center transition-colors ${
+                            active
+                              ? 'bg-white/20 text-white'
+                              : expanded
+                              ? 'bg-[#159a87]/15 text-[#159a87]'
+                              : 'bg-slate-100 text-[#607586]'
                           }`}
-                        />
+                        >
+                          <ChevronDown
+                            className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                              expanded ? 'rotate-180' : ''
+                            }`}
+                          />
+                        </span>
                       </button>
                       {expanded && (
-                        <div className="mt-1 ml-3 pl-3 border-l-2 border-[#159a87]/30 space-y-1">
+                        <div className="mt-1.5 ml-3 pl-3 border-l-2 border-[#159a87]/30 space-y-1">
                           {item.children.map((sub) => (
                             <Link
                               key={sub.path}
                               to={sub.path}
                               onClick={() => setMobileMenuOpen(false)}
-                              className={`block px-3 py-2 text-xs sm:text-sm font-semibold rounded-lg transition-colors ${
+                              className={`block px-3 py-2 text-xs sm:text-sm font-semibold rounded-xl transition-all duration-150 ${
                                 location.pathname === sub.path
-                                  ? 'bg-[#159a87] text-white'
+                                  ? 'bg-[#159a87] text-white shadow-xs'
                                   : 'text-[#38566b] hover:bg-[#eef7f8] hover:text-[#159a87]'
                               }`}
                             >
@@ -442,70 +450,58 @@ export function Navbar() {
               </nav>
 
               {/* Mobile Auth & CTA Actions */}
-              <div className="pt-3 border-t border-[#dce8ec] flex flex-col gap-2">
+              <div className="pt-3.5 border-t border-[#dce8ec] flex flex-col gap-2.5">
                 {currentUser || currentDoctor ? (
                   <>
                     {currentUser?.isAdmin && (
-                      <Link to="/admin" onClick={() => setMobileMenuOpen(false)}>
-                        <Button
-                          variant="purpleOutline"
-                          size="md"
-                          className="w-full justify-center"
-                          icon={ShieldCheck}
-                        >
-                          Admin Desk
-                        </Button>
+                      <Link
+                        to="/admin"
+                        onClick={() => setMobileMenuOpen(false)}
+                        className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold text-[#123b5d] bg-[#eef7f8] hover:bg-[#123b5d] hover:text-white border border-[#dce8ec] shadow-2xs transition-all duration-200 active:scale-[0.98]"
+                      >
+                        <ShieldCheck className="w-4 h-4 text-[#159a87]" />
+                        <span>Admin Desk</span>
                       </Link>
                     )}
                     {currentDoctor && (
                       <Link
                         to={`/doctors/${currentDoctor.id}`}
                         onClick={() => setMobileMenuOpen(false)}
+                        className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-[#159a87] to-[#176b87] shadow-sm hover:opacity-95 transition-all duration-200 active:scale-[0.98]"
                       >
-                        <Button
-                          variant="tealOutline"
-                          size="md"
-                          className="w-full justify-center"
-                          icon={UserCheck}
-                        >
-                          {t('myProfile')} ({currentDoctorName})
-                        </Button>
+                        <UserCheck className="w-4 h-4" />
+                        <span>{t('myProfile')}</span>
                       </Link>
                     )}
-                    <Button
-                      variant="dangerOutline"
-                      size="md"
-                      className="w-full justify-center"
-                      icon={LogOut}
+                    <button
+                      type="button"
                       onClick={() => {
                         logout();
                         setMobileMenuOpen(false);
                       }}
+                      className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold text-rose-600 bg-rose-50/80 hover:bg-rose-600 hover:text-white border border-rose-200/80 hover:border-rose-600 transition-all duration-200 cursor-pointer active:scale-[0.98]"
                     >
-                      {t('signOut')}
-                    </Button>
+                      <LogOut className="w-4 h-4" />
+                      <span>{t('signOut')}</span>
+                    </button>
                   </>
                 ) : (
                   <>
-                    <Link to="/login" onClick={() => setMobileMenuOpen(false)}>
-                      <Button
-                        variant="outline"
-                        size="md"
-                        className="w-full justify-center"
-                        icon={LogIn}
-                      >
-                        {t('signIn')}
-                      </Button>
+                    <Link
+                      to="/login"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold text-[#123b5d] bg-[#f4f8f9] hover:bg-[#eef7f8] border border-[#dce8ec] hover:border-[#159a87] transition-all duration-200 active:scale-[0.98]"
+                    >
+                      <LogIn className="w-4 h-4 text-[#159a87]" />
+                      <span>{t('signIn')}</span>
                     </Link>
-                    <Link to="/register-doctor" onClick={() => setMobileMenuOpen(false)}>
-                      <Button
-                        variant="primary"
-                        size="md"
-                        className="w-full justify-center"
-                        icon={Stethoscope}
-                      >
-                        {t('doctorRegister')}
-                      </Button>
+                    <Link
+                      to="/register-doctor"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-[#123b5d] via-[#176b87] to-[#159a87] shadow-sm hover:opacity-95 transition-all duration-200 active:scale-[0.98]"
+                    >
+                      <Stethoscope className="w-4 h-4" />
+                      <span>{t('doctorRegister')}</span>
                     </Link>
                   </>
                 )}
@@ -514,6 +510,34 @@ export function Navbar() {
           </>
         )}
       </header>
+
+      {/* 3. Fixed Scrolling Notice Bar (Home Page) */}
+      {location.pathname === '/' && tickerMarqueeItems.length > 0 && (
+        <div className="relative z-30 w-full bg-gradient-to-r from-[#123b5d] via-[#176b87] to-[#159a87] text-white border-b border-white/15 shadow-xs">
+          <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2 flex items-center gap-3 overflow-hidden">
+            <span
+              className="inline-flex items-center justify-center p-1.5 rounded-md bg-white/15 text-[#f2b84b] shrink-0"
+              aria-label="Announcement"
+            >
+              <Megaphone className="w-3.5 h-3.5" />
+            </span>
+            <div className="flex-1 overflow-hidden">
+              <div className="animate-notice-marquee text-xs sm:text-sm font-semibold whitespace-nowrap">
+                {[0, 1].map((half) => (
+                  <div key={half} className="flex shrink-0 items-center" aria-hidden={half === 1}>
+                    {tickerMarqueeItems.map((item, i) => (
+                      <span key={i} className="inline-flex items-center gap-8 pr-8">
+                        <span>{item}</span>
+                        <span className="text-[#f2b84b]/80" aria-hidden="true">•</span>
+                      </span>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

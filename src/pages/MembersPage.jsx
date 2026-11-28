@@ -162,42 +162,44 @@ export function MembersPage() {
           <p className="text-sm font-semibold text-[#123b5d]">{t('noMembersFound')}</p>
         </div>
       ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-5 sm:gap-7">
-          {filteredMembers.map((doc) => {
-            const displayName = doc.getDisplayName ? doc.getDisplayName(lang) : doc.displayName;
-            const locationParts = [doc.assignedBlock, doc.district, doc.state].filter(Boolean).join(', ');
+        <div className="bg-white rounded-2xl border border-[#dce8ec] shadow-xs p-3.5 sm:p-5">
+          <div className="grid grid-cols-3 gap-2.5 sm:flex sm:flex-wrap sm:justify-start sm:gap-3.5">
+            {filteredMembers.map((doc) => {
+              const displayName = doc.getDisplayName ? doc.getDisplayName(lang) : doc.displayName;
+              const locationParts = [doc.assignedBlock, doc.district, doc.state].filter(Boolean).join(', ');
 
-            return (
-              <div
-                key={doc.id}
-                className="flex flex-col items-center text-center group"
-              >
-                <div className="w-full aspect-square rounded-xl overflow-hidden bg-[#eef7f8] border border-[#dce8ec] shadow-xs">
-                  <img
-                    src={doc.photo}
-                    alt={displayName}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                    loading="lazy"
-                    onError={(e) => {
-                      e.target.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(
-                        doc.fullName || 'Doctor'
-                      )}&background=159a87&color=ffffff&size=256`;
-                    }}
-                  />
+              return (
+                <div
+                  key={doc.id}
+                  className="flex flex-col items-center text-center group sm:w-28"
+                >
+                  <div className="w-full aspect-square rounded-md overflow-hidden bg-[#eef7f8] border border-[#dce8ec]">
+                    <img
+                      src={doc.photo}
+                      alt={displayName}
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      loading="lazy"
+                      onError={(e) => {
+                        e.target.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(
+                          doc.fullName || 'Doctor'
+                        )}&background=159a87&color=ffffff&size=256`;
+                      }}
+                    />
+                  </div>
+
+                  <h3 className="mt-1.5 sm:mt-2 text-[11px] sm:text-xs font-semibold text-[#123b5d] group-hover:text-[#159a87] transition-colors leading-snug line-clamp-2">
+                    {displayName}
+                  </h3>
+
+                  {locationParts && (
+                    <p className="mt-0.5 text-[10px] sm:text-[11px] text-[#607586] leading-tight line-clamp-1">
+                      {locationParts}
+                    </p>
+                  )}
                 </div>
-
-                <h3 className="mt-2.5 text-sm sm:text-base font-semibold text-[#123b5d] group-hover:text-[#159a87] transition-colors leading-snug line-clamp-2">
-                  {displayName}
-                </h3>
-
-                {locationParts && (
-                  <p className="mt-0.5 text-xs text-[#607586] leading-snug line-clamp-2">
-                    {locationParts}
-                  </p>
-                )}
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
         </div>
       )}
     </div>

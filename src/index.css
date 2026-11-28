@@ -26,7 +26,13 @@
 
 html {
   scroll-behavior: smooth;
-  scroll-padding-top: 4.5rem;
+  scroll-padding-top: 6.5rem;
+}
+
+@media (min-width: 1024px) {
+  html {
+    scroll-padding-top: 11rem;
+  }
 }
 
 body {

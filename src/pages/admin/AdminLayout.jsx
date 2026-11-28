@@ -59,7 +59,7 @@ export function AdminLayout() {
     },
     {
       to: '/admin/notice',
-      label: 'Notice Bar',
+      label: 'Notice Manager',
       icon: Megaphone,
     },
     {
@@ -81,7 +81,7 @@ export function AdminLayout() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#f4f7f8] flex flex-col lg:flex-row">
+    <div className="min-h-screen lg:h-screen lg:overflow-hidden bg-[#f4f7f8] flex flex-col lg:flex-row">
       {/* Mobile Header Bar */}
       <div className="lg:hidden bg-white border-b border-[#dce8ec] px-4 py-3 flex items-center justify-between sticky top-0 z-40 shadow-xs">
         <Link to="/admin" className="flex items-center gap-2.5">
@@ -107,12 +107,12 @@ export function AdminLayout() {
 
       {/* Sidebar Navigation */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 w-72 bg-white border-r border-[#dce8ec] flex flex-col transition-transform duration-200 lg:static lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-50 w-72 bg-white border-r border-[#dce8ec] flex flex-col overflow-hidden transition-transform duration-200 lg:static lg:h-screen lg:shrink-0 lg:translate-x-0 ${
           mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
         {/* Brand Header */}
-        <div className="p-6 border-b border-[#dce8ec] flex items-center justify-between">
+        <div className="p-5 border-b border-[#dce8ec] flex items-center justify-between shrink-0">
           <Link to="/" className="flex items-center gap-3 group">
             <img
               src="/logo.png"
@@ -136,7 +136,7 @@ export function AdminLayout() {
         </div>
 
         {/* Current Admin Identity Card */}
-        <div className="p-4 mx-4 my-4 rounded-2xl bg-[#f8fbfa] border border-[#dce8ec]">
+        <div className="p-3.5 mx-4 my-3 rounded-2xl bg-[#f8fbfa] border border-[#dce8ec] shrink-0">
           <div className="flex items-center gap-3">
             <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-[#123b5d] to-[#159a87] text-white flex items-center justify-center font-bold text-sm shadow-sm shrink-0">
               {currentUser?.displayName?.charAt(0)?.toUpperCase() || 'A'}
@@ -162,7 +162,7 @@ export function AdminLayout() {
         </div>
 
         {/* Navigation Items */}
-        <nav className="flex-1 px-3 space-y-1.5 overflow-y-auto">
+        <nav className="flex-1 px-3 space-y-1 overflow-hidden">
           {navLinks.map((link) => {
             const Icon = link.icon;
             const isActive = link.end
@@ -200,7 +200,7 @@ export function AdminLayout() {
         </nav>
 
         {/* Footer Actions */}
-        <div className="p-4 border-t border-[#dce8ec] space-y-2">
+        <div className="p-4 border-t border-[#dce8ec] space-y-2 shrink-0">
           <Link
             to="/"
             target="_blank"
@@ -215,7 +215,7 @@ export function AdminLayout() {
 
           <button
             onClick={() => logout()}
-            className="flex items-center justify-center gap-2 w-full px-3 py-2.5 text-xs font-bold text-rose-700 bg-rose-500/15 hover:bg-rose-600 hover:text-white border-2 border-rose-600 hover:border-rose-600 rounded-xl transition-all cursor-pointer shadow-xs active:scale-[0.98]"
+            className="flex items-center justify-center gap-2 w-full px-3 py-2.5 text-xs font-bold text-rose-600 bg-rose-50/80 hover:bg-rose-600 hover:text-white border border-rose-200/80 hover:border-rose-600 rounded-xl transition-all cursor-pointer shadow-2xs active:scale-[0.98]"
           >
             <LogOut className="w-4 h-4" />
             <span>Sign Out</span>
@@ -224,7 +224,7 @@ export function AdminLayout() {
       </aside>
 
       {/* Main Content Area */}
-      <main ref={mainRef} className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 overflow-y-auto">
+      <main ref={mainRef} className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 lg:h-screen overflow-y-auto">
         <Outlet />
       </main>
 

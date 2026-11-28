@@ -170,10 +170,12 @@ export function DoctorsPage() {
           </Button>
         </div>
       ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-5 sm:gap-7">
-          {filteredDoctors.map((doc) => (
-            <DoctorCard key={doc.id} doctor={doc} />
-          ))}
+        <div className="bg-white rounded-2xl border border-[#dce8ec] shadow-xs p-3.5 sm:p-5">
+          <div className="grid grid-cols-3 gap-2.5 sm:flex sm:flex-wrap sm:justify-start sm:gap-3.5">
+            {filteredDoctors.map((doc) => (
+              <DoctorCard key={doc.id} doctor={doc} />
+            ))}
+          </div>
         </div>
       )}
     </div>

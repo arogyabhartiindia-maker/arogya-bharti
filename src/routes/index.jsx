@@ -1,4 +1,4 @@
-import { Routes, Route } from 'react-router-dom';
+import { Routes, Route, Navigate } from 'react-router-dom';
 import { HomePage } from '../pages/HomePage';
 import { DoctorsPage } from '../pages/DoctorsPage';
 import { MembersPage } from '../pages/MembersPage';
@@ -70,6 +70,7 @@ export function AppRoutes() {
         <Route path="events" element={<EventsManager />} />
         <Route path="banners" element={<BannerManager />} />
         <Route path="notice" element={<NoticeManager />} />
+        <Route path="notice-section" element={<Navigate to="/admin/notice" replace />} />
         <Route path="payment-qr" element={<PaymentQrManager />} />
         <Route
           path="roles"

@@ -1,6 +1,14 @@
 import { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Stethoscope, MapPin, Globe, Users, Award, CheckCircle2, Megaphone } from 'lucide-react';
+import { Stethoscope, MapPin, Globe, Users, Calendar, Phone, Mail } from 'lucide-react';
+import {
+  WhatsAppIcon,
+  SOCIAL_LINKS,
+  SUPPORT_EMAIL,
+  SUPPORT_PHONE,
+  GMAIL_COMPOSE_URL,
+  WHATSAPP_URL,
+} from '../components/SocialIcons';
 import { HeroSlider } from '../components/HeroSlider';
 import { EventCard } from '../components/EventCard';
 import { DoctorCard } from '../components/DoctorCard';
@@ -10,14 +18,15 @@ import { Loader } from '../components/Loader';
 import { useLanguage } from '../hooks/useLanguage';
 import { useDoctors } from '../hooks/useDoctors';
 import { useEvents } from '../hooks/useEvents';
-import { useNoticeTicker } from '../hooks/useNoticeTicker';
+import { useNoticeSection, normalizeNoticeSectionItems, formatNoticePublishDate } from '../hooks/useNoticeSection';
 
 export function HomePage() {
   const { lang, t } = useLanguage();
   const location = useLocation();
   const { doctors, loading: loadingDoctors } = useDoctors();
   const { events, pastEvents, currentEvents, upcomingEvents, loading: loadingEvents } = useEvents();
-  const { noticeSettings } = useNoticeTicker();
+  const { noticeSection } = useNoticeSection();
+  const noticeSectionItems = normalizeNoticeSectionItems(noticeSection);
 
   // Show only verified doctors on the home page
   const verifiedDoctors = doctors.filter(
@@ -89,33 +98,154 @@ export function HomePage() {
 
   return (
     <div className="w-full overflow-x-hidden">
-      {/* Scrolling Notice Bar */}
-      {noticeSettings?.isActive && noticeSettings?.text?.trim() && (
-        <div className="w-full bg-gradient-to-r from-[#123b5d] via-[#176b87] to-[#159a87] text-white border-b border-white/15">
-          <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2 flex items-center gap-3 overflow-hidden">
-            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-white/15 text-[#f2b84b] text-[10px] sm:text-xs font-black uppercase tracking-wider shrink-0">
-              <Megaphone className="w-3.5 h-3.5" />
-              <span>Notice</span>
-            </span>
-            <div className="flex-1 overflow-hidden">
-              <div className="animate-notice-marquee text-xs sm:text-sm font-semibold whitespace-nowrap">
-                {[0, 1].map((half) => (
-                  <div key={half} className="flex shrink-0 items-center" aria-hidden={half === 1}>
-                    {[0, 1, 2, 3].map((i) => (
-                      <span key={i} className="pr-12">
-                        {noticeSettings.text}
+      {/* 1. Hero Banner Slider */}
+      <HeroSlider />
+
+      {/* Notices & Doctor Support Desk (Split Panel) */}
+      <section id="notices" className="scroll-mt-16 sm:scroll-mt-20 py-12 sm:py-20 bg-[#eef7f8]/70 border-y border-[#dce8ec]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 sm:gap-10">
+            {/* Notices Panel */}
+            <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[#dce8ec] shadow-xl flex flex-col justify-between gap-6">
+              <div>
+                <span className="text-xs font-black uppercase tracking-wider text-[#159a87]">
+                  {t('noticeKicker')}
+                </span>
+                <h3 className="text-xl sm:text-2xl font-bold text-[#123b5d] mt-1">
+                  {t('noticeTitle')}
+                </h3>
+
+                <div className="mt-5 space-y-3 max-h-56 sm:max-h-60 overflow-y-auto pr-1">
+                  {noticeSectionItems.length > 0 ? (
+                    noticeSectionItems.map((item, idx) => {
+                      const itemDate = formatNoticePublishDate(item, lang);
+                      return (
+                        <div
+                          key={item.id || idx}
+                          className="p-4 sm:p-5 rounded-2xl bg-[#fbfdfd] border border-[#dce8ec] space-y-1.5"
+                        >
+                          {itemDate && (
+                            <div className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#159a87]">
+                              <Calendar className="w-3.5 h-3.5" />
+                              <span>{itemDate}</span>
+                            </div>
+                          )}
+                          <p className="text-xs sm:text-sm font-medium text-[#123b5d] leading-relaxed whitespace-pre-line">
+                            {item.text}
+                          </p>
+                        </div>
+                      );
+                    })
+                  ) : (
+                    <div className="p-4 sm:p-5 rounded-2xl bg-[#fbfdfd] border border-[#dce8ec]">
+                      <p className="text-xs sm:text-sm text-[#607586]">
+                        {t('noticeText')}
+                      </p>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Support & Practitioner Desk */}
+            <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[#dce8ec] shadow-xl flex flex-col justify-between gap-5">
+              <div>
+                <h3 className="text-xl sm:text-2xl font-bold text-[#123b5d]">
+                  {t('quickTitle')}
+                </h3>
+                <p className="text-xs sm:text-sm text-[#526b7b] mt-2 leading-relaxed">
+                  {t('quickText')}
+                </p>
+
+                <div className="mt-4 p-4 rounded-2xl bg-[#eef7f8] border border-[#dce8ec] space-y-2.5 text-xs text-[#38566b]">
+                  <p className="flex items-start gap-2">
+                    <Phone className="w-3.5 h-3.5 text-[#159a87] shrink-0 mt-0.5" />
+                    <span>
+                      <strong>{t('centralHelpline')}</strong> {SUPPORT_PHONE} {t('helplineHours')}
+                    </span>
+                  </p>
+                  <p className="flex items-start gap-2">
+                    <Mail className="w-3.5 h-3.5 text-[#159a87] shrink-0 mt-0.5" />
+                    <span>
+                      <strong>{t('emailLabel')}:</strong>{' '}
+                      <a
+                        href={GMAIL_COMPOSE_URL}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-[#159a87] font-semibold hover:underline break-all"
+                      >
+                        {SUPPORT_EMAIL}
+                      </a>
+                    </span>
+                  </p>
+                  <p className="flex items-start gap-2">
+                    <WhatsAppIcon className="w-3.5 h-3.5 text-[#128C7E] shrink-0 mt-0.5" />
+                    <span>
+                      <strong>WhatsApp:</strong>{' '}
+                      <a
+                        href={WHATSAPP_URL}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-[#128C7E] font-semibold hover:underline"
+                      >
+                        {lang === 'bn'
+                          ? 'হোয়াটসঅ্যাপ সহায়তা ডেস্ক'
+                          : lang === 'hi'
+                          ? 'व्हाट्सएप सहायता डेस्क'
+                          : 'WhatsApp Support Desk'}
+                      </a>
+                    </span>
+                  </p>
+                  <p className="flex items-start gap-2">
+                    <MapPin className="w-3.5 h-3.5 text-[#159a87] shrink-0 mt-0.5" />
+                    <span>
+                      <span>{t('addressPlaceholder')}</span>
+                      <span className="block text-[11px] text-[#607586] mt-0.5">
+                        {t('footerOffices')}
                       </span>
+                    </span>
+                  </p>
+                </div>
+
+                {/* Social Media Links */}
+                <div className="mt-4">
+                  <span className="block text-[11px] font-bold uppercase tracking-wider text-[#607586] mb-2 text-center sm:text-left">
+                    {t('followUs')}
+                  </span>
+                  <div className="flex flex-wrap justify-center sm:justify-start gap-2">
+                    {SOCIAL_LINKS.map(({ name, handle, href, color, Icon }) => (
+                      <a
+                        key={name}
+                        href={href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={name}
+                        title={`${name} (${handle})`}
+                        className="inline-flex items-center gap-2 p-1.5 sm:px-2.5 sm:py-1.5 rounded-xl bg-[#fbfdfd] border border-[#dce8ec] hover:border-[#159a87] hover:bg-[#eef7f8]/70 transition-colors"
+                      >
+                        <span
+                          className={`w-7 h-7 sm:w-6 sm:h-6 rounded-lg ${color} text-white flex items-center justify-center shrink-0`}
+                        >
+                          <Icon className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
+                        </span>
+                        <span className="hidden sm:inline text-xs font-bold text-[#123b5d]">{name}</span>
+                      </a>
                     ))}
                   </div>
-                ))}
+                </div>
+              </div>
+
+              <div className="pt-2 flex flex-col sm:flex-row gap-3">
+                <Link to="/register-doctor" className="w-full">
+                  <Button variant="primary" size="md" icon={Stethoscope} className="w-full justify-center">
+                    {t('doctorRegister')}
+                  </Button>
+                </Link>
               </div>
             </div>
           </div>
         </div>
-      )}
-
-      {/* 1. Hero Banner Slider */}
-      <HeroSlider />
+      </section>
 
       {/* 2. About Section (Mission & Principles) */}
       <section id="about" className="scroll-mt-16 sm:scroll-mt-20 py-12 sm:py-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -294,48 +424,56 @@ export function HomePage() {
             </p>
           </div>
 
-          {/* Filter Tabs */}
-          <div className="inline-flex p-1 bg-[#eef7f8] rounded-xl border border-[#dce8ec] self-start md:self-auto overflow-x-auto max-w-full">
-            <button
-              onClick={() => setEventTab('ALL')}
-              className={`px-3 sm:px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
-                eventTab === 'ALL'
-                  ? 'bg-white text-[#123b5d] shadow-xs'
-                  : 'text-[#607586] hover:text-[#123b5d]'
-              }`}
-            >
-              {t('allEvents')}
-            </button>
-            <button
-              onClick={() => setEventTab('CURRENT')}
-              className={`px-3 sm:px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
-                eventTab === 'CURRENT'
-                  ? 'bg-amber-500 text-white shadow-xs'
-                  : 'text-[#607586] hover:text-[#123b5d]'
-              }`}
-            >
-              {t('currentTab') || 'Current Events'} ({currentEvents.length})
-            </button>
-            <button
-              onClick={() => setEventTab('UPCOMING')}
-              className={`px-3 sm:px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
-                eventTab === 'UPCOMING'
-                  ? 'bg-[#159a87] text-white shadow-xs'
-                  : 'text-[#607586] hover:text-[#123b5d]'
-              }`}
-            >
-              {t('upcomingTab')} ({upcomingEvents.length})
-            </button>
-            <button
-              onClick={() => setEventTab('PAST')}
-              className={`px-3 sm:px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
-                eventTab === 'PAST'
-                  ? 'bg-[#123b5d] text-white shadow-xs'
-                  : 'text-[#607586] hover:text-[#123b5d]'
-              }`}
-            >
-              {t('pastTab')} ({pastEvents.length})
-            </button>
+          <div className="flex flex-col items-start md:items-end gap-3 self-start md:self-auto max-w-full">
+            <Link to="/events" className="hidden md:inline-block shrink-0">
+              <Button variant="outline" size="md">
+                {t('seeAllEvents')}
+              </Button>
+            </Link>
+
+            {/* Filter Tabs */}
+            <div className="inline-flex p-1 bg-[#eef7f8] rounded-xl border border-[#dce8ec] overflow-x-auto max-w-full">
+              <button
+                onClick={() => setEventTab('ALL')}
+                className={`px-3 sm:px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+                  eventTab === 'ALL'
+                    ? 'bg-white text-[#123b5d] shadow-xs'
+                    : 'text-[#607586] hover:text-[#123b5d]'
+                }`}
+              >
+                {t('allEvents')}
+              </button>
+              <button
+                onClick={() => setEventTab('CURRENT')}
+                className={`px-3 sm:px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+                  eventTab === 'CURRENT'
+                    ? 'bg-amber-500 text-white shadow-xs'
+                    : 'text-[#607586] hover:text-[#123b5d]'
+                }`}
+              >
+                {t('currentTab') || 'Current Events'} ({currentEvents.length})
+              </button>
+              <button
+                onClick={() => setEventTab('UPCOMING')}
+                className={`px-3 sm:px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+                  eventTab === 'UPCOMING'
+                    ? 'bg-[#159a87] text-white shadow-xs'
+                    : 'text-[#607586] hover:text-[#123b5d]'
+                }`}
+              >
+                {t('upcomingTab')} ({upcomingEvents.length})
+              </button>
+              <button
+                onClick={() => setEventTab('PAST')}
+                className={`px-3 sm:px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+                  eventTab === 'PAST'
+                    ? 'bg-[#123b5d] text-white shadow-xs'
+                    : 'text-[#607586] hover:text-[#123b5d]'
+                }`}
+              >
+                {t('pastTab')} ({pastEvents.length})
+              </button>
+            </div>
           </div>
         </div>
 
@@ -364,9 +502,9 @@ export function HomePage() {
           </div>
         )}
 
-        <div className="mt-10 text-center">
-          <Link to="/events" className="inline-block">
-            <Button variant="outline" size="md">
+        <div className="mt-6 flex justify-center md:hidden">
+          <Link to="/events" className="w-full sm:w-auto">
+            <Button variant="outline" size="md" className="w-full sm:w-auto">
               {t('seeAllEvents')}
             </Button>
           </Link>
@@ -376,16 +514,24 @@ export function HomePage() {
       {/* Block Members Section */}
       <section id="members" className="scroll-mt-16 sm:scroll-mt-20 py-14 sm:py-20 bg-white border-t border-[#dce8ec]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="mb-8 sm:mb-10">
-            <span className="text-xs font-black uppercase tracking-wider text-[#159a87]">
-              {t('members')}
-            </span>
-            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[#123b5d] mt-2">
-              {t('blockMembersTitle')}
-            </h2>
-            <p className="text-xs sm:text-sm text-[#607586] mt-1">
-              {t('blockMembersSub')}
-            </p>
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 sm:gap-6 mb-8 sm:mb-10">
+            <div>
+              <span className="text-xs font-black uppercase tracking-wider text-[#159a87]">
+                {t('members')}
+              </span>
+              <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[#123b5d] mt-2">
+                {t('blockMembersTitle')}
+              </h2>
+              <p className="text-xs sm:text-sm text-[#607586] mt-1">
+                {t('blockMembersSub')}
+              </p>
+            </div>
+
+            <Link to="/members" className="hidden md:inline-block shrink-0">
+              <Button variant="outline" size="md" icon={Users}>
+                {t('viewAllMembers')} →
+              </Button>
+            </Link>
           </div>
 
           {loadingDoctors ? (
@@ -396,45 +542,47 @@ export function HomePage() {
               <p className="text-sm font-semibold text-[#123b5d]">{t('noMembersFound')}</p>
             </div>
           ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-5 sm:gap-7 max-w-4xl mx-auto">
-              {blockMembers.slice(0, 6).map((doc) => {
-                const displayName = doc.getDisplayName ? doc.getDisplayName(lang) : doc.displayName;
-                const locationParts = [doc.assignedBlock, doc.district, doc.state].filter(Boolean).join(', ');
+            <div className="bg-white rounded-2xl border border-[#dce8ec] shadow-xs p-3.5 sm:p-5 w-full sm:w-fit sm:max-w-full">
+              <div className="grid grid-cols-3 gap-2.5 sm:flex sm:flex-wrap sm:justify-start sm:gap-3.5">
+                {blockMembers.slice(0, 6).map((doc) => {
+                  const displayName = doc.getDisplayName ? doc.getDisplayName(lang) : doc.displayName;
+                  const locationParts = [doc.assignedBlock, doc.district, doc.state].filter(Boolean).join(', ');
 
-                return (
-                  <div
-                    key={doc.id}
-                    className="flex flex-col items-center text-center group"
-                  >
-                    <div className="w-full aspect-square rounded-xl overflow-hidden bg-[#eef7f8] border border-[#dce8ec] shadow-xs">
-                      <img
-                        src={doc.photo}
-                        alt={displayName}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                        loading="lazy"
-                        onError={(e) => {
-                          e.target.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(
-                            doc.fullName || 'Doctor'
-                          )}&background=159a87&color=ffffff&size=256`;
-                        }}
-                      />
+                  return (
+                    <div
+                      key={doc.id}
+                      className="flex flex-col items-center text-center group sm:w-28"
+                    >
+                      <div className="w-full aspect-square rounded-md overflow-hidden bg-[#eef7f8] border border-[#dce8ec]">
+                        <img
+                          src={doc.photo}
+                          alt={displayName}
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                          loading="lazy"
+                          onError={(e) => {
+                            e.target.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(
+                              doc.fullName || 'Doctor'
+                            )}&background=159a87&color=ffffff&size=256`;
+                          }}
+                        />
+                      </div>
+
+                      <h3 className="mt-1.5 sm:mt-2 text-[11px] sm:text-xs font-semibold text-[#123b5d] group-hover:text-[#159a87] transition-colors leading-snug line-clamp-2">
+                        {displayName}
+                      </h3>
+                      {locationParts && (
+                        <p className="mt-0.5 text-[10px] sm:text-[11px] text-[#607586] leading-tight line-clamp-1">
+                          {locationParts}
+                        </p>
+                      )}
                     </div>
-
-                    <h3 className="mt-2.5 text-sm sm:text-base font-semibold text-[#123b5d] group-hover:text-[#159a87] transition-colors leading-snug line-clamp-2">
-                      {displayName}
-                    </h3>
-                    {locationParts && (
-                      <p className="mt-0.5 text-xs text-[#607586] leading-snug line-clamp-2">
-                        {locationParts}
-                      </p>
-                    )}
-                  </div>
-                );
-              })}
+                  );
+                })}
+              </div>
             </div>
           )}
 
-          <div className="mt-8 flex justify-center">
+          <div className="mt-6 flex justify-center md:hidden">
             <Link to="/members" className="w-full sm:w-auto">
               <Button variant="outline" size="md" icon={Users} className="w-full sm:w-auto">
                 {t('viewAllMembers')} →
@@ -460,14 +608,14 @@ export function HomePage() {
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3">
-              <Link to="/register-doctor" className="w-full sm:w-auto">
-                <Button variant="primary" size="md" icon={Stethoscope} className="w-full sm:w-auto">
+            <div className="hidden md:flex md:flex-wrap md:items-center md:gap-3 shrink-0">
+              <Link to="/register-doctor">
+                <Button variant="primary" size="md" icon={Stethoscope}>
                   {t('registerDoctorNow')}
                 </Button>
               </Link>
-              <Link to="/doctors" className="w-full sm:w-auto">
-                <Button variant="outline" size="md" className="w-full sm:w-auto">
+              <Link to="/doctors">
+                <Button variant="outline" size="md">
                   {t('allDoctors')} →
                 </Button>
               </Link>
@@ -492,12 +640,27 @@ export function HomePage() {
               </Link>
             </div>
           ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-5 sm:gap-7 max-w-4xl mx-auto">
-              {verifiedDoctors.slice(0, 6).map((doctor) => (
-                <DoctorCard key={doctor.id} doctor={doctor} />
-              ))}
+            <div className="bg-white rounded-2xl border border-[#dce8ec] shadow-xs p-3.5 sm:p-5 w-full sm:w-fit sm:max-w-full">
+              <div className="grid grid-cols-3 gap-2.5 sm:flex sm:flex-wrap sm:justify-start sm:gap-3.5">
+                {verifiedDoctors.slice(0, 6).map((doctor) => (
+                  <DoctorCard key={doctor.id} doctor={doctor} />
+                ))}
+              </div>
             </div>
           )}
+
+          <div className="mt-6 flex flex-col sm:flex-row sm:flex-wrap items-center gap-3 md:hidden">
+            <Link to="/register-doctor" className="w-full sm:w-auto">
+              <Button variant="primary" size="md" icon={Stethoscope} className="w-full sm:w-auto">
+                {t('registerDoctorNow')}
+              </Button>
+            </Link>
+            <Link to="/doctors" className="w-full sm:w-auto">
+              <Button variant="outline" size="md" className="w-full sm:w-auto">
+                {t('allDoctors')} →
+              </Button>
+            </Link>
+          </div>
         </div>
       </section>
 
@@ -533,86 +696,8 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* 8. Notices & Member Support (Split Panel) */}
-      <section id="notices" className="scroll-mt-16 sm:scroll-mt-20 py-12 sm:py-20 bg-[#eef7f8]/70 border-y border-[#dce8ec]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 sm:gap-10">
-            {/* Notices Panel */}
-            <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[#dce8ec] shadow-xl space-y-6">
-              <div>
-                <span className="text-xs font-black uppercase tracking-wider text-[#159a87]">
-                  {t('noticeKicker')}
-                </span>
-                <h3 className="text-xl sm:text-2xl font-bold text-[#123b5d] mt-1">
-                  {t('noticeTitle')}
-                </h3>
-                <p className="text-xs text-[#607586] mt-1">{t('noticeText')}</p>
-              </div>
-
-              <div className="space-y-3.5">
-                <div className="flex items-start gap-4 p-4 rounded-2xl bg-[#fbfdfd] border border-[#dce8ec]">
-                  <div className="bg-[#e5f5f1] text-[#087865] rounded-xl px-2.5 py-1 text-xs font-extrabold shrink-0">
-                    INFO
-                  </div>
-                  <div>
-                    <strong className="block text-sm font-bold text-[#123b5d]">
-                      {t('notice1')}
-                    </strong>
-                    <small className="block text-xs text-[#607586] mt-0.5">
-                      {t('notice1d')}
-                    </small>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-4 p-4 rounded-2xl bg-[#fbfdfd] border border-[#dce8ec]">
-                  <div className="bg-[#e5f5f1] text-[#087865] rounded-xl px-2.5 py-1 text-xs font-extrabold shrink-0">
-                    INFO
-                  </div>
-                  <div>
-                    <strong className="block text-sm font-bold text-[#123b5d]">
-                      {t('notice2')}
-                    </strong>
-                    <small className="block text-xs text-[#607586] mt-0.5">
-                      {t('notice2d')}
-                    </small>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Support & Practitioner Desk */}
-            <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[#dce8ec] shadow-xl flex flex-col justify-between">
-              <div>
-                <h3 className="text-xl sm:text-2xl font-bold text-[#123b5d]">
-                  {t('quickTitle')}
-                </h3>
-                <p className="text-xs sm:text-sm text-[#526b7b] mt-3 leading-relaxed">
-                  {t('quickText')}
-                </p>
-                <div className="mt-5 p-4 rounded-2xl bg-[#eef7f8] border border-[#dce8ec] space-y-2 text-xs text-[#38566b]">
-                  <p>
-                    <strong>{t('centralHelpline')}</strong> +91 33 2456 7890 {t('helplineHours')}
-                  </p>
-                  <p>
-                    <strong>{t('emailLabel')}:</strong> arogyabhartiindia@gmail.com
-                  </p>
-                </div>
-              </div>
-
-              <div className="pt-6 flex flex-col sm:flex-row gap-3">
-                <Link to="/register-doctor" className="w-full">
-                  <Button variant="primary" size="md" icon={Stethoscope} className="w-full justify-center">
-                    {t('doctorRegister')}
-                  </Button>
-                </Link>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 9. Call to Action Banner (Dedicated to Doctor Registration) */}
-      <section id="contact" className="scroll-mt-16 sm:scroll-mt-20 py-12 sm:py-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      {/* Call to Action Banner (Dedicated to Doctor Registration) */}
+      <section id="contact" className="scroll-mt-16 sm:scroll-mt-20 pt-4 sm:pt-6 pb-12 sm:pb-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="bg-gradient-to-r from-[#123b5d] via-[#176b87] to-[#123b5d] text-white rounded-3xl p-6 sm:p-12 flex flex-col md:flex-row items-center justify-between gap-6 sm:gap-8 shadow-2xl">
           <div className="space-y-2 text-left">
             <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black">

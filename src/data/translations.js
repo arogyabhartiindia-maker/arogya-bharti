@@ -17,7 +17,7 @@ export const translations = {
     doctors: "চিকিৎসক",
     members: "সদস্যবৃন্দ",
     blockMembersTitle: "ব্লক সদস্য",
-    blockMembersSub: "নিজ নিজ ব্লকের প্রতিনিধিত্বকারী যাচাইকৃত চিকিৎসকবৃন্দ",
+    blockMembersSub: "ব্লক পর্যায়ের যাচাইকৃত চিকিৎসকবৃন্দ",
     blockMemberBadge: "ব্লক সদস্য",
     allDistricts: "সকল জেলা",
     allBlocks: "সকল ব্লক",
@@ -73,8 +73,8 @@ export const translations = {
 
     // About Section
     aboutKicker: "আমাদের লক্ষ্য",
-    aboutTitle: "একটি সংগঠিত, স্বচ্ছ ও তথ্যভিত্তিক নেটওয়ার্ক",
-    aboutText: "এই পোর্টালটি গ্রামীণ চিকিৎসকদের পারস্পরিক যোগাযোগ, সাংগঠনিক কার্যক্রম, শিক্ষামূলক তথ্য এবং জনস্বাস্থ্য সচেতনতা সহজভাবে পৌঁছে দেওয়ার জন্য পরিকল্পিত।",
+    aboutTitle: "সংগঠিত ও স্বচ্ছ স্বাস্থ্য নেটওয়ার্ক",
+    aboutText: "স্থানীয় চিকিৎসকদের সংযোগ, প্রশিক্ষণ ও স্বাস্থ্য সচেতনতার সমন্বিত ডিজিটাল মঞ্চ।",
     about1: "রাজ্য, জেলা ও ব্লক পর্যায়ে সংগঠনের তথ্য",
     about2: "চিকিৎসকদের দ্রুত আবেদন ও পরিচয় যাচাই প্রক্রিয়া",
     about3: "বিশ্বস্ত স্বাস্থ্য সচেতনতা ও প্রশিক্ষণ-সম্পদ",
@@ -82,7 +82,7 @@ export const translations = {
 
     // Principles Panel
     principles: "আমাদের অঙ্গীকার",
-    principlesText: "দায়িত্বশীল তথ্য, চিকিৎসকের গোপনীয়তা, স্বচ্ছ প্রশাসন এবং প্রযোজ্য আইন ও পেশাগত সীমার প্রতি সম্মান।",
+    principlesText: "দায়িত্বশীল তথ্য, গোপনীয়তা ও স্বচ্ছ প্রশাসনের অঙ্গীকার।",
     principle1: "স্বচ্ছতা",
     principle1d: "যাচাইযোগ্য তথ্য ও স্পষ্ট নীতিমালা",
     principle2: "দক্ষতা উন্নয়ন",
@@ -92,8 +92,8 @@ export const translations = {
 
     // Features Section
     featureKicker: "ডিজিটাল সুবিধা",
-    featureTitle: "এক জায়গায় প্রয়োজনীয় পরিষেবা",
-    featureText: "স্থানীয় চিকিৎসক ও সাধারণ দর্শনার্থীদের জন্য পরিকল্পিত প্রধান বিভাগ।",
+    featureTitle: "প্রয়োজনীয় ডিজিটাল পরিষেবা",
+    featureText: "চিকিৎসক ও দর্শনার্থীদের জন্য মূল সুবিধাসমূহ।",
     f1: "চিকিৎসক রেজিস্ট্রেশন",
     f1d: "ন্যূনতম তথ্যে অনলাইন দ্রুত আবেদন ও তাৎক্ষণিক ডিজিটাল সদস্য কার্ড প্রাপ্তি।",
     f2: "ডিজিটাল চিকিৎসক পরিচিতি",
@@ -109,12 +109,12 @@ export const translations = {
 
     // State Committees
     stateKicker: "সারা ভারত",
-    stateTitle: "রাজ্যভিত্তিক সাংগঠনিক নেটওয়ার্ক",
-    stateText: "প্রতিটি রাজ্যের কমিটি ও যোগাযোগের তথ্য ধাপে ধাপে যুক্ত করা হবে।",
+    stateTitle: "রাজ্যভিত্তিক নেটওয়ার্ক",
+    stateText: "রাজ্য কমিটি ও যোগাযোগের তথ্য।",
 
     // Events Section
-    eventsTitle: "সাংগঠনিক অনুষ্ঠান ও স্বাস্থ্য শিবির",
-    eventsSubtitle: "গ্রামীণ মানুষের স্বাস্থ্য সুরক্ষায় আমাদের বিগত ও আসন্ন উদ্যোগ",
+    eventsTitle: "কর্মসূচি ও স্বাস্থ্য শিবির",
+    eventsSubtitle: "আমাদের বিগত ও আসন্ন স্বাস্থ্য উদ্যোগ",
     allEvents: "সকল কর্মসূচি",
     upcomingTab: "আসন্ন কর্মসূচি",
     currentTab: "আজকের কর্মসূচি",
@@ -138,11 +138,11 @@ export const translations = {
     pastBadge: "বিগত কর্মসূচি",
     currentBadge: "আজকের কর্মসূচি",
     upcomingBadge: "আসন্ন কর্মসূচি",
-    seeAllEvents: "সকল বিগত ও আসন্ন ইভেন্ট সূচী দেখুন →",
+    seeAllEvents: "সকল কর্মসূচি দেখুন →",
 
     // Doctors Section
-    registeredDoctorsTitle: "আমাদের স্থানীয় চিকিৎসক ও স্বাস্থ্যসেবক নেটওয়ার্ক",
-    registeredDoctorsSub: "প্রত্যন্ত অঞ্চলে নিষ্ঠার সাথে সেবা প্রদানকারী নিবন্ধিত সদস্যদের পরিচিতি",
+    registeredDoctorsTitle: "স্থানীয় চিকিৎসক নেটওয়ার্ক",
+    registeredDoctorsSub: "নিবন্ধিত ও যাচাইকৃত গ্রামীণ চিকিৎসকদের তালিকা",
     allDoctors: "সকল চিকিৎসক",
     registerDoctorNow: "চিকিৎসক হিসেবে যোগ দিন",
     viewProfile: "ডিজিটাল প্রোফাইল দেখুন",
@@ -243,22 +243,22 @@ export const translations = {
 
     // Notices & Support
     noticeKicker: "সর্বশেষ আপডেট",
-    noticeTitle: "নোটিশ ও সাংগঠনিক সংবাদ",
-    noticeText: "নতুন বিজ্ঞপ্তি প্রকাশিত হলে এই বিভাগে যুক্ত হবে।",
+    noticeTitle: "নোটিশ ও সংবাদ",
+    noticeText: "সর্বশেষ বিজ্ঞপ্তি ও আপডেট।",
     notice1: "ওয়েবসাইট উদ্বোধনের প্রস্তুতি চলছে",
     notice1d: "প্রাথমিক ডেমো — প্রকৃত বিজ্ঞপ্তি নয়",
     notice2: "চিকিৎসক রেজিস্ট্রেশন শুরু হয়েছে",
     notice2d: "স্থানীয় চিকিৎসকদের ডিজিটাল প্রোফাইল গ্রহণ করা হচ্ছে",
     quickTitle: "চিকিৎসক সহায়তা ডেস্ক",
-    quickText: "নিবন্ধন, কমিটি বা প্রশিক্ষণ সংক্রান্ত তথ্যের জন্য সংগঠনের অনুমোদিত যোগাযোগ মাধ্যমে যোগাযোগ করুন।",
+    quickText: "নিবন্ধন, কমিটি বা প্রশিক্ষণ সংক্রান্ত সহায়তার জন্য যোগাযোগ করুন।",
     contactUs: "যোগাযোগ করুন",
     quickNote: "এই ডেমোতে কোনো প্রকৃত অননুমোদিত তথ্য সংরক্ষিত হয় না।",
     centralHelpline: "কেন্দ্রীয় হেল্পলাইন:",
     helplineHours: "(সোম-শনি ১০টা-৬টা)",
 
     // CTA
-    ctaTitle: "একটি সংযুক্ত জাতীয় চিকিৎসক মঞ্চ গড়ে তুলুন",
-    ctaText: "সংগঠনের অনুমোদিত তথ্য ও চিকিৎসক নেটওয়ার্কের সাথে যুক্ত থাকুন।",
+    ctaTitle: "জাতীয় চিকিৎসক নেটওয়ার্কে যুক্ত হোন",
+    ctaText: "সংগঠনের অনুমোদিত চিকিৎসক নেটওয়ার্কের সাথে যুক্ত থাকুন।",
     ctaBtn: "চিকিৎসক হিসেবে নিবন্ধন করুন",
 
     // Footer
@@ -313,7 +313,7 @@ export const translations = {
     doctors: "चिकित्सक",
     members: "सदस्य",
     blockMembersTitle: "प्रखंड सदस्य",
-    blockMembersSub: "अपने प्रखंड का प्रतिनिधित्व करने वाले सत्यापित चिकित्सक",
+    blockMembersSub: "प्रखंड स्तर के सत्यापित चिकित्सक",
     blockMemberBadge: "प्रखंड सदस्य",
     allDistricts: "सभी ज़िले",
     allBlocks: "सभी प्रखंड",
@@ -369,8 +369,8 @@ export const translations = {
 
     // About Section
     aboutKicker: "हमारा लक्ष्य",
-    aboutTitle: "एक संगठित, पारदर्शी और जानकारी-आधारित नेटवर्क",
-    aboutText: "यह पोर्टल स्थानीय चिकित्सकों के संपर्क, गतिविधियों, शैक्षिक जानकारी और जनस्वास्थ्य जागरूकता को सरलता से उपलब्ध कराने के लिए बनाया गया है।",
+    aboutTitle: "संगठित एवं पारदर्शी स्वास्थ्य नेटवर्क",
+    aboutText: "स्थानीय चिकित्सकों के संपर्क, प्रशिक्षण और जन-स्वास्थ्य जागरूकता का डिजिटल मंच।",
     about1: "राज्य, जिला और ब्लॉक स्तर की संगठन जानकारी",
     about2: "चिकित्सक आवेदन और पहचान सत्यापन प्रक्रिया",
     about3: "विश्वसनीय स्वास्थ्य जागरूकता और प्रशिक्षण संसाधन",
@@ -378,7 +378,7 @@ export const translations = {
 
     // Principles Panel
     principles: "हमारी प्रतिबद्धता",
-    principlesText: "जिम्मेदार जानकारी, चिकित्सक गोपनीयता, पारदर्शी प्रशासन और लागू कानूनों व पेशेवर सीमाओं का सम्मान।",
+    principlesText: "ज़िम्मेदार जानकारी, गोपनीयता और पारदर्शी प्रशासन की प्रतिबद्धता।",
     principle1: "पारदर्शिता",
     principle1d: "सत्यापन योग्य जानकारी और स्पष्ट नीतियाँ",
     principle2: "कौशल विकास",
@@ -388,8 +388,8 @@ export const translations = {
 
     // Features Section
     featureKicker: "डिजिटल सुविधाएँ",
-    featureTitle: "आवश्यक सेवाएँ एक ही स्थान पर",
-    featureText: "स्थानीय चिकित्सकों और आगंतुकों के लिए प्रमुख अनुभाग।",
+    featureTitle: "प्रमुख डिजिटल सेवाएँ",
+    featureText: "चिकित्सकों और आगंतुकों के लिए मुख्य सुविधाएँ।",
     f1: "चिकित्सक पंजीकरण",
     f1d: "ऑनलाइन न्यूनतम विवरण के साथ आवेदन और तुरंत डिजिटल सदस्य पहचान।",
     f2: "डिजिटल चिकित्सक पहचान",
@@ -405,12 +405,12 @@ export const translations = {
 
     // State Committees
     stateKicker: "पूरे भारत में",
-    stateTitle: "राज्य-आधारित संगठन नेटवर्क",
-    stateText: "प्रत्येक राज्य की समिति और संपर्क जानकारी चरणबद्ध तरीके से जोड़ी जाएगी।",
+    stateTitle: "राज्य-आधारित नेटवर्क",
+    stateText: "राज्यवार समितियाँ और संपर्क विवरण।",
 
     // Events Section
-    eventsTitle: "संगठनात्मक कार्यक्रम एवं स्वास्थ्य शिविर",
-    eventsSubtitle: "ग्रामीण स्वास्थ्य सुरक्षा हेतु हमारी विगत एवं आगामी पहल",
+    eventsTitle: "कार्यक्रम एवं स्वास्थ्य शिविर",
+    eventsSubtitle: "हमारी विगत एवं आगामी स्वास्थ्य पहल",
     allEvents: "सभी कार्यक्रम",
     upcomingTab: "आगामी कार्यक्रम",
     currentTab: "आज का कार्यक्रम",
@@ -434,11 +434,11 @@ export const translations = {
     pastBadge: "विगत कार्यक्रम",
     currentBadge: "आज का कार्यक्रम",
     upcomingBadge: "आगामी कार्यक्रम",
-    seeAllEvents: "सभी विगत एवं आगामी कार्यक्रम देखें →",
+    seeAllEvents: "सभी कार्यक्रम देखें →",
 
     // Doctors Section
-    registeredDoctorsTitle: "हमारे स्थानीय चिकित्सक एवं स्वास्थ्य सेवक",
-    registeredDoctorsSub: "ग्रामीण क्षेत्रों में समर्पित भाव से कार्यरत पंजीकृत सदस्यों का परिचय",
+    registeredDoctorsTitle: "स्थानीय चिकित्सक नेटवर्क",
+    registeredDoctorsSub: "पंजीकृत एवं सत्यापित ग्रामीण चिकित्सक",
     allDoctors: "सभी चिकित्सक",
     registerDoctorNow: "चिकित्सक के रूप में जुड़ें",
     viewProfile: "डिजिटल प्रोफ़ाइल देखें",
@@ -539,22 +539,22 @@ export const translations = {
 
     // Notices & Support
     noticeKicker: "नवीनतम अपडेट",
-    noticeTitle: "सूचनाएँ और संगठन समाचार",
-    noticeText: "नई सूचनाएँ प्रकाशित होने पर यहाँ दिखाई जाएँगी।",
+    noticeTitle: "सूचनाएँ और समाचार",
+    noticeText: "नवीनतम घोषणाएँ और अपडेट।",
     notice1: "वेबसाइट लॉन्च की तैयारी जारी है",
     notice1d: "प्रारंभिक डेमो — वास्तविक सूचना नहीं",
     notice2: "चिकित्सक पंजीकरण प्रारंभ हो चुका है",
     notice2d: "स्थानीय चिकित्सकों के डिजिटल आवेदन स्वीकार किए जा रहे हैं",
     quickTitle: "चिकित्सक सहायता डेस्क",
-    quickText: "पंजीकरण, समिति या प्रशिक्षण संबंधी जानकारी के लिए संगठन के अधिकृत संपर्क माध्यम से संपर्क करें।",
+    quickText: "पंजीकरण, समिति या प्रशिक्षण सहायता के लिए संपर्क करें।",
     contactUs: "संपर्क करें",
     quickNote: "इस डेमो में कोई अनधिकृत डेटा संग्रहीत नहीं होता।",
     centralHelpline: "केंद्रीय हेल्पलाइन:",
     helplineHours: "(सोम-शनि १०:०० से १८:००)",
 
     // CTA
-    ctaTitle: "एक एकीकृत राष्ट्रीय चिकित्सक मंच बनाएँ",
-    ctaText: "संगठन की अधिकृत जानकारी और चिकित्सक नेटवर्क के माध्यम से जुड़े रहें।",
+    ctaTitle: "राष्ट्रीय चिकित्सक नेटवर्क से जुड़ें",
+    ctaText: "संगठन के अधिकृत चिकित्सक नेटवर्क से जुड़े रहें।",
     ctaBtn: "चिकित्सक के रूप में पंजीकरण करें",
 
     // Footer
@@ -609,7 +609,7 @@ export const translations = {
     doctors: "Doctors",
     members: "Members",
     blockMembersTitle: "Block Members",
-    blockMembersSub: "Verified practitioners representing their local blocks",
+    blockMembersSub: "Verified block-level practitioners",
     blockMemberBadge: "Block Member",
     allDistricts: "All Districts",
     allBlocks: "All Blocks",
@@ -665,8 +665,8 @@ export const translations = {
 
     // About Section
     aboutKicker: "Our purpose",
-    aboutTitle: "An organized, transparent and information-led network",
-    aboutText: "This portal is designed to make local doctor communication, activities, educational information and public-health awareness easier to access.",
+    aboutTitle: "An organized, transparent network",
+    aboutText: "Connecting local doctors with resources, coordination, and public-health awareness.",
     about1: "Organization information at state, district and block levels",
     about2: "Doctor application and identity verification process",
     about3: "Reliable health-awareness and training resources",
@@ -674,7 +674,7 @@ export const translations = {
 
     // Principles Panel
     principles: "Our commitment",
-    principlesText: "Responsible information, doctor privacy, transparent administration and respect for applicable laws and professional boundaries.",
+    principlesText: "Responsible data, privacy, and transparent administration.",
     principle1: "Transparency",
     principle1d: "Verifiable information and clear policies",
     principle2: "Skill development",
@@ -684,8 +684,8 @@ export const translations = {
 
     // Features Section
     featureKicker: "Digital services",
-    featureTitle: "Essential services in one place",
-    featureText: "Key sections planned for doctors and visitors.",
+    featureTitle: "Essential Services",
+    featureText: "Key sections for doctors and visitors.",
     f1: "Doctor Registration",
     f1d: "Fast online onboarding for local practitioners with instant digital credentials.",
     f2: "Digital Doctor Identity",
@@ -701,12 +701,12 @@ export const translations = {
 
     // State Committees
     stateKicker: "Across India",
-    stateTitle: "State-wise organizational network",
-    stateText: "Committee and contact details for each state can be added in phases.",
+    stateTitle: "State Network",
+    stateText: "State-wise committees and contacts.",
 
     // Events Section
-    eventsTitle: "Organizational Events & Medical Camps",
-    eventsSubtitle: "Our past achievements, photo galleries and upcoming community healthcare initiatives",
+    eventsTitle: "Events & Medical Camps",
+    eventsSubtitle: "Past galleries and upcoming community drives",
     allEvents: "All Events",
     upcomingTab: "Upcoming Events",
     currentTab: "Current Events",
@@ -730,11 +730,11 @@ export const translations = {
     pastBadge: "Past Event",
     currentBadge: "Current Event",
     upcomingBadge: "Upcoming Event",
-    seeAllEvents: "View All Past & Upcoming Events →",
+    seeAllEvents: "View All Events →",
 
     // Doctors Section
-    registeredDoctorsTitle: "Our Local Doctors & Health Care Workers Network",
-    registeredDoctorsSub: "Profiles of verified community healthcare practitioners serving in rural and semi-urban regions",
+    registeredDoctorsTitle: "Local Doctors Network",
+    registeredDoctorsSub: "Verified community practitioners across regions",
     allDoctors: "All Doctors",
     registerDoctorNow: "Join As A Doctor",
     viewProfile: "View Digital Profile",
@@ -835,22 +835,22 @@ export const translations = {
 
     // Notices & Support
     noticeKicker: "Latest updates",
-    noticeTitle: "Notices and organization news",
-    noticeText: "New announcements will appear in this section when published.",
+    noticeTitle: "Notices & News",
+    noticeText: "Latest announcements and updates.",
     notice1: "Website launch preparations are underway",
     notice1d: "Initial demo — not an official notice",
     notice2: "Doctor registration is open",
     notice2d: "Digital applications are being accepted for rural practitioners",
     quickTitle: "Doctor Support Desk",
-    quickText: "For doctor onboarding, committee or training information, contact the organization through its authorized channels.",
+    quickText: "Contact us for onboarding, committee, or training support.",
     contactUs: "Contact Us",
     quickNote: "No unauthorized information is stored in this demo.",
     centralHelpline: "Central Helpline:",
     helplineHours: "(Mon-Sat 10:00 AM - 6:00 PM)",
 
     // CTA
-    ctaTitle: "Build a Connected National Doctors Network",
-    ctaText: "Stay connected through the organization’s authorized medical practitioners network.",
+    ctaTitle: "Join Our Doctors Network",
+    ctaText: "Connect with Arogya Bharti’s practitioner network.",
     ctaBtn: "Register As A Doctor",
 
     // Footer

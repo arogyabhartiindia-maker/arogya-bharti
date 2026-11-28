@@ -10,9 +10,9 @@ export function DoctorCard({ doctor }) {
   const displayName = doctor.getDisplayName ? doctor.getDisplayName(lang) : doctor.displayName;
 
   return (
-    <div className="flex flex-col items-center text-center group">
+    <div className="flex flex-col items-center text-center group sm:w-28">
       {/* Portrait Photo */}
-      <div className="w-full aspect-square rounded-xl overflow-hidden bg-[#eef7f8] border border-[#dce8ec] shadow-xs">
+      <div className="w-full aspect-square rounded-md overflow-hidden bg-[#eef7f8] border border-[#dce8ec]">
         <img
           src={doctor.photo}
           alt={displayName}
@@ -27,7 +27,7 @@ export function DoctorCard({ doctor }) {
       </div>
 
       {/* Name */}
-      <h3 className="mt-2.5 text-sm sm:text-base font-semibold text-[#123b5d] group-hover:text-[#159a87] transition-colors leading-snug line-clamp-2">
+      <h3 className="mt-1.5 sm:mt-2 text-[11px] sm:text-xs font-semibold text-[#123b5d] group-hover:text-[#159a87] transition-colors leading-snug line-clamp-2">
         {displayName}
       </h3>
 
@@ -35,7 +35,7 @@ export function DoctorCard({ doctor }) {
       {isAdmin && (
         <Link
           to={`/doctors/${doctor.id}`}
-          className="mt-1.5 inline-flex items-center gap-1 text-xs font-bold text-[#159a87] hover:underline"
+          className="mt-1 inline-flex items-center gap-1 text-[11px] font-bold text-[#159a87] hover:underline"
         >
           <span>{t('viewProfile')}</span>
           <ArrowRight className="w-3 h-3" />
