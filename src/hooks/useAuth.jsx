@@ -18,14 +18,7 @@ const SUPERADMIN_EMAILS = [
 ].filter(Boolean);
 
 export function AuthProvider({ children }) {
-  const [currentUser, setCurrentUser] = useState(() => {
-    try {
-      const stored = localStorage.getItem('arogya_auth_user');
-      return stored ? JSON.parse(stored) : null;
-    } catch {
-      return null;
-    }
-  });
+  const [currentUser, setCurrentUser] = useState(null);
   const [currentDoctor, setCurrentDoctor] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
 
@@ -105,14 +98,12 @@ export function AuthProvider({ children }) {
           const { userObj, docModel } = await resolveUserData(firebaseUser);
           setCurrentUser(userObj);
           setCurrentDoctor(docModel);
-          localStorage.setItem('arogya_auth_user', JSON.stringify(userObj));
         } catch (err) {
           console.warn('Could not load profile on auth change:', err);
         }
       } else {
         setCurrentUser(null);
         setCurrentDoctor(null);
-        localStorage.removeItem('arogya_auth_user');
       }
       setAuthLoading(false);
     });
@@ -127,7 +118,6 @@ export function AuthProvider({ children }) {
 
       setCurrentUser(userObj);
       setCurrentDoctor(docModel);
-      localStorage.setItem('arogya_auth_user', JSON.stringify(userObj));
 
       return { user: userObj, doctor: docModel };
     } catch (err) {
@@ -173,7 +163,6 @@ export function AuthProvider({ children }) {
       isSuperAdmin: true,
     };
     setCurrentUser(updatedUser);
-    localStorage.setItem('arogya_auth_user', JSON.stringify(updatedUser));
     return updatedUser;
   };
 
@@ -189,7 +178,6 @@ export function AuthProvider({ children }) {
     };
     setCurrentUser(user);
     setCurrentDoctor(doctor);
-    localStorage.setItem('arogya_auth_user', JSON.stringify(user));
   };
 
   const logout = async () => {
@@ -200,7 +188,6 @@ export function AuthProvider({ children }) {
     } finally {
       setCurrentUser(null);
       setCurrentDoctor(null);
-      localStorage.removeItem('arogya_auth_user');
     }
   };
 

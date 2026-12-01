@@ -17,8 +17,6 @@ export const DEFAULT_NOTICE_SECTION = {
   isActive: true,
 };
 
-const LOCAL_STORAGE_KEY = 'arogya_notice_section_settings';
-
 /**
  * Normalizes a Firestore Timestamp, Date, YYYY-MM-DD string, or ISO string to a Date.
  */
@@ -91,23 +89,7 @@ export function formatNoticePublishDate(noticeItem, lang = 'en') {
  * Fetches and updates the notices displayed in the home page Notice Section.
  */
 export function useNoticeSection() {
-  const [noticeSection, setNoticeSection] = useState(() => {
-    try {
-      const cached = localStorage.getItem(LOCAL_STORAGE_KEY);
-      if (cached) {
-        const parsed = JSON.parse(cached);
-        const items = normalizeNoticeSectionItems(parsed);
-        return {
-          ...DEFAULT_NOTICE_SECTION,
-          ...parsed,
-          items,
-        };
-      }
-    } catch {
-      // ignore JSON parse error
-    }
-    return DEFAULT_NOTICE_SECTION;
-  });
+  const [noticeSection, setNoticeSection] = useState(DEFAULT_NOTICE_SECTION);
 
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -128,11 +110,6 @@ export function useNoticeSection() {
           publishedDate: items[0]?.publishedDate || DEFAULT_NOTICE_SECTION.publishedDate,
         };
         setNoticeSection(merged);
-        try {
-          localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(merged));
-        } catch {
-          // ignore storage error
-        }
       }
     } catch (err) {
       console.warn('Could not fetch notice section from Firestore:', err);
@@ -168,11 +145,6 @@ export function useNoticeSection() {
         updatedAt: new Date().toISOString(),
       };
 
-      try {
-        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(localPayload));
-      } catch {
-        // ignore storage error
-      }
       setNoticeSection(localPayload);
 
       await setDoc(doc(db, 'settings', 'notice_section'), payload, { merge: true });

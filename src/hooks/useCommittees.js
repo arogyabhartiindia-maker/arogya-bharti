@@ -2,8 +2,6 @@ import { useState, useEffect, useCallback } from 'react';
 import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '../services/firebase';
 
-const LOCAL_STORAGE_KEY = 'arogya_committees_data';
-
 export const COMMITTEE_LEVELS = [
   { value: 'national', label: 'National Committee' },
   { value: 'state', label: 'State Committee' },
@@ -46,20 +44,10 @@ function normalizeMembers(raw) {
 
 /**
  * Fetches and manages 3-level (National, State, District) committee members
- * stored in Firestore `settings/committees` with localStorage cache fallback.
+ * stored in Firestore `settings/committees`.
  */
 export function useCommittees() {
-  const [committeeMembers, setCommitteeMembers] = useState(() => {
-    try {
-      const cached = localStorage.getItem(LOCAL_STORAGE_KEY);
-      if (cached) {
-        return normalizeMembers(JSON.parse(cached));
-      }
-    } catch {
-      // ignore parse error
-    }
-    return [];
-  });
+  const [committeeMembers, setCommitteeMembers] = useState([]);
 
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -72,11 +60,6 @@ export function useCommittees() {
       if (snap.exists()) {
         const members = normalizeMembers(snap.data()?.members);
         setCommitteeMembers(members);
-        try {
-          localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(members));
-        } catch {
-          // ignore storage error
-        }
       }
     } catch (err) {
       console.warn('Could not fetch committees from Firestore:', err);
@@ -94,11 +77,6 @@ export function useCommittees() {
     try {
       const cleaned = normalizeMembers(nextMembers);
       setCommitteeMembers(cleaned);
-      try {
-        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(cleaned));
-      } catch {
-        // ignore storage error
-      }
       await setDoc(
         doc(db, 'settings', 'committees'),
         {

@@ -17,8 +17,6 @@ export const DEFAULT_PAYMENT_QR = {
   isActive: true,
 };
 
-const LOCAL_STORAGE_KEY = 'arogya_payment_qr_settings';
-
 /**
  * Builds the standard UPI URI
  */
@@ -44,17 +42,7 @@ export function buildQrApiUrl(upiUri, size = 260) {
 }
 
 export function usePaymentQr() {
-  const [qrSettings, setQrSettings] = useState(() => {
-    try {
-      const cached = localStorage.getItem(LOCAL_STORAGE_KEY);
-      if (cached) {
-        return { ...DEFAULT_PAYMENT_QR, ...JSON.parse(cached) };
-      }
-    } catch {
-      // ignore JSON parse error
-    }
-    return DEFAULT_PAYMENT_QR;
-  });
+  const [qrSettings, setQrSettings] = useState(DEFAULT_PAYMENT_QR);
 
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -68,14 +56,9 @@ export function usePaymentQr() {
         const data = snap.data();
         const merged = { ...DEFAULT_PAYMENT_QR, ...data };
         setQrSettings(merged);
-        try {
-          localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(merged));
-        } catch {
-          // ignore storage error
-        }
       }
     } catch (err) {
-      console.warn('Could not fetch payment QR settings from Firestore, using cached/default:', err);
+      console.warn('Could not fetch payment QR settings from Firestore, using default:', err);
     } finally {
       setLoading(false);
     }
@@ -110,7 +93,7 @@ export function usePaymentQr() {
   }, [qrSettings.qrType, qrSettings.qrImageUrl, generatedQrUrl]);
 
   /**
-   * Save updated settings to Firestore & localStorage
+   * Save updated settings to Firestore
    */
   const updateQrSettings = async (newValues) => {
     setSaving(true);
@@ -136,22 +119,12 @@ export function usePaymentQr() {
 
       const updated = { ...qrSettings, ...payload };
       setQrSettings(updated);
-      try {
-        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(updated));
-      } catch {
-        // ignore
-      }
       return { success: true, data: updated };
     } catch (err) {
       console.error('Failed to update QR settings in Firestore:', err);
-      // Fallback: still update locally if offline
+      // Fallback: still update in-memory state if offline
       const updated = { ...qrSettings, ...newValues };
       setQrSettings(updated);
-      try {
-        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(updated));
-      } catch {
-        // ignore
-      }
       return { success: false, error: err };
     } finally {
       setSaving(false);

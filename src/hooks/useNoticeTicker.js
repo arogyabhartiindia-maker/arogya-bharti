@@ -11,8 +11,6 @@ export const DEFAULT_NOTICE_TICKER = {
   isActive: true,
 };
 
-const LOCAL_STORAGE_KEY = 'arogya_notice_ticker_settings';
-
 /**
  * Normalizes notice ticker data into an array of non-empty notice strings.
  */
@@ -40,24 +38,7 @@ export function buildMarqueeItems(items) {
 }
 
 export function useNoticeTicker() {
-  const [noticeSettings, setNoticeSettings] = useState(() => {
-    try {
-      const cached = localStorage.getItem(LOCAL_STORAGE_KEY);
-      if (cached) {
-        const parsed = JSON.parse(cached);
-        const hasStoredItems = Array.isArray(parsed?.items) || typeof parsed?.text === 'string';
-        const items = hasStoredItems ? normalizeTickerItems(parsed) : DEFAULT_NOTICE_TICKER.items;
-        return {
-          ...DEFAULT_NOTICE_TICKER,
-          ...parsed,
-          items,
-        };
-      }
-    } catch {
-      // ignore JSON parse error
-    }
-    return DEFAULT_NOTICE_TICKER;
-  });
+  const [noticeSettings, setNoticeSettings] = useState(DEFAULT_NOTICE_TICKER);
 
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -77,11 +58,6 @@ export function useNoticeTicker() {
           text: items.join(' • '),
         };
         setNoticeSettings(merged);
-        try {
-          localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(merged));
-        } catch {
-          // ignore storage error
-        }
       }
     } catch (err) {
       console.warn('Could not fetch notice ticker from Firestore:', err);
@@ -115,11 +91,6 @@ export function useNoticeTicker() {
         updatedAt: new Date().toISOString(),
       };
 
-      try {
-        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(localPayload));
-      } catch {
-        // ignore storage error
-      }
       setNoticeSettings(localPayload);
 
       await setDoc(doc(db, 'settings', 'notice_ticker'), payload, { merge: true });
