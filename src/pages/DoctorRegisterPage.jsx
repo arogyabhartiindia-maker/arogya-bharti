@@ -1367,6 +1367,34 @@ export function DoctorRegisterPage() {
             </div>
           </div>
 
+          {/* Ethical Oath & Statutory Compliance Reminder */}
+          <div className="p-3.5 sm:p-4 rounded-2xl bg-[#eef7f8] border border-[#dce8ec] flex items-start gap-3 text-xs sm:text-sm text-[#123b5d]">
+            <CheckCircle2 className="w-4 h-4 text-[#159a87] shrink-0 mt-0.5" />
+            <div className="space-y-1">
+              <p className="font-bold">
+                {lang === 'bn'
+                  ? 'নৈতিক শপথ ও আইনি সীমারেখা অঙ্গীকার'
+                  : lang === 'hi'
+                  ? 'नैतिक शपथ एवं वैधानिक सीमा अनुपालन'
+                  : 'Ethical Oath & Statutory Compliance Pledge'}
+              </p>
+              <p className="text-[11px] sm:text-xs text-[#38566b] leading-relaxed">
+                {lang === 'bn'
+                  ? 'নিবন্ধনের মাধ্যমে আমি অঙ্গীকার করছি যে, অনুমোদিত মেডিকেল ডিগ্রি ছাড়া নামের আগে ‘ডাক্তার’ ব্যবহার করব না, নিজের প্রশিক্ষণের সীমা মেনে চলব এবং প্রয়োজনে রোগীদের নিবন্ধিত চিকিৎসকের কাছে রেফার করব।'
+                  : lang === 'hi'
+                  ? 'पंजीकरण के माध्यम से मैं संकल्प लेता हूँ कि मान्यता प्राप्त मेडिकल डिग्री के बिना नाम के आगे "डॉक्टर" नहीं लगाऊँगा, अपने प्रशिक्षण की सीमा का पालन करूँगा और आवश्यकता होने पर पंजीकृत चिकित्सक के पास रेफर करूँगा।'
+                  : 'By registering, I pledge to uphold our 10-Point Ethical Oath: never use "Dr." without a recognized statutory medical degree, work strictly within my training limits, protect patient dignity, and refer patients to qualified doctors whenever required.'}{' '}
+                <Link to="/philosophy#oath" className="text-[#159a87] font-bold hover:underline">
+                  {lang === 'bn'
+                    ? 'সম্পূর্ণ শপথ পড়ুন →'
+                    : lang === 'hi'
+                    ? 'पूरी शपथ पढ़ें →'
+                    : 'Read Full Oath →'}
+                </Link>
+              </p>
+            </div>
+          </div>
+
           {/* Form Submit Button */}
           <div className="pt-2 sm:pt-4">
             <Button

@@ -45,18 +45,18 @@ export function DownloadsPage() {
       icon: ShieldCheck,
       title:
         lang === 'bn'
-          ? 'নৈতিক ও আইনি সনদপত্র নীতি'
+          ? 'আমাদের ১০ দফা নৈতিক শপথ ও আদর্শ'
           : lang === 'hi'
-          ? 'नैतिक एवं कानूनी आचार संहिता'
-          : 'Ethical Charter & Guidelines',
+          ? 'हमारी 10-सूत्रीय नैतिक शपथ एवं आदर्श'
+          : '10-Point Ethical Oath & Guiding Ideals',
       desc:
         lang === 'bn'
-          ? 'আরোগ্য ভারতী স্বাস্থ্য পরিষেবকের সদস্যদের জন্য পালনীয় নৈতিক নির্দেশিকা ও পেশাগত সীমারেখা।'
+          ? 'ডা. নরম্যান বেথুনের জীবনাদর্শ, WHO ও IMA দৃষ্টিভঙ্গির সমন্বয় এবং সদস্যদের পালনীয় ১০ দফা নৈতিক শপথ ও পেশাগত সীমারেখা।'
           : lang === 'hi'
-          ? 'आरोग्य भारती स्वास्थ्य परिसेवक के सदस्यों के लिए नैतिक दिशानिर्देश और आचार संहिता।'
-          : 'Official ethical standards, referral protocols, and legal compliance guidelines for members.',
+          ? 'डॉ. नॉर्मन बेथ्यून के आदर्श, WHO व IMA दृष्टिकोण और सदस्यों के लिए 10-सूत्रीय नैतिक शपथ व आचार संहिता।'
+          : 'Our 10-Point Ethical Oath, Dr. Henry Norman Bethune’s humanitarian legacy, and WHO & IMA statutory scope guidelines.',
       actionLabel: t('navPhilosophy'),
-      to: '/philosophy',
+      to: '/philosophy#oath',
     },
     {
       icon: FileText,

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Stethoscope, MapPin, Globe, Users, Calendar, Phone, Mail, Award, Building2, Layers, ArrowRight } from 'lucide-react';
+import { Stethoscope, MapPin, Globe, Users, Calendar, Phone, Mail, Award, Building2, Layers, ArrowRight, ScrollText, ShieldCheck } from 'lucide-react';
 import {
   WhatsAppIcon,
   SOCIAL_LINKS,
@@ -19,9 +19,11 @@ import { useLanguage } from '../hooks/useLanguage';
 import { useDoctors } from '../hooks/useDoctors';
 import { useEvents } from '../hooks/useEvents';
 import { useNoticeSection, normalizeNoticeSectionItems, formatNoticePublishDate } from '../hooks/useNoticeSection';
+import { homeHighlightsContent, getLocalizedContent } from '../data/orgContent';
 
 export function HomePage() {
   const { lang, t } = useLanguage();
+  const homeHighlights = getLocalizedContent(homeHighlightsContent, lang);
   const location = useLocation();
   const { doctors, loading: loadingDoctors } = useDoctors();
   const { events, pastEvents, currentEvents, upcomingEvents, loading: loadingEvents } = useEvents();
@@ -586,6 +588,11 @@ export function HomePage() {
                     {t('registerDoctorNow')}
                   </Button>
                 </Link>
+                <Link to="/about" className="w-full sm:w-auto">
+                  <Button variant="outline" size="md" icon={ArrowRight} className="w-full sm:w-auto">
+                    {t('navAboutOrg')}
+                  </Button>
+                </Link>
               </div>
             </div>
 
@@ -644,6 +651,59 @@ export function HomePage() {
                 </div>
               </div>
             </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 6B. Our Ideals, Ethical Oath & Global Perspectives */}
+      <section className="py-12 sm:py-16 bg-gradient-to-br from-[#0d2d46] via-[#123b5d] to-[#176b87] text-white border-t border-[#0d2d46]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="max-w-3xl mb-8 sm:mb-10">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 text-[#f2b84b] text-xs font-black uppercase tracking-wider">
+              <ScrollText className="w-3.5 h-3.5" />
+              <span>{homeHighlights.kicker}</span>
+            </span>
+            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black mt-3 leading-tight">
+              {homeHighlights.title}
+            </h2>
+            <p className="text-xs sm:text-sm text-[#d5e5ed] mt-2 leading-relaxed">
+              {homeHighlights.subtitle}
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {homeHighlights.cards.map((card, idx) => {
+              const Icon = idx === 0 ? ScrollText : idx === 1 ? Award : ShieldCheck;
+              return (
+                <Link
+                  key={card.to}
+                  to={card.to}
+                  className="group bg-white/10 backdrop-blur-xs rounded-2xl border border-white/15 p-6 hover:bg-white/15 hover:border-[#f2b84b]/60 transition-all flex flex-col justify-between"
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-3 mb-4">
+                      <span className="px-2.5 py-1 rounded-full bg-[#159a87]/30 border border-[#159a87]/40 text-[#d9f0eb] text-[11px] font-bold uppercase tracking-wider">
+                        {card.badge}
+                      </span>
+                      <div className="w-9 h-9 rounded-xl bg-white/10 text-[#f2b84b] flex items-center justify-center shrink-0">
+                        <Icon className="w-4 h-4" />
+                      </div>
+                    </div>
+                    <h3 className="text-lg font-black text-white group-hover:text-[#f2b84b] transition-colors">
+                      {card.title}
+                    </h3>
+                    <p className="text-xs sm:text-sm text-[#d5e5ed] mt-2 leading-relaxed">
+                      {card.desc}
+                    </p>
+                  </div>
+
+                  <div className="mt-5 pt-3 border-t border-white/15 flex items-center justify-between text-xs font-bold text-[#f2b84b]">
+                    <span>{card.cta}</span>
+                    <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                  </div>
+                </Link>
+              );
+            })}
           </div>
         </div>
       </section>
