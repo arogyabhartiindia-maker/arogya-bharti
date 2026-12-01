@@ -211,6 +211,34 @@ export async function countDoctors(filters = {}) {
   return snap.data().count;
 }
 
+function matchesSearchText(doctor, queryText, includeSensitiveSearch = false) {
+  const q = String(queryText || '').toLowerCase().trim();
+  if (!q) return true;
+
+  const publicFields = [
+    doctor.fullName,
+    doctor.displayName,
+    doctor.membershipId,
+    doctor.lastQualification,
+    doctor.specialization,
+    doctor.district,
+    doctor.block,
+    doctor.assignedBlock,
+    doctor.state,
+  ];
+
+  const sensitiveFields = includeSensitiveSearch
+    ? [doctor.phone, doctor.email, doctor.paymentDetails?.utrNo]
+    : [];
+
+  const haystack = [...publicFields, ...sensitiveFields]
+    .filter(Boolean)
+    .map((v) => String(v).toLowerCase());
+
+  const words = q.split(/\s+/).filter(Boolean);
+  return words.every((w) => haystack.some((field) => field.includes(w)));
+}
+
 /**
  * Server-side bounded search for 2 lakh+ scale.
  * Public callers pass includeSensitiveSearch=false so phone/UTR/unverified records are never queried.
@@ -235,7 +263,26 @@ export async function searchDoctorsServer({
   const upper = raw.toUpperCase();
   const normalizedAb = upper.replace(/^AB\s*-\s*(\d+)$/, 'AB - $1');
 
-  // Membership ID exact lookup (also supports typing digits like "1" or "0000001")
+  // 1. Keyword array-contains lookup (case-insensitive multi-word support on docs with searchKeywords)
+  const searchTokens = raw
+    .toLowerCase()
+    .split(/[\s.,\-_/()]+/)
+    .filter((t) => t.length >= 2);
+  if (searchTokens.length > 0) {
+    const primaryToken = [...searchTokens].sort((a, b) => b.length - a.length)[0].slice(0, 20);
+    candidateQueries.push(
+      getDocs(
+        query(
+          doctorsRef,
+          ...scopeConstraints,
+          where('searchKeywords', 'array-contains', primaryToken),
+          limit(maxResults)
+        )
+      )
+    );
+  }
+
+  // 2. Membership ID exact lookup (also supports typing digits like "1" or "0000001")
   const memCandidates = new Set([raw, upper, normalizedAb]);
   if (/^\d{1,7}$/.test(raw)) {
     memCandidates.add(`AB - ${raw.padStart(7, '0')}`);
@@ -246,9 +293,19 @@ export async function searchDoctorsServer({
     );
   });
 
-  // Name, District & Block prefix search (raw + Title Case)
-  const textVariants = Array.from(new Set([raw, toTitleCase(raw)]));
-  textVariants.forEach((prefix) => {
+  // 3. Name, District & Block prefix search (raw + Title Case + common honorific prefixes)
+  const titleRaw = toTitleCase(raw);
+  const namePrefixes = Array.from(
+    new Set([
+      raw,
+      titleRaw,
+      `Mr. ${titleRaw}`,
+      `Mrs. ${titleRaw}`,
+      `Ms. ${titleRaw}`,
+      `Dr. ${titleRaw}`,
+    ])
+  );
+  namePrefixes.forEach((prefix) => {
     candidateQueries.push(
       getDocs(
         query(
@@ -258,7 +315,13 @@ export async function searchDoctorsServer({
           where('fullName', '<=', `${prefix}\uf8ff`),
           limit(maxResults)
         )
-      ),
+      )
+    );
+  });
+
+  const locVariants = Array.from(new Set([raw, titleRaw]));
+  locVariants.forEach((prefix) => {
+    candidateQueries.push(
       getDocs(
         query(
           doctorsRef,
@@ -280,7 +343,7 @@ export async function searchDoctorsServer({
     );
   });
 
-  // Admin-only sensitive field lookups (Phone / Payment UTR)
+  // 4. Admin-only sensitive field lookups (Phone / Payment UTR)
   if (includeSensitiveSearch) {
     const digits = raw.replace(/\D/g, '');
     if (digits.length >= 6) {
@@ -305,13 +368,36 @@ export async function searchDoctorsServer({
       res.value.forEach((docSnap) => {
         if (!byId.has(docSnap.id)) {
           const model = DoctorModel.fromFirestore(docSnap);
-          if (model && matchesClientFilters(model, filters)) {
+          if (
+            model &&
+            matchesClientFilters(model, filters) &&
+            matchesSearchText(model, raw, includeSensitiveSearch)
+          ) {
             byId.set(docSnap.id, model);
           }
         }
       });
     }
   });
+
+  // 5. Bounded fallback for legacy documents without searchKeywords or while indexes are still building
+  if (byId.size < maxResults) {
+    try {
+      const { items: recentBatch } = await fetchDoctorsPage({
+        filters,
+        pageSize: 200,
+        orderByField: 'createdAt',
+        orderDirection: 'desc',
+      });
+      recentBatch.forEach((model) => {
+        if (!byId.has(model.id) && matchesSearchText(model, raw, includeSensitiveSearch)) {
+          byId.set(model.id, model);
+        }
+      });
+    } catch (err) {
+      console.warn('Bounded fallback search failed:', err);
+    }
+  }
 
   return Array.from(byId.values())
     .sort((a, b) => (b.createdAtDate?.getTime?.() || 0) - (a.createdAtDate?.getTime?.() || 0))
@@ -554,6 +640,10 @@ export function useDoctors() {
         transaction.set(doctorRef, {
           ...baseFirestoreData,
           membershipId: formattedId,
+          searchKeywords: DoctorModel.buildSearchKeywords({
+            ...doctor,
+            membershipId: formattedId,
+          }),
         });
 
         return formattedId;

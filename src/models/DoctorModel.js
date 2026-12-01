@@ -280,6 +280,48 @@ export class DoctorModel {
     return errors;
   }
 
+  static buildSearchKeywords(source = {}) {
+    const tokens = new Set();
+    const fields = [
+      source.fullName,
+      source.membershipId,
+      source.lastQualification,
+      source.memberBlock,
+      source.chamberAddress?.dist,
+      source.chamberAddress?.block,
+      source.chamberAddress?.state,
+      source.permanentAddress?.dist,
+      source.permanentAddress?.block,
+      source.permanentAddress?.state,
+    ];
+
+    fields.forEach((val) => {
+      const text = String(val || '').toLowerCase().trim();
+      if (!text) return;
+      const words = text.split(/[\s.,\-_/()]+/).filter(Boolean);
+      words.forEach((word) => {
+        if (word.length < 2) return;
+        const maxLen = Math.min(word.length, 20);
+        for (let i = 2; i <= maxLen; i += 1) {
+          tokens.add(word.slice(0, i));
+        }
+      });
+    });
+
+    const mem = String(source.membershipId || '').toLowerCase().trim();
+    if (mem) {
+      tokens.add(mem);
+      tokens.add(mem.replace(/\s+/g, ''));
+      const digits = mem.replace(/\D/g, '');
+      if (digits) {
+        tokens.add(digits);
+        tokens.add(String(Number(digits)));
+      }
+    }
+
+    return Array.from(tokens).slice(0, 120);
+  }
+
   toFirestore({ isNew = false } = {}) {
     const errors = this.validate();
     if (errors.length > 0) {
@@ -308,6 +350,7 @@ export class DoctorModel {
       memberBlock: this.memberBlock,
       memberAssignedBy: this.memberAssignedBy,
       memberAssignedAt: this.memberAssignedAt,
+      searchKeywords: DoctorModel.buildSearchKeywords(this),
       updatedAt: serverTimestamp(),
     };
 

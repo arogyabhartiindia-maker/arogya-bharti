@@ -164,6 +164,14 @@
         { "fieldPath": "verificationStatus", "order": "ASCENDING" },
         { "fieldPath": "paymentDetails.utrNo", "order": "ASCENDING" }
       ]
+    },
+    {
+      "collectionGroup": "doctors",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "verificationStatus", "order": "ASCENDING" },
+        { "fieldPath": "searchKeywords", "arrayConfig": "CONTAINS" }
+      ]
     }
   ],
   "fieldOverrides": []
