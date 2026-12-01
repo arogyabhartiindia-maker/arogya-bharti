@@ -76,5 +76,24 @@ service cloud.firestore {
       allow read: if true;
       allow write: if isAdmin();
     }
+
+    // 6. Sequential Atomic Counters (e.g. counters/doctors for AB - 0000001)
+    // - Newly registering authenticated users can atomically increment counters/doctors by +1
+    //   only within a transaction that creates their own doctors/{uid} document.
+    match /counters/doctors {
+      allow read: if isAuthenticated();
+      allow create: if isAdmin()
+                    || (isAuthenticated()
+                        && !exists(/databases/$(database)/documents/doctors/$(request.auth.uid))
+                        && existsAfter(/databases/$(database)/documents/doctors/$(request.auth.uid))
+                        && request.resource.data.lastNumber == 1
+                        && request.resource.data.keys().hasOnly(['lastNumber', 'updatedAt']));
+      allow update: if isAdmin()
+                    || (isAuthenticated()
+                        && !exists(/databases/$(database)/documents/doctors/$(request.auth.uid))
+                        && existsAfter(/databases/$(database)/documents/doctors/$(request.auth.uid))
+                        && request.resource.data.lastNumber == resource.data.lastNumber + 1
+                        && request.resource.data.keys().hasOnly(['lastNumber', 'updatedAt']));
+    }
   }
 }

@@ -25,7 +25,6 @@ export function BannerManager() {
   const [successBanner, setSuccessBanner] = useState('');
   const [form, setForm] = useState({
     title: '',
-    badge: '',
     image: '',
     order: 1,
     isActive: true,
@@ -40,7 +39,6 @@ export function BannerManager() {
     setEditingBanner(null);
     setForm({
       title: '',
-      badge: 'আরোগ্য ভারতী',
       image: '',
       order: banners.length + 1,
       isActive: true,
@@ -52,7 +50,6 @@ export function BannerManager() {
     setEditingBanner(banner);
     setForm({
       title: banner.title || '',
-      badge: banner.badge || '',
       image: banner.image || '',
       order: banner.order || 1,
       isActive: banner.isActive !== false,
@@ -200,16 +197,11 @@ export function BannerManager() {
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent" />
 
-                {/* Badge & Order */}
+                {/* Order */}
                 <div className="absolute top-3 left-3 flex items-center gap-2">
                   <span className="px-2.5 py-1 rounded-full bg-[#159a87] text-white text-[10px] font-bold shadow-md">
                     Order #{b.order || idx + 1}
                   </span>
-                  {b.badge && (
-                    <span className="px-2.5 py-1 rounded-full bg-white/20 backdrop-blur-md text-white text-[10px] font-bold border border-white/30">
-                      {b.badge}
-                    </span>
-                  )}
                 </div>
 
                 <div className="absolute top-3 right-3">
@@ -286,19 +278,6 @@ export function BannerManager() {
                   value={form.title}
                   onChange={(e) => setForm({ ...form, title: e.target.value })}
                   placeholder="e.g. ৮+ রাজ্যে আরোগ্য ভারতী স্বাস্থ্য পরিষেবকের বিস্তৃত নেটওয়ার্ক"
-                  className="w-full p-2.5 rounded-xl border border-[#dce8ec] focus:ring-2 focus:ring-[#159a87]"
-                />
-              </div>
-
-              <div>
-                <label className="block font-bold text-[#123b5d] mb-1">
-                  Badge Tag <span className="font-normal text-[#607586]">(Optional)</span>
-                </label>
-                <input
-                  type="text"
-                  value={form.badge}
-                  onChange={(e) => setForm({ ...form, badge: e.target.value })}
-                  placeholder="e.g. আরোগ্য ভারতী / স্বাস্থ্য সচেতনতা"
                   className="w-full p-2.5 rounded-xl border border-[#dce8ec] focus:ring-2 focus:ring-[#159a87]"
                 />
               </div>

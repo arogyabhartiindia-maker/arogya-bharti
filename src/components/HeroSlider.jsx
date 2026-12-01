@@ -99,11 +99,6 @@ export function HeroSlider() {
 
                   {/* Clean Banner Content */}
                   <div className="absolute inset-x-0 bottom-0 p-3.5 sm:p-6 lg:p-8 pb-4 sm:pb-7 flex flex-col justify-end text-white z-10 max-w-2xl">
-                    {slide.badge && (
-                      <span className="inline-block px-2 sm:px-2.5 py-0.5 rounded-full bg-[#159a87] text-white text-[9px] sm:text-xs font-bold uppercase tracking-wider self-start mb-1 sm:mb-1.5 shadow-sm">
-                        {slide.badge}
-                      </span>
-                    )}
                     <h2 className="text-sm xs:text-base sm:text-xl md:text-2xl font-black text-white leading-tight drop-shadow-md line-clamp-2">
                       {slide.title}
                     </h2>

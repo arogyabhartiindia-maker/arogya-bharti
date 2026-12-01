@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { collection, getDocs, doc, setDoc, updateDoc, deleteDoc, serverTimestamp } from 'firebase/firestore';
+import { collection, getDocs, doc, updateDoc, deleteDoc, serverTimestamp, runTransaction } from 'firebase/firestore';
 import { createUserWithEmailAndPassword } from 'firebase/auth';
 import { auth, db } from '../services/firebase';
 import { DoctorModel } from '../models/DoctorModel';
@@ -55,36 +55,10 @@ export function useDoctors() {
         throw new Error('Password must be at least 6 characters long.');
       }
 
-      // 1. Create Firebase Auth User Account
-      let uid = null;
-      try {
-        const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-        uid = userCredential.user.uid;
-      } catch (authErr) {
-        if (authErr.code === 'auth/email-already-in-use') {
-          throw new Error('This email address is already registered. Please log in or use another email.');
-        } else if (authErr.code === 'auth/weak-password') {
-          throw new Error('Password is too weak. Please use at least 6 characters.');
-        } else if (authErr.code === 'auth/invalid-email') {
-          throw new Error('Invalid email format. Please enter a valid email address.');
-        } else if (authErr.code === 'auth/configuration-not-found') {
-          throw new Error(
-            'Firebase Email/Password Authentication is not enabled yet in your Firebase console. Please visit the Firebase console, go to Authentication > Sign-in method, and enable Email/Password.'
-          );
-        }
-        throw new Error(authErr.message || 'Authentication failed.');
-      }
-
-      // 2. Generate Membership ID
-      const effectiveState = rawForm.chamberAddress?.state || rawForm.permanentAddress?.state || rawForm.state || 'IN';
-      const stateAbbr = effectiveState.substring(0, 2).toUpperCase();
-      const randomNum = Math.floor(1000 + Math.random() * 9000);
-      const membershipId = `AB-${stateAbbr}-${randomNum}`;
-
-      // 3. Create DoctorModel instance
+      // 2. Validate doctor profile before creating Auth account or incrementing ID counter
       const doctor = new DoctorModel({
-        id: uid,
-        membershipId,
+        id: null,
+        membershipId: '',
         fullName: rawForm.fullName,
         phone: rawForm.phone,
         email,
@@ -111,9 +85,57 @@ export function useDoctors() {
         throw new Error(validationErrors.join(', '));
       }
 
-      // 4. Save to Firestore under 'doctors/{uid}'
-      const firestoreData = doctor.toFirestore({ isNew: true });
-      await setDoc(doc(db, 'doctors', uid), firestoreData);
+      // 3. Create Firebase Auth User Account
+      let uid = null;
+      try {
+        const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+        uid = userCredential.user.uid;
+      } catch (authErr) {
+        if (authErr.code === 'auth/email-already-in-use') {
+          throw new Error('This email address is already registered. Please log in or use another email.');
+        } else if (authErr.code === 'auth/weak-password') {
+          throw new Error('Password is too weak. Please use at least 6 characters.');
+        } else if (authErr.code === 'auth/invalid-email') {
+          throw new Error('Invalid email format. Please enter a valid email address.');
+        } else if (authErr.code === 'auth/configuration-not-found') {
+          throw new Error(
+            'Firebase Email/Password Authentication is not enabled yet in your Firebase console. Please visit the Firebase console, go to Authentication > Sign-in method, and enable Email/Password.'
+          );
+        }
+        throw new Error(authErr.message || 'Authentication failed.');
+      }
+
+      doctor.id = uid;
+
+      // 4. Atomically generate sequential Membership ID (AB - 0000001, ...) and save to 'doctors/{uid}'
+      const counterRef = doc(db, 'counters', 'doctors');
+      const doctorRef = doc(db, 'doctors', uid);
+      const baseFirestoreData = doctor.toFirestore({ isNew: true });
+
+      const assignedMembershipId = await runTransaction(db, async (transaction) => {
+        const counterSnap = await transaction.get(counterRef);
+        const currentNumber = counterSnap.exists() ? Number(counterSnap.data().lastNumber) || 0 : 0;
+        const nextNumber = currentNumber + 1;
+        const formattedId = `AB - ${String(nextNumber).padStart(7, '0')}`;
+
+        transaction.set(
+          counterRef,
+          {
+            lastNumber: nextNumber,
+            updatedAt: serverTimestamp(),
+          },
+          { merge: true }
+        );
+
+        transaction.set(doctorRef, {
+          ...baseFirestoreData,
+          membershipId: formattedId,
+        });
+
+        return formattedId;
+      });
+
+      doctor.membershipId = assignedMembershipId;
 
       // 5. Update local state
       setDoctors((prev) => [doctor, ...prev.filter((d) => d.id !== uid)]);

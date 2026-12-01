@@ -30,10 +30,7 @@ export class DoctorModel {
     updatedAt = null,
   } = {}) {
     this.id = id;
-    const effectiveState = chamberAddress?.state || permanentAddress?.state || 'IN';
-    this.membershipId =
-      membershipId ||
-      `AB-${effectiveState.substring(0, 2).toUpperCase()}-${Math.floor(1000 + Math.random() * 9000)}`;
+    this.membershipId = String(membershipId || '').trim();
 
     this.fullName = String(fullName || '').trim();
     this.phone = String(phone || '').trim();

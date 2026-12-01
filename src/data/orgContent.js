@@ -202,7 +202,7 @@ export const oathContent = {
     pledgeFooter:
       'Guided by these ideals, we will conduct every activity of our organization and dedicate ourselves to building a humane, responsible, and ethical society.',
     signatoryLabel: 'Oath Taker',
-    signatoryName: 'Banga Arogya Bharti Swasthya Parishebak',
+    signatoryName: 'Arogya Bharti Swasthya Parishebak',
   },
   bn: {
     kicker: 'আমাদের নৈতিক অঙ্গীকার',
@@ -232,7 +232,7 @@ export const oathContent = {
     pledgeFooter:
       'এই আদর্শকে সামনে রেখেই আমরা আমাদের সংগঠনের প্রতিটি কাজ পরিচালনা করব এবং মানবিক, দায়িত্বশীল ও নৈতিক সমাজ গঠনে নিজেদের নিয়োজিত রাখব।',
     signatoryLabel: 'শপথ গ্রহণকারী',
-    signatoryName: 'বঙ্গ আরোগ্য ভারতী স্বাস্থ্য পরিষেবক',
+    signatoryName: 'আরোগ্য ভারতী স্বাস্থ্য পরিষেবক',
   },
   hi: {
     kicker: 'हमारी नैतिक शपथ',
@@ -262,7 +262,7 @@ export const oathContent = {
     pledgeFooter:
       'इन्हीं आदर्शों को सामने रखकर हम अपने संगठन के प्रत्येक कार्य का संचालन करेंगे और एक मानवीय, जिम्मेदार एवं नैतिक समाज के निर्माण के लिए समर्पित रहेंगे।',
     signatoryLabel: 'शपथ ग्रहणकर्ता',
-    signatoryName: 'बंग आरोग्य भारती स्वास्थ्य परिसेवक',
+    signatoryName: 'आरोग्य भारती स्वास्थ्य परिसेवक',
   },
 };
 
