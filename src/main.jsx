@@ -16,7 +16,6 @@ const OBSOLETE_LOCAL_STORAGE_KEYS = [
   'arogya_notice_section_settings',
   'arogya_notice_ticker_settings',
   'arogya_payment_qr_settings',
-  'arogya_lang',
 ];
 OBSOLETE_LOCAL_STORAGE_KEYS.forEach((key) => {
   try {

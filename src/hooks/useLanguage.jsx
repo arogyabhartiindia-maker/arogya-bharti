@@ -4,9 +4,20 @@ import { translations } from '../data/translations';
 const LanguageContext = createContext();
 
 export function LanguageProvider({ children }) {
-  const [lang, setLang] = useState('bn');
+  const [lang, setLang] = useState(() => {
+    try {
+      return localStorage.getItem('arogya_lang') || 'bn';
+    } catch {
+      return 'bn';
+    }
+  });
 
   useEffect(() => {
+    try {
+      localStorage.setItem('arogya_lang', lang);
+    } catch {
+      // ignore storage error
+    }
     document.documentElement.lang = lang;
   }, [lang]);
 
