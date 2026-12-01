@@ -1,14 +1,11 @@
+import { DoctorModel } from '../models/DoctorModel';
+
 export function DoctorIdCard({ doctor }) {
   if (!doctor) return null;
 
   const rawName = String(doctor.fullName || doctor.name || '').trim();
-  // Strip honorific prefixes like "Mr.", "Mrs.", "Ms." before prepending "Dr."
-  const strippedHonorific = rawName.replace(/^(mr\.?|mrs\.?|ms\.?|shri|sri)\s+/i, '').trim();
-  const displayName = strippedHonorific
-    ? /^dr\.?\s/i.test(strippedHonorific)
-      ? strippedHonorific
-      : `Dr. ${strippedHonorific}`
-    : 'Dr. Practitioner';
+  const cleanName = DoctorModel.stripDoctorPrefix(rawName);
+  const displayName = cleanName || 'Practitioner';
 
   // Address fields in English
   const at = doctor.permanentAddress?.at || doctor.chamberAddress?.at || '';
@@ -99,7 +96,7 @@ export function DoctorIdCard({ doctor }) {
               className="w-full h-full object-cover rounded-[2px]"
               onError={(e) => {
                 e.target.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(
-                  strippedHonorific || 'Doctor'
+                  cleanName || 'Practitioner'
                 )}&background=159a87&color=ffffff&size=256`;
               }}
             />
@@ -158,21 +155,16 @@ export function DoctorIdCard({ doctor }) {
             </div>
           </div>
 
-          {/* District Secretary Signature after Details */}
-          <div className="mt-auto pt-1 flex justify-end shrink-0">
+          {/* President Signature after Details */}
+          <div className="mt-auto pt-0.5 flex justify-end shrink-0">
             <div className="text-center flex flex-col items-center">
-              <svg
-                className="w-13 h-3 text-slate-800"
-                viewBox="0 0 100 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-              >
-                <path d="M4 17 C 10 5, 16 20, 22 8 C 26 2, 30 18, 36 10 C 42 6, 46 16, 52 9 C 58 5, 70 14, 82 8 C 88 5, 93 11, 97 9" />
-              </svg>
-              <span className="w-15 border-t border-slate-300 pt-[1.5px] block text-[5.2px] font-bold text-[#123b5d] tracking-tight leading-none whitespace-nowrap">
-                District Secretary
+              <img
+                src="/president-signature.png"
+                alt="President Signature"
+                className="h-[4mm] w-auto max-w-[24mm] object-contain mb-[1px] select-none pointer-events-none"
+              />
+              <span className="min-w-[18mm] px-1.5 border-t border-slate-300 pt-[1.5px] block text-[5.2px] font-bold text-[#123b5d] tracking-tight leading-none whitespace-nowrap">
+                President
               </span>
             </div>
           </div>

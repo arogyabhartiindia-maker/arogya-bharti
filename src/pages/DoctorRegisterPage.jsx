@@ -569,7 +569,7 @@ export function DoctorRegisterPage() {
                     required
                     value={form.fullName}
                     onChange={(e) => setForm({ ...form, fullName: e.target.value })}
-                    placeholder="Dr. Amit Kumar Roy"
+                    placeholder="Amit Kumar Roy"
                     className="w-full pl-9 pr-3.5 py-2.5 text-xs sm:text-sm bg-white border border-[#dce8ec] rounded-xl focus:outline-hidden focus:ring-2 focus:ring-[#159a87]/30 focus:border-[#159a87]"
                   />
                 </div>

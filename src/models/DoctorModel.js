@@ -2,6 +2,13 @@ import { serverTimestamp } from 'firebase/firestore';
 import { sanitizeForFirestore, deserializeFromFirestore } from '../utils/firestoreUtils';
 
 export class DoctorModel {
+  static stripDoctorPrefix(name) {
+    return String(name || '')
+      .trim()
+      .replace(/^(?:(?:dr\.?|डॉ)\s+|(?:ডাঃ|ডা\.|डॉ\.)\s*)+/i, '')
+      .trim();
+  }
+
   constructor({
     id = null,
     membershipId = '',
@@ -32,7 +39,7 @@ export class DoctorModel {
     this.id = id;
     this.membershipId = String(membershipId || '').trim();
 
-    this.fullName = String(fullName || '').trim();
+    this.fullName = DoctorModel.stripDoctorPrefix(fullName);
     this.phone = String(phone || '').trim();
     this.email = String(email || '').trim();
     this.gender = String(gender || 'Male').trim();
@@ -132,7 +139,7 @@ export class DoctorModel {
   get photo() {
     if (this.avatarUrl) return this.avatarUrl;
     return `https://ui-avatars.com/api/?name=${encodeURIComponent(
-      this.fullName || 'Doctor'
+      this.fullName || 'Practitioner'
     )}&background=159a87&color=ffffff&size=256`;
   }
 
@@ -141,12 +148,9 @@ export class DoctorModel {
   }
 
   getDisplayName(lang = 'en') {
-    const name = this.fullName || 'Doctor';
-    const prefix = lang === 'bn' ? 'ডাঃ ' : lang === 'hi' ? 'डॉ. ' : 'Dr. ';
-    if (name.toLowerCase().startsWith('dr.') || name.startsWith('ডাঃ') || name.startsWith('डॉ.')) {
-      return name;
-    }
-    return `${prefix}${name}`;
+    const cleaned = DoctorModel.stripDoctorPrefix(this.fullName);
+    if (cleaned) return cleaned;
+    return lang === 'bn' ? 'সদস্য' : lang === 'hi' ? 'सदस्य' : 'Practitioner';
   }
 
   get location() {

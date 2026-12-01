@@ -1,5 +1,6 @@
 import { useDoctors } from '../hooks/useDoctors';
 import { useLanguage } from '../hooks/useLanguage';
+import { DoctorModel } from '../models/DoctorModel';
 
 /**
  * Displays a committee person card with a left portrait frame and right details panel
@@ -13,7 +14,7 @@ export function CommitteeMemberCard({ member }) {
     ? doctors.find((d) => d.id === member.doctorId)
     : null;
 
-  const resolvedName = member.name || linkedDoctor?.fullName || '';
+  const resolvedName = DoctorModel.stripDoctorPrefix(member.name || linkedDoctor?.fullName || '');
   const resolvedPhoto =
     member.photo ||
     linkedDoctor?.photo ||

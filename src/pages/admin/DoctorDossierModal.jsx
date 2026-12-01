@@ -38,7 +38,7 @@ export function DoctorDossierModal({ doctor, isOpen, onClose, onVerify, onReject
   };
 
   const handleApprove = async () => {
-    if (!window.confirm(`Are you sure you want to approve & verify Dr. ${doctor.fullName}? Their profile will become publicly visible.`)) {
+    if (!window.confirm(`Are you sure you want to approve & verify ${doctor.fullName}? Their profile will become publicly visible.`)) {
       return;
     }
     setActionLoading(true);

@@ -300,7 +300,7 @@ export function RoleManager() {
                     type="text"
                     value={form.name}
                     onChange={(e) => setForm({ ...form, name: e.target.value })}
-                    placeholder="e.g. Dr. Rajesh Kumar"
+                    placeholder="e.g. Rajesh Kumar"
                     className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-[#dce8ec] focus:ring-2 focus:ring-purple-400 text-xs"
                   />
                 </div>

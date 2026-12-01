@@ -56,7 +56,7 @@ export function DoctorVerification() {
   };
 
   const handleDelete = async (doctorId, name) => {
-    if (window.confirm(`Are you sure you want to completely remove Dr. ${name}? This action cannot be undone.`)) {
+    if (window.confirm(`Are you sure you want to completely remove ${name}? This action cannot be undone.`)) {
       await deleteDoctor(doctorId);
       showNotification('Doctor record was deleted.');
     }

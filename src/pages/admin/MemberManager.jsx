@@ -153,8 +153,8 @@ export function MemberManager() {
       showToast(
         'success',
         makeMember
-          ? `Dr. ${doc.fullName} updated as member of ${targetBlock} block.`
-          : `Block membership removed for Dr. ${doc.fullName}.`
+          ? `${doc.fullName} updated as member of ${targetBlock} block.`
+          : `Block membership removed for ${doc.fullName}.`
       );
     } catch (err) {
       showToast('error', err.message || 'Failed to update block member status.');
