@@ -1,15 +1,15 @@
 import { useState, useMemo, useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Search, Filter, Stethoscope, Users } from 'lucide-react';
-import { useDoctors } from '../hooks/useDoctors';
+import { usePaginatedDoctors } from '../hooks/useDoctors';
 import { useLanguage } from '../hooks/useLanguage';
 import { DoctorCard } from '../components/DoctorCard';
 import { Button } from '../components/Button';
 import { Loader } from '../components/Loader';
+import { PaginationBar } from '../components/PaginationBar';
 
 export function DoctorsPage() {
   const { lang, t } = useLanguage();
-  const { doctors, loading } = useDoctors();
   const [searchParams, setSearchParams] = useSearchParams();
   const urlState = searchParams.get('state') || 'ALL';
   const [searchQuery, setSearchQuery] = useState('');
@@ -18,10 +18,31 @@ export function DoctorsPage() {
   // Sync state if URL search query changes
   useEffect(() => {
     const s = searchParams.get('state');
-    if (s) {
-      setSelectedState(s);
-    }
+    setSelectedState(s || 'ALL');
   }, [searchParams]);
+
+  const filters = useMemo(
+    () => ({
+      verificationStatus: 'VERIFIED',
+      state: selectedState,
+    }),
+    [selectedState]
+  );
+
+  const {
+    items: filteredDoctors,
+    loading,
+    page,
+    hasNextPage,
+    hasPrevPage,
+    goToNextPage,
+    goToPrevPage,
+  } = usePaginatedDoctors({
+    pageSize: 24,
+    filters,
+    searchText: searchQuery,
+    includeSensitiveSearch: false,
+  });
 
   const states = [
     { key: 'ALL', label: t('allStates') },
@@ -45,47 +66,6 @@ export function DoctorsPage() {
       setSearchParams({ state: stKey });
     }
   };
-
-  const filteredDoctors = useMemo(() => {
-    return doctors.filter((doc) => {
-      // Public directory rule: only show verified doctors
-      const isDocVerified = doc.verificationStatus === 'VERIFIED';
-      if (!isDocVerified) return false;
-
-      const q = searchQuery.toLowerCase().trim();
-      const localizedName = doc.getDisplayName ? doc.getDisplayName(lang).toLowerCase() : doc.fullName.toLowerCase();
-      const localizedSpec = doc.getSpecialization ? doc.getSpecialization(lang).toLowerCase() : doc.specialization.toLowerCase();
-      const localizedLoc = doc.getLocation ? doc.getLocation(lang).toLowerCase() : doc.location.toLowerCase();
-
-      const matchesSearch =
-        !q ||
-        doc.fullName.toLowerCase().includes(q) ||
-        localizedName.includes(q) ||
-        doc.district.toLowerCase().includes(q) ||
-        localizedLoc.includes(q) ||
-        doc.specialization.toLowerCase().includes(q) ||
-        localizedSpec.includes(q) ||
-        doc.membershipId.toLowerCase().includes(q);
-
-      const primaryStates = [
-        'West Bengal',
-        'Uttar Pradesh',
-        'Maharashtra',
-        'Bihar',
-        'Delhi',
-        'Gujarat',
-        'Rajasthan',
-      ];
-
-      const matchesState =
-        selectedState === 'ALL' ||
-        (selectedState === 'Others' || selectedState === 'Other State'
-          ? !primaryStates.includes(doc.state)
-          : doc.state === selectedState);
-
-      return matchesSearch && matchesState;
-    });
-  }, [doctors, searchQuery, selectedState, lang]);
 
   return (
     <div className="py-6 sm:py-16 max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
@@ -170,13 +150,25 @@ export function DoctorsPage() {
           </Button>
         </div>
       ) : (
-        <div className="bg-white rounded-2xl border border-[#dce8ec] shadow-xs p-3.5 sm:p-5">
-          <div className="grid grid-cols-3 gap-2.5 sm:flex sm:flex-wrap sm:justify-start sm:gap-3.5">
-            {filteredDoctors.map((doc) => (
-              <DoctorCard key={doc.id} doctor={doc} />
-            ))}
+        <>
+          <div className="bg-white rounded-2xl border border-[#dce8ec] shadow-xs p-3.5 sm:p-5">
+            <div className="grid grid-cols-3 gap-2.5 sm:flex sm:flex-wrap sm:justify-start sm:gap-3.5">
+              {filteredDoctors.map((doc) => (
+                <DoctorCard key={doc.id} doctor={doc} />
+              ))}
+            </div>
           </div>
-        </div>
+
+          <PaginationBar
+            page={page}
+            hasPrevPage={hasPrevPage}
+            hasNextPage={hasNextPage}
+            loading={loading}
+            itemCount={filteredDoctors.length}
+            onPrev={goToPrevPage}
+            onNext={goToNextPage}
+          />
+        </>
       )}
     </div>
   );

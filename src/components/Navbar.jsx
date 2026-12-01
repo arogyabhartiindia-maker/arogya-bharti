@@ -15,7 +15,6 @@ import {
   Megaphone,
 } from 'lucide-react';
 import { useLanguage } from '../hooks/useLanguage';
-import { useDoctors } from '../hooks/useDoctors';
 import { useAuth } from '../hooks/useAuth';
 import { useNoticeTicker, normalizeTickerItems, buildMarqueeItems } from '../hooks/useNoticeTicker';
 import { Button } from './Button';
@@ -25,15 +24,11 @@ export function Navbar() {
   const [openDropdown, setOpenDropdown] = useState(null);
   const [mobileAccordion, setMobileAccordion] = useState(null);
   const { lang, setLang, t } = useLanguage();
-  const { getDoctorById } = useDoctors();
-  const { currentUser, currentDoctor: authDoctor, logout } = useAuth();
+  const { currentUser, currentDoctor, logout } = useAuth();
   const { noticeSettings } = useNoticeTicker();
   const tickerMarqueeItems = buildMarqueeItems(normalizeTickerItems(noticeSettings));
   const location = useLocation();
   const navRef = useRef(null);
-
-  const currentDoctor =
-    authDoctor || (currentUser?.doctorId ? getDoctorById(currentUser.doctorId) : null);
 
   // Close menus on route change
   useEffect(() => {

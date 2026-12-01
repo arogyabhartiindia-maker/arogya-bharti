@@ -1,22 +1,39 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { MapPin, Search, Users, Building2, ArrowRight } from 'lucide-react';
 import { GEO_DATA } from '../data/geoData';
-import { useDoctors } from '../hooks/useDoctors';
+import { countDoctors } from '../hooks/useDoctors';
 import { useCommittees } from '../hooks/useCommittees';
 import { useLanguage } from '../hooks/useLanguage';
 import { CommitteeMemberCard } from '../components/CommitteeMemberCard';
 
 export function StateCommitteesPage() {
   const { lang, t } = useLanguage();
-  const { doctors } = useDoctors();
   const { committeeMembers } = useCommittees();
   const [searchQuery, setSearchQuery] = useState('');
+  const [stateDoctorCounts, setStateDoctorCounts] = useState({});
 
-  const verifiedDoctors = useMemo(
-    () => doctors.filter((doc) => doc.isVerified || doc.verificationStatus === 'VERIFIED'),
-    [doctors]
-  );
+  useEffect(() => {
+    let active = true;
+    const stateKeys = Object.keys(GEO_DATA || {});
+    Promise.all(
+      stateKeys.map(async (stateName) => {
+        try {
+          const count = await countDoctors({ verificationStatus: 'VERIFIED', state: stateName });
+          return [stateName, count];
+        } catch {
+          return [stateName, 0];
+        }
+      })
+    ).then((entries) => {
+      if (active) {
+        setStateDoctorCounts(Object.fromEntries(entries));
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const stateCommitteeMembers = useMemo(() => {
     const q = searchQuery.toLowerCase().trim();
@@ -55,9 +72,7 @@ export function StateCommitteesPage() {
           (acc, blocks) => acc + (Array.isArray(blocks) ? blocks.length : 0),
           0
         );
-        const doctorCount = verifiedDoctors.filter(
-          (d) => (d.state || '').toLowerCase() === stateName.toLowerCase()
-        ).length;
+        const doctorCount = stateDoctorCounts[stateName] ?? 0;
         const committeeCount = committeeMembers.filter(
           (m) => m.level === 'state' && m.state.toLowerCase() === stateName.toLowerCase()
         ).length;
@@ -70,7 +85,7 @@ export function StateCommitteesPage() {
           committeeCount,
         };
       });
-  }, [searchQuery, verifiedDoctors, committeeMembers]);
+  }, [searchQuery, stateDoctorCounts, committeeMembers]);
 
   return (
     <div className="w-full">

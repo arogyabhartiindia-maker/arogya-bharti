@@ -2,14 +2,13 @@ import { useState, useMemo, useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { MapPin, Search, Users, CheckCircle2, Layers, ArrowRight, X } from 'lucide-react';
 import { GEO_DATA } from '../data/geoData';
-import { useDoctors } from '../hooks/useDoctors';
+import { fetchDoctorsPage, countDoctors } from '../hooks/useDoctors';
 import { useCommittees } from '../hooks/useCommittees';
 import { useLanguage } from '../hooks/useLanguage';
 import { CommitteeMemberCard } from '../components/CommitteeMemberCard';
 
 export function DistrictCommitteesPage() {
   const { lang, t } = useLanguage();
-  const { doctors } = useDoctors();
   const { committeeMembers } = useCommittees();
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -21,6 +20,9 @@ export function DistrictCommitteesPage() {
   const [selectedDistrict, setSelectedDistrict] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [modalDistrict, setModalDistrict] = useState(null);
+  const [modalDoctors, setModalDoctors] = useState([]);
+  const [loadingModalDoctors, setLoadingModalDoctors] = useState(false);
+  const [districtCounts, setDistrictCounts] = useState({});
 
   useEffect(() => {
     const paramState = searchParams.get('state');
@@ -29,6 +31,65 @@ export function DistrictCommitteesPage() {
       setSelectedDistrict('ALL');
     }
   }, [searchParams, selectedState]);
+
+  // Fetch per-district verified counts only when a specific state is selected (avoids 100s of counts on ALL)
+  useEffect(() => {
+    if (selectedState === 'ALL' || !GEO_DATA[selectedState]) return;
+    let active = true;
+    const dists = Object.keys(GEO_DATA[selectedState]);
+    Promise.all(
+      dists.map(async (distName) => {
+        const key = `${selectedState}::${distName}`;
+        try {
+          const cnt = await countDoctors({
+            verificationStatus: 'VERIFIED',
+            state: selectedState,
+            district: distName,
+          });
+          return [key, cnt];
+        } catch {
+          return [key, 0];
+        }
+      })
+    ).then((entries) => {
+      if (active) {
+        setDistrictCounts((prev) => ({ ...prev, ...Object.fromEntries(entries) }));
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [selectedState]);
+
+  // Fetch verified doctors for a district ONLY when its modal is opened
+  useEffect(() => {
+    if (!modalDistrict) {
+      setModalDoctors([]);
+      return;
+    }
+    let active = true;
+    setLoadingModalDoctors(true);
+    fetchDoctorsPage({
+      filters: {
+        verificationStatus: 'VERIFIED',
+        state: modalDistrict.stateName,
+        district: modalDistrict.name,
+      },
+      pageSize: 50,
+    })
+      .then(({ items }) => {
+        if (active) setModalDoctors(items);
+      })
+      .catch(() => {
+        if (active) setModalDoctors([]);
+      })
+      .finally(() => {
+        if (active) setLoadingModalDoctors(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [modalDistrict]);
 
   const handleStateSelect = (stateVal) => {
     setSelectedState(stateVal);
@@ -39,11 +100,6 @@ export function DistrictCommitteesPage() {
       setSearchParams({ state: stateVal });
     }
   };
-
-  const verifiedDoctors = useMemo(
-    () => doctors.filter((doc) => doc.isVerified || doc.verificationStatus === 'VERIFIED'),
-    [doctors]
-  );
 
   const districtsInState = useMemo(() => {
     if (selectedState === 'ALL') {
@@ -111,11 +167,8 @@ export function DistrictCommitteesPage() {
         if (selectedDistrict !== 'ALL' && distName !== selectedDistrict) return;
         if (q && !distName.toLowerCase().includes(q) && !stName.toLowerCase().includes(q)) return;
 
-        const districtDoctors = verifiedDoctors.filter(
-          (d) =>
-            (d.state || '').toLowerCase() === stName.toLowerCase() &&
-            (d.district || '').toLowerCase() === distName.toLowerCase()
-        );
+        const distKey = `${stName}::${distName}`;
+        const doctorCount = districtCounts[distKey];
         const distCommittee = committeeMembers.filter(
           (m) =>
             m.level === 'district' &&
@@ -126,14 +179,14 @@ export function DistrictCommitteesPage() {
           stateName: stName,
           name: distName,
           blocks: Array.isArray(blocks) ? blocks : [],
-          doctors: districtDoctors,
+          doctorCount,
           committee: distCommittee,
         });
       });
     });
 
     return list;
-  }, [selectedState, selectedDistrict, searchQuery, verifiedDoctors, committeeMembers, stateNames]);
+  }, [selectedState, selectedDistrict, searchQuery, districtCounts, committeeMembers, stateNames]);
 
   return (
     <div className="w-full">
@@ -331,10 +384,12 @@ export function DistrictCommitteesPage() {
                     <div className="w-10 h-10 rounded-xl bg-[#eef7f8] text-[#159a87] flex items-center justify-center shrink-0 group-hover:bg-[#159a87] group-hover:text-white transition-colors">
                       <MapPin className="w-5 h-5" />
                     </div>
-                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#eef7f8] text-[#123b5d] text-[11px] font-bold">
-                      <Users className="w-3 h-3 text-[#159a87]" />
-                      {dist.doctors.length}
-                    </span>
+                    {dist.doctorCount !== undefined && (
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#eef7f8] text-[#123b5d] text-[11px] font-bold">
+                        <Users className="w-3 h-3 text-[#159a87]" />
+                        {dist.doctorCount}
+                      </span>
+                    )}
                   </div>
 
                   <span className="block text-[11px] font-bold uppercase tracking-wider text-[#159a87] mt-4">
@@ -454,20 +509,33 @@ export function DistrictCommitteesPage() {
 
               {/* Verified Practitioners in District */}
               <div className="pt-4 border-t border-[#dce8ec]">
-                <p className="text-xs font-bold uppercase tracking-wider text-[#123b5d] mb-3">
-                  {lang === 'bn'
-                    ? `যাচাইকৃত সদস্যবৃন্দ (${modalDistrict.doctors.length})`
-                    : lang === 'hi'
-                    ? `सत्यापित सदस्य (${modalDistrict.doctors.length})`
-                    : `Verified Practitioners (${modalDistrict.doctors.length})`}
-                </p>
-                {modalDistrict.doctors.length === 0 ? (
+                <div className="flex items-center justify-between gap-2 mb-3">
+                  <p className="text-xs font-bold uppercase tracking-wider text-[#123b5d]">
+                    {lang === 'bn'
+                      ? `যাচাইকৃত সদস্যবৃন্দ (${modalDoctors.length})`
+                      : lang === 'hi'
+                      ? `सत्यापित सदस्य (${modalDoctors.length})`
+                      : `Verified Practitioners (${modalDoctors.length})`}
+                  </p>
+                  <Link
+                    to={`/doctors?state=${encodeURIComponent(modalDistrict.stateName)}`}
+                    onClick={() => setModalDistrict(null)}
+                    className="text-[11px] font-bold text-[#159a87] hover:underline"
+                  >
+                    {t('allDoctors')} →
+                  </Link>
+                </div>
+                {loadingModalDoctors ? (
+                  <p className="text-xs text-[#607586] bg-[#fbfdfd] border border-[#dce8ec] rounded-xl p-4">
+                    Loading...
+                  </p>
+                ) : modalDoctors.length === 0 ? (
                   <p className="text-xs text-[#607586] bg-[#fbfdfd] border border-[#dce8ec] rounded-xl p-4">
                     {t('noDoctorsFound')}
                   </p>
                 ) : (
                   <div className="space-y-2">
-                    {modalDistrict.doctors.map((doc) => {
+                    {modalDoctors.map((doc) => {
                       const name = doc.getDisplayName ? doc.getDisplayName(lang) : doc.fullName;
                       return (
                         <Link

@@ -16,12 +16,10 @@ import {
   Megaphone,
 } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
-import { useDoctors } from '../../hooks/useDoctors';
 
 export function AdminLayout() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { currentUser, logout, isSuperAdmin } = useAuth();
-  const { doctors } = useDoctors();
   const location = useLocation();
   const mainRef = useRef(null);
 
@@ -32,11 +30,6 @@ export function AdminLayout() {
     }
     window.scrollTo(0, 0);
   }, [location.pathname]);
-
-  const pendingDoctorsCount = doctors.filter((d) => d.verificationStatus === 'PENDING').length;
-  const activeMembersCount = doctors.filter(
-    (d) => d.isBlockMember && (d.isVerified || d.verificationStatus === 'VERIFIED')
-  ).length;
 
   const navLinks = [
     {
@@ -49,15 +42,11 @@ export function AdminLayout() {
       to: '/admin/doctors',
       label: 'Doctor Verifications',
       icon: UserCheck,
-      badge: pendingDoctorsCount > 0 ? pendingDoctorsCount : null,
-      badgeColor: 'bg-amber-500 text-white',
     },
     {
       to: '/admin/members',
       label: 'Block Members',
       icon: Users,
-      badge: activeMembersCount > 0 ? activeMembersCount : null,
-      badgeColor: 'bg-[#d9f0eb] text-[#087865]',
     },
     {
       to: '/admin/committees',

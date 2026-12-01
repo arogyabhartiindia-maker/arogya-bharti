@@ -20,10 +20,11 @@ import {
   COMMITTEE_LEVELS,
   COMMON_DESIGNATIONS,
 } from '../../hooks/useCommittees';
-import { useDoctors } from '../../hooks/useDoctors';
+import { usePaginatedDoctors, fetchDoctorById } from '../../hooks/useDoctors';
 import { GEO_DATA } from '../../data/geoData';
 import { Button } from '../../components/Button';
 import { Loader } from '../../components/Loader';
+import { PaginationBar } from '../../components/PaginationBar';
 import { DoctorDossierModal } from './DoctorDossierModal';
 
 const LEVEL_BADGE_STYLES = {
@@ -51,13 +52,37 @@ export function CommitteeManager() {
     updateCommitteeMember,
     removeCommitteeMember,
   } = useCommittees();
-  const { doctors, loading: loadingDoctors } = useDoctors();
 
   const [activeTab, setActiveTab] = useState('MEMBERS'); // 'MEMBERS' | 'ADD'
   const [levelFilter, setLevelFilter] = useState('ALL'); // 'ALL' | 'national' | 'state' | 'district'
   const [searchQuery, setSearchQuery] = useState('');
   const [stateFilter, setStateFilter] = useState('ALL');
   const [districtFilter, setDistrictFilter] = useState('ALL');
+
+  const doctorFilters = useMemo(
+    () => ({
+      verificationStatus: 'VERIFIED',
+      state: stateFilter,
+      district: districtFilter,
+    }),
+    [stateFilter, districtFilter]
+  );
+
+  const {
+    items: filteredDoctors,
+    loading: loadingDoctors,
+    page: doctorPage,
+    hasNextPage: hasMoreDoctors,
+    hasPrevPage: hasPrevDoctors,
+    goToNextPage: nextDoctorsPage,
+    goToPrevPage: prevDoctorsPage,
+  } = usePaginatedDoctors({
+    pageSize: 24,
+    filters: doctorFilters,
+    searchText: searchQuery,
+    includeSensitiveSearch: true,
+    enabled: activeTab === 'ADD',
+  });
 
   // Pop-up modal state for adding or editing a committee person
   const [assignModal, setAssignModal] = useState(null); // { mode: 'add' | 'edit', doctor?, member? }
@@ -73,28 +98,25 @@ export function CommitteeManager() {
     setTimeout(() => setNotification(null), 4000);
   };
 
-  const verifiedDoctors = useMemo(
-    () => doctors.filter((d) => d.isVerified || d.verificationStatus === 'VERIFIED'),
-    [doctors]
-  );
-
   const availableStates = useMemo(() => {
     const geoStates = Object.keys(GEO_DATA || {});
-    const docStates = verifiedDoctors.map((d) => d.state).filter(Boolean);
+    const docStates = filteredDoctors.map((d) => d.state).filter(Boolean);
     return Array.from(new Set([...geoStates, ...docStates])).sort();
-  }, [verifiedDoctors]);
+  }, [filteredDoctors]);
 
   const availableDistricts = useMemo(() => {
     if (stateFilter !== 'ALL' && GEO_DATA[stateFilter]) {
       return Object.keys(GEO_DATA[stateFilter]).sort();
     }
+    const geoDists = Object.values(GEO_DATA || {}).flatMap((distMap) => Object.keys(distMap || {}));
     return Array.from(
       new Set([
-        ...verifiedDoctors.map((d) => d.district).filter(Boolean),
+        ...geoDists,
+        ...filteredDoctors.map((d) => d.district).filter(Boolean),
         ...committeeMembers.map((m) => m.district).filter(Boolean),
       ])
     ).sort();
-  }, [stateFilter, verifiedDoctors, committeeMembers]);
+  }, [stateFilter, filteredDoctors, committeeMembers]);
 
   const levelCounts = useMemo(
     () => ({
@@ -125,25 +147,6 @@ export function CommitteeManager() {
     });
   }, [committeeMembers, levelFilter, stateFilter, districtFilter, searchQuery]);
 
-  const filteredDoctors = useMemo(() => {
-    const q = searchQuery.toLowerCase().trim();
-    return verifiedDoctors.filter((doc) => {
-      if (stateFilter !== 'ALL' && doc.state !== stateFilter) return false;
-      if (districtFilter !== 'ALL' && doc.district !== districtFilter) return false;
-
-      if (!q) return true;
-      return (
-        (doc.fullName || '').toLowerCase().includes(q) ||
-        (doc.membershipId || '').toLowerCase().includes(q) ||
-        (doc.phone || '').toLowerCase().includes(q) ||
-        (doc.lastQualification || '').toLowerCase().includes(q) ||
-        (doc.block || '').toLowerCase().includes(q) ||
-        (doc.district || '').toLowerCase().includes(q) ||
-        (doc.state || '').toLowerCase().includes(q)
-      );
-    });
-  }, [verifiedDoctors, stateFilter, districtFilter, searchQuery]);
-
   const handleResetFilters = () => {
     setLevelFilter('ALL');
     setStateFilter('ALL');
@@ -157,11 +160,18 @@ export function CommitteeManager() {
     setModalDesignation('');
   };
 
-  const openEditPopup = (member) => {
-    const linkedDoc = doctors.find((d) => d.id === member.doctorId);
-    setAssignModal({ mode: 'edit', member, doctor: linkedDoc });
+  const openEditPopup = async (member) => {
+    setAssignModal({ mode: 'edit', member, doctor: null });
     setModalLevel(member.level || 'national');
     setModalDesignation(member.designation || '');
+    if (member.doctorId) {
+      const linkedDoc = await fetchDoctorById(member.doctorId).catch(() => null);
+      if (linkedDoc) {
+        setAssignModal((prev) =>
+          prev && prev.member?.id === member.id ? { ...prev, doctor: linkedDoc } : prev
+        );
+      }
+    }
   };
 
   const handleModalSubmit = async (e) => {
@@ -377,15 +387,6 @@ export function CommitteeManager() {
         >
           <UserPlus className="w-3.5 h-3.5" />
           <span>Add From Verified Doctors</span>
-          <span
-            className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
-              activeTab === 'ADD'
-                ? 'bg-white text-[#123b5d]'
-                : 'bg-slate-200 text-slate-700'
-            }`}
-          >
-            {verifiedDoctors.length}
-          </span>
         </button>
       </div>
 
@@ -521,7 +522,6 @@ export function CommitteeManager() {
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
             {filteredCommitteeMembers.map((member) => {
               const isBusy = busyId === member.id || saving;
-              const linkedDoctor = doctors.find((d) => d.id === member.doctorId);
               const locationText =
                 member.level === 'national'
                   ? 'National Level'
@@ -590,12 +590,16 @@ export function CommitteeManager() {
                   </div>
 
                   <div className="flex items-center gap-2 pt-1">
-                    {linkedDoctor && (
+                    {member.doctorId && (
                       <Button
                         variant="outline"
                         size="sm"
                         icon={Eye}
-                        onClick={() => setSelectedDoctor(linkedDoctor)}
+                        onClick={async () => {
+                          const doc = await fetchDoctorById(member.doctorId).catch(() => null);
+                          if (doc) setSelectedDoctor(doc);
+                          else showToast('error', 'Linked practitioner record could not be loaded.');
+                        }}
                         className="justify-center text-xs"
                       >
                         Details
@@ -628,7 +632,7 @@ export function CommitteeManager() {
             })}
           </div>
         )
-      ) : loadingDoctors && verifiedDoctors.length === 0 ? (
+      ) : loadingDoctors ? (
         <div className="p-16 text-center bg-white rounded-3xl border border-[#dce8ec]">
           <Loader size="lg" text="Loading verified practitioners..." />
         </div>
@@ -643,6 +647,7 @@ export function CommitteeManager() {
           </p>
         </div>
       ) : (
+        <>
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
           {filteredDoctors.map((doc) => {
             const assignedTags = committeeMembers
@@ -734,6 +739,16 @@ export function CommitteeManager() {
             );
           })}
         </div>
+        <PaginationBar
+          page={doctorPage}
+          hasPrevPage={hasPrevDoctors}
+          hasNextPage={hasMoreDoctors}
+          loading={loadingDoctors}
+          itemCount={filteredDoctors.length}
+          onPrev={prevDoctorsPage}
+          onNext={nextDoctorsPage}
+        />
+        </>
       )}
 
       {/* Assign / Edit Committee Pop-up Modal */}
@@ -868,7 +883,7 @@ export function CommitteeManager() {
       {/* Doctor Dossier Modal */}
       {selectedDoctor && (
         <DoctorDossierModal
-          doctor={doctors.find((d) => d.id === selectedDoctor.id) || selectedDoctor}
+          doctor={filteredDoctors.find((d) => d.id === selectedDoctor.id) || selectedDoctor}
           isOpen={Boolean(selectedDoctor)}
           onClose={() => setSelectedDoctor(null)}
         />

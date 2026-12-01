@@ -1,3 +1,4 @@
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import {
   UserCheck,
@@ -8,14 +9,10 @@ import {
   Image as ImageIcon,
   ShieldCheck,
   CheckCircle2,
-  AlertCircle,
   ArrowRight,
-  TrendingUp,
-  Plus,
-  Stethoscope,
   QrCode,
 } from 'lucide-react';
-import { useDoctors } from '../../hooks/useDoctors';
+import { countDoctors, fetchLatestDoctors } from '../../hooks/useDoctors';
 import { useEvents } from '../../hooks/useEvents';
 import { useBanners } from '../../hooks/useBanners';
 import { useAdminRoles } from '../../hooks/useAdminRoles';
@@ -25,17 +22,44 @@ import { Loader } from '../../components/Loader';
 
 export function AdminDashboard() {
   const { currentUser, isSuperAdmin } = useAuth();
-  const { doctors, loading: loadingDocs } = useDoctors();
   const { events, currentEvents, upcomingEvents, loading: loadingEvents } = useEvents();
   const { activeBanners, loading: loadingBanners } = useBanners();
-  const { admins, loading: loadingAdmins } = useAdminRoles();
+  const { loading: loadingAdmins } = useAdminRoles();
+
+  const [pendingCount, setPendingCount] = useState(0);
+  const [verifiedCount, setVerifiedCount] = useState(0);
+  const [pendingDoctors, setPendingDoctors] = useState([]);
+  const [loadingDocs, setLoadingDocs] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    async function loadDashboardDoctorStats() {
+      setLoadingDocs(true);
+      try {
+        const [pendingTotal, verifiedTotal, latestPending] = await Promise.all([
+          countDoctors({ verificationStatus: 'PENDING' }),
+          countDoctors({ verificationStatus: 'VERIFIED' }),
+          fetchLatestDoctors({ verificationStatus: 'PENDING', count: 5 }),
+        ]);
+        if (!active) return;
+        setPendingCount(pendingTotal);
+        setVerifiedCount(verifiedTotal);
+        setPendingDoctors(latestPending);
+      } catch (err) {
+        console.warn('Could not load dashboard doctor metrics:', err);
+      } finally {
+        if (active) setLoadingDocs(false);
+      }
+    }
+    loadDashboardDoctorStats();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const isDashboardLoading = loadingDocs || loadingEvents || loadingBanners || loadingAdmins;
 
-  const pendingDoctors = doctors.filter((d) => d.verificationStatus === 'PENDING');
-  const verifiedDoctors = doctors.filter((d) => d.verificationStatus === 'VERIFIED');
-
-  if (isDashboardLoading && doctors.length === 0 && events.length === 0) {
+  if (isDashboardLoading && pendingDoctors.length === 0 && events.length === 0) {
     return (
       <Loader
         fullScreen
@@ -85,7 +109,7 @@ export function AdminDashboard() {
               <Clock className="w-5 h-5" />
             </div>
           </div>
-          <p className="text-3xl font-black text-amber-900 mt-2">{pendingDoctors.length}</p>
+          <p className="text-3xl font-black text-amber-900 mt-2">{pendingCount}</p>
           <span className="text-[11px] text-amber-700 font-semibold mt-1 inline-flex items-center gap-1 group-hover:underline">
             Action required <ArrowRight className="w-3 h-3" />
           </span>
@@ -104,7 +128,7 @@ export function AdminDashboard() {
               <CheckCircle2 className="w-5 h-5" />
             </div>
           </div>
-          <p className="text-3xl font-black text-[#123b5d] mt-2">{verifiedDoctors.length}</p>
+          <p className="text-3xl font-black text-[#123b5d] mt-2">{verifiedCount}</p>
           <span className="text-[11px] text-[#159a87] font-semibold mt-1 inline-flex items-center gap-1 group-hover:underline">
             Active in Directory <ArrowRight className="w-3 h-3" />
           </span>
@@ -164,7 +188,7 @@ export function AdminDashboard() {
             <div className="flex items-center gap-2">
               <Clock className="w-4 h-4 text-amber-600" />
               <h3 className="text-sm font-bold text-[#123b5d] uppercase tracking-wider">
-                Pending Verification Queue ({pendingDoctors.length})
+                Pending Verification Queue ({pendingCount})
               </h3>
             </div>
             <Link

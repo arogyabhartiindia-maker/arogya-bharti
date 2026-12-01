@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect, useCallback } from 'react';
 import {
   Search,
   Users,
@@ -12,10 +12,11 @@ import {
   Award,
   Save,
 } from 'lucide-react';
-import { useDoctors } from '../../hooks/useDoctors';
+import { useDoctors, usePaginatedDoctors, countDoctors } from '../../hooks/useDoctors';
 import { useAuth } from '../../hooks/useAuth';
 import { Button } from '../../components/Button';
 import { Loader } from '../../components/Loader';
+import { PaginationBar } from '../../components/PaginationBar';
 import { DoctorDossierModal } from './DoctorDossierModal';
 import { GEO_DATA } from '../../data/geoData';
 
@@ -23,7 +24,7 @@ import { GEO_DATA } from '../../data/geoData';
  * Dedicated admin console page for assigning, updating, and removing block members.
  */
 export function MemberManager() {
-  const { doctors, loading, setBlockMemberStatus } = useDoctors();
+  const { setBlockMemberStatus } = useDoctors();
   const { currentUser, isAdmin } = useAuth();
 
   const [activeTab, setActiveTab] = useState('MEMBERS'); // 'MEMBERS' | 'ASSIGN'
@@ -35,51 +36,85 @@ export function MemberManager() {
   const [busyId, setBusyId] = useState(null);
   const [selectedDoctor, setSelectedDoctor] = useState(null);
   const [notification, setNotification] = useState(null);
+  const [memberCounts, setMemberCounts] = useState({ members: 0, eligible: 0 });
+
+  const filters = useMemo(
+    () => ({
+      verificationStatus: 'VERIFIED',
+      isBlockMember: activeTab === 'MEMBERS',
+      state: stateFilter,
+      district: distFilter,
+      block: blockFilter,
+    }),
+    [activeTab, stateFilter, distFilter, blockFilter]
+  );
+
+  const {
+    items: displayedDoctors,
+    loading,
+    page,
+    hasNextPage,
+    hasPrevPage,
+    goToNextPage,
+    goToPrevPage,
+    refresh,
+  } = usePaginatedDoctors({
+    pageSize: 24,
+    filters,
+    searchText: searchQuery,
+    orderByField: 'createdAt',
+    includeSensitiveSearch: true,
+  });
+
+  const refreshCounts = useCallback(async () => {
+    try {
+      const [members, eligible] = await Promise.all([
+        countDoctors({ verificationStatus: 'VERIFIED', isBlockMember: true }),
+        countDoctors({ verificationStatus: 'VERIFIED', isBlockMember: false }),
+      ]);
+      setMemberCounts({ members, eligible });
+    } catch (err) {
+      console.warn('Could not load member counts:', err);
+    }
+  }, []);
+
+  useEffect(() => {
+    refreshCounts();
+  }, [refreshCounts]);
 
   const showToast = (type, message) => {
     setNotification({ type, message });
     setTimeout(() => setNotification(null), 4000);
   };
 
-  const verifiedDoctors = useMemo(
-    () => doctors.filter((d) => d.isVerified || d.verificationStatus === 'VERIFIED'),
-    [doctors]
-  );
-
-  const activeMembers = useMemo(
-    () => verifiedDoctors.filter((d) => d.isBlockMember),
-    [verifiedDoctors]
-  );
-
-  const eligibleDoctors = useMemo(
-    () => verifiedDoctors.filter((d) => !d.isBlockMember),
-    [verifiedDoctors]
-  );
-
   const availableStates = useMemo(() => {
     const geoStates = Object.keys(GEO_DATA || {});
-    const docStates = verifiedDoctors.map((d) => d.state).filter(Boolean);
+    const docStates = displayedDoctors.map((d) => d.state).filter(Boolean);
     return Array.from(new Set([...geoStates, ...docStates])).sort();
-  }, [verifiedDoctors]);
+  }, [displayedDoctors]);
 
   const availableDistricts = useMemo(() => {
     if (stateFilter !== 'ALL') {
       const geoDists = GEO_DATA[stateFilter] ? Object.keys(GEO_DATA[stateFilter]) : [];
-      const docDists = verifiedDoctors
+      const docDists = displayedDoctors
         .filter((d) => d.state === stateFilter)
         .map((d) => d.district)
         .filter(Boolean);
       return Array.from(new Set([...geoDists, ...docDists])).sort();
     }
-    return Array.from(new Set(verifiedDoctors.map((d) => d.district).filter(Boolean))).sort();
-  }, [verifiedDoctors, stateFilter]);
+    const geoDists = Object.values(GEO_DATA || {}).flatMap((distMap) => Object.keys(distMap || {}));
+    const docDists = displayedDoctors.map((d) => d.district).filter(Boolean);
+    return Array.from(new Set([...geoDists, ...docDists])).sort();
+  }, [displayedDoctors, stateFilter]);
 
   const availableBlocks = useMemo(() => {
     let geoBlocks = [];
     if (stateFilter !== 'ALL' && distFilter !== 'ALL' && GEO_DATA[stateFilter]?.[distFilter]) {
       geoBlocks = GEO_DATA[stateFilter][distFilter];
+    } else if (stateFilter !== 'ALL' && GEO_DATA[stateFilter]) {
+      geoBlocks = Object.values(GEO_DATA[stateFilter]).flat();
     }
-    const docBlocks = verifiedDoctors
+    const docBlocks = displayedDoctors
       .filter((d) => {
         if (stateFilter !== 'ALL' && d.state !== stateFilter) return false;
         if (distFilter !== 'ALL' && d.district !== distFilter) return false;
@@ -88,29 +123,7 @@ export function MemberManager() {
       .map((d) => d.assignedBlock || d.block)
       .filter(Boolean);
     return Array.from(new Set([...geoBlocks, ...docBlocks])).sort();
-  }, [verifiedDoctors, stateFilter, distFilter]);
-
-  const displayedDoctors = useMemo(() => {
-    const pool = activeTab === 'MEMBERS' ? activeMembers : eligibleDoctors;
-    const q = searchQuery.toLowerCase().trim();
-
-    return pool.filter((doc) => {
-      if (stateFilter !== 'ALL' && doc.state !== stateFilter) return false;
-      if (distFilter !== 'ALL' && doc.district !== distFilter) return false;
-      if (blockFilter !== 'ALL' && (doc.assignedBlock || doc.block) !== blockFilter) return false;
-
-      if (!q) return true;
-      return (
-        doc.fullName.toLowerCase().includes(q) ||
-        doc.membershipId.toLowerCase().includes(q) ||
-        doc.phone.toLowerCase().includes(q) ||
-        (doc.assignedBlock || '').toLowerCase().includes(q) ||
-        doc.block.toLowerCase().includes(q) ||
-        doc.district.toLowerCase().includes(q) ||
-        doc.state.toLowerCase().includes(q)
-      );
-    });
-  }, [activeTab, activeMembers, eligibleDoctors, stateFilter, distFilter, blockFilter, searchQuery]);
+  }, [displayedDoctors, stateFilter, distFilter]);
 
   const handleStateChange = (val) => {
     setStateFilter(val);
@@ -149,13 +162,15 @@ export function MemberManager() {
 
     setBusyId(doc.id);
     try {
-      await setBlockMemberStatus(doc.id, makeMember, targetBlock, adminEmail);
+      await setBlockMemberStatus(doc.id, makeMember, targetBlock, adminEmail, doc);
       showToast(
         'success',
         makeMember
           ? `${doc.fullName} updated as member of ${targetBlock} block.`
           : `Block membership removed for ${doc.fullName}.`
       );
+      refresh();
+      refreshCounts();
     } catch (err) {
       showToast('error', err.message || 'Failed to update block member status.');
     } finally {
@@ -176,7 +191,7 @@ export function MemberManager() {
 
         <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#eef7f8] border border-[#dce8ec] text-xs font-bold text-[#123b5d] self-start sm:self-auto">
           <Users className="w-4 h-4 text-[#159a87]" />
-          <span>{activeMembers.length} Active Members</span>
+          <span>{memberCounts.members} Active Members</span>
         </div>
       </div>
 
@@ -223,7 +238,7 @@ export function MemberManager() {
                 : 'bg-[#d9f0eb] text-[#087865]'
             }`}
           >
-            {activeMembers.length}
+            {memberCounts.members}
           </span>
         </button>
 
@@ -245,7 +260,7 @@ export function MemberManager() {
                 : 'bg-slate-200 text-slate-700'
             }`}
           >
-            {eligibleDoctors.length}
+            {memberCounts.eligible}
           </span>
         </button>
       </div>
@@ -476,10 +491,22 @@ export function MemberManager() {
         </div>
       )}
 
+      {!loading && displayedDoctors.length > 0 && (
+        <PaginationBar
+          page={page}
+          hasPrevPage={hasPrevPage}
+          hasNextPage={hasNextPage}
+          loading={loading}
+          itemCount={displayedDoctors.length}
+          onPrev={goToPrevPage}
+          onNext={goToNextPage}
+        />
+      )}
+
       {/* Doctor Dossier Modal */}
       {selectedDoctor && (
         <DoctorDossierModal
-          doctor={doctors.find((d) => d.id === selectedDoctor.id) || selectedDoctor}
+          doctor={displayedDoctors.find((d) => d.id === selectedDoctor.id) || selectedDoctor}
           isOpen={Boolean(selectedDoctor)}
           onClose={() => setSelectedDoctor(null)}
           onToggleBlockMember={handleToggleMember}

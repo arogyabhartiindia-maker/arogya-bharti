@@ -12,11 +12,12 @@ import {
 import { HeroSlider } from '../components/HeroSlider';
 import { EventCard } from '../components/EventCard';
 import { DoctorCard } from '../components/DoctorCard';
+import { CommitteeMemberCard } from '../components/CommitteeMemberCard';
 import { PhotoGalleryModal } from '../components/PhotoGalleryModal';
 import { Button } from '../components/Button';
 import { Loader } from '../components/Loader';
 import { useLanguage } from '../hooks/useLanguage';
-import { useDoctors } from '../hooks/useDoctors';
+import { fetchLatestDoctors } from '../hooks/useDoctors';
 import { useEvents } from '../hooks/useEvents';
 import { useNoticeSection, normalizeNoticeSectionItems, formatNoticePublishDate } from '../hooks/useNoticeSection';
 import { homeHighlightsContent, getLocalizedContent } from '../data/orgContent';
@@ -25,15 +26,60 @@ export function HomePage() {
   const { lang, t } = useLanguage();
   const homeHighlights = getLocalizedContent(homeHighlightsContent, lang);
   const location = useLocation();
-  const { doctors, loading: loadingDoctors } = useDoctors();
   const { events, pastEvents, currentEvents, upcomingEvents, loading: loadingEvents } = useEvents();
   const { noticeSection } = useNoticeSection();
   const noticeSectionItems = normalizeNoticeSectionItems(noticeSection);
 
-  // Show only verified doctors on the home page
-  const verifiedDoctors = doctors.filter(
-    (doc) => doc.isVerified || doc.verificationStatus === 'VERIFIED'
-  );
+  const [verifiedDoctors, setVerifiedDoctors] = useState([]);
+  const [loadingDoctors, setLoadingDoctors] = useState(true);
+  const [latestMembers, setLatestMembers] = useState([]);
+  const [loadingMembers, setLoadingMembers] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    setLoadingDoctors(true);
+    setLoadingMembers(true);
+
+    fetchLatestDoctors({ verificationStatus: 'VERIFIED', count: 10, orderByField: 'createdAt' })
+      .then((list) => {
+        if (active) setVerifiedDoctors(list);
+      })
+      .catch(() => {
+        if (active) setVerifiedDoctors([]);
+      })
+      .finally(() => {
+        if (active) setLoadingDoctors(false);
+      });
+
+    fetchLatestDoctors({
+      verificationStatus: 'VERIFIED',
+      isBlockMember: true,
+      count: 4,
+      orderByField: 'memberAssignedAt',
+    })
+      .then(async (list) => {
+        if (list.length > 0) return list;
+        return fetchLatestDoctors({
+          verificationStatus: 'VERIFIED',
+          isBlockMember: true,
+          count: 4,
+          orderByField: 'createdAt',
+        });
+      })
+      .then((list) => {
+        if (active) setLatestMembers(list);
+      })
+      .catch(() => {
+        if (active) setLatestMembers([]);
+      })
+      .finally(() => {
+        if (active) setLoadingMembers(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const [eventTab, setEventTab] = useState('ALL'); // ALL | CURRENT | UPCOMING | PAST
   const [selectedGalleryEvent, setSelectedGalleryEvent] = useState(null);
@@ -52,13 +98,16 @@ export function HomePage() {
     }
   }, [location.hash]);
 
-  const displayedEvents = eventTab === 'CURRENT'
-    ? currentEvents
-    : eventTab === 'UPCOMING'
-    ? upcomingEvents
-    : eventTab === 'PAST'
-    ? pastEvents
-    : events.slice(0, 4);
+  // Show the lastly added events (sorted newest first in useEvents)
+  const displayedEvents = (
+    eventTab === 'CURRENT'
+      ? currentEvents
+      : eventTab === 'UPCOMING'
+      ? upcomingEvents
+      : eventTab === 'PAST'
+      ? pastEvents
+      : events
+  ).slice(0, 6);
 
   const stateList = [
     {
@@ -340,6 +389,51 @@ export function HomePage() {
               </Link>
             ))}
           </div>
+
+          {/* Latest Block Members Preview */}
+          {!loadingMembers && latestMembers.length > 0 && (
+            <div className="mt-10 sm:mt-12 pt-8 border-t border-[#dce8ec]">
+              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-6">
+                <div>
+                  <span className="text-xs font-black uppercase tracking-wider text-[#159a87]">
+                    {t('navBlockMembers')}
+                  </span>
+                  <h3 className="text-xl sm:text-2xl font-extrabold text-[#123b5d] mt-1">
+                    {t('blockMembersTitle')}
+                  </h3>
+                </div>
+                <Link to="/members" className="shrink-0">
+                  <Button variant="outline" size="sm">
+                    {t('viewAllMembers')} →
+                  </Button>
+                </Link>
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
+                {latestMembers.map((doc) => {
+                  const displayName = doc.getDisplayName ? doc.getDisplayName(lang) : doc.displayName;
+                  const blockName = doc.assignedBlock || doc.block || '';
+                  const address = doc.getFormattedPermanentAddress
+                    ? doc.getFormattedPermanentAddress(lang)
+                    : doc.formattedPermanentAddress;
+                  return (
+                    <CommitteeMemberCard
+                      key={doc.id}
+                      member={{
+                        doctorId: doc.id,
+                        name: displayName,
+                        designation: `${blockName} ${t('blockMemberBadge')}`.trim(),
+                        photo: doc.photo,
+                        phone: doc.phone,
+                        email: doc.email,
+                        address,
+                      }}
+                    />
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </div>
       </section>
 
@@ -497,7 +591,7 @@ export function HomePage() {
           ) : (
             <div className="bg-white rounded-2xl border border-[#dce8ec] shadow-xs p-3.5 sm:p-5 w-full sm:w-fit sm:max-w-full">
               <div className="grid grid-cols-3 gap-2.5 sm:flex sm:flex-wrap sm:justify-start sm:gap-3.5">
-                {verifiedDoctors.slice(0, 6).map((doctor) => (
+                {verifiedDoctors.slice(0, 10).map((doctor) => (
                   <DoctorCard key={doctor.id} doctor={doctor} />
                 ))}
               </div>

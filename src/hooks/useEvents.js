@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { collection, getDocs, doc, addDoc, updateDoc, deleteDoc, serverTimestamp } from 'firebase/firestore';
+import { collection, getDocs, doc, addDoc, updateDoc, deleteDoc, serverTimestamp, query, orderBy } from 'firebase/firestore';
 import { db } from '../services/firebase';
 import { EventModel, getEventStatus } from '../models/EventModel';
 import { deleteMultipleFromImageKit } from '../services/imagekit';
@@ -11,12 +11,20 @@ export function useEvents() {
   const fetchEvents = useCallback(async () => {
     setLoading(true);
     try {
-      const snap = await getDocs(collection(db, 'events'));
+      let snap;
+      try {
+        snap = await getDocs(query(collection(db, 'events'), orderBy('createdAt', 'desc')));
+      } catch {
+        snap = await getDocs(collection(db, 'events'));
+      }
       const firestoreList = [];
       snap.forEach((docSnap) => {
         const model = EventModel.fromFirestore(docSnap);
         if (model) firestoreList.push(model);
       });
+      firestoreList.sort(
+        (a, b) => (b.createdAtDate?.getTime?.() || 0) - (a.createdAtDate?.getTime?.() || 0)
+      );
 
       setEvents(firestoreList);
     } catch (err) {

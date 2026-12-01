@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import {
   MapPin,
@@ -17,7 +17,7 @@ import {
   Lock,
   LogIn,
 } from 'lucide-react';
-import { useDoctors } from '../hooks/useDoctors';
+import { fetchDoctorById } from '../hooks/useDoctors';
 import { useLanguage } from '../hooks/useLanguage';
 import { useAuth } from '../hooks/useAuth';
 import { Button } from '../components/Button';
@@ -27,11 +27,33 @@ import { DoctorIdCard } from '../components/DoctorIdCard';
 export function DoctorProfilePage() {
   const { id } = useParams();
   const { lang, t } = useLanguage();
-  const { getDoctorById, loading } = useDoctors();
   const { currentUser, currentDoctor, isAdmin } = useAuth();
   const printRef = useRef(null);
+  const [doctor, setDoctor] = useState(null);
+  const [loading, setLoading] = useState(true);
 
-  const doctor = getDoctorById(id);
+  useEffect(() => {
+    let active = true;
+    async function loadSingleDoctor() {
+      setLoading(true);
+      try {
+        if (currentDoctor && (currentDoctor.id === id || currentDoctor.membershipId === id)) {
+          if (active) setDoctor(currentDoctor);
+        }
+        const fetched = await fetchDoctorById(id);
+        if (active) setDoctor(fetched);
+      } catch (err) {
+        console.warn('Could not fetch doctor profile:', err);
+        if (active) setDoctor(null);
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+    loadSingleDoctor();
+    return () => {
+      active = false;
+    };
+  }, [id, currentDoctor]);
 
   // Normal users cannot see full doctor info; only admins or the doctor themselves can
   const canViewFullInfo = Boolean(

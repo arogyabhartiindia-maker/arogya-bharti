@@ -1,31 +1,33 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect, useCallback } from 'react';
 import {
   Search,
-  Filter,
   CheckCircle2,
   XCircle,
   Eye,
   Trash2,
   CreditCard,
-  Building,
   UserCheck,
-  AlertCircle,
   Clock,
   RotateCcw,
-  MapPin,
   Printer,
   Users,
 } from 'lucide-react';
-import { useDoctors } from '../../hooks/useDoctors';
+import {
+  useDoctors,
+  usePaginatedDoctors,
+  fetchDoctorsPage,
+  countDoctors,
+} from '../../hooks/useDoctors';
 import { useAuth } from '../../hooks/useAuth';
 import { Button } from '../../components/Button';
 import { Loader } from '../../components/Loader';
+import { PaginationBar } from '../../components/PaginationBar';
 import { DoctorDossierModal } from './DoctorDossierModal';
 import { DoctorIdCard } from '../../components/DoctorIdCard';
 import { GEO_DATA } from '../../data/geoData';
 
 export function DoctorVerification() {
-  const { doctors, loading, verifyDoctor, rejectDoctor, deleteDoctor } = useDoctors();
+  const { verifyDoctor, rejectDoctor, deleteDoctor } = useDoctors();
   const { currentUser } = useAuth();
 
   const [activeTab, setActiveTab] = useState('PENDING'); // 'PENDING' | 'VERIFIED' | 'REJECTED' | 'ALL'
@@ -35,8 +37,55 @@ export function DoctorVerification() {
   const [blockFilter, setBlockFilter] = useState('ALL');
   const [selectedDoctor, setSelectedDoctor] = useState(null);
   const [printingRoster, setPrintingRoster] = useState(false);
+  const [rosterDoctors, setRosterDoctors] = useState([]);
+  const [loadingRoster, setLoadingRoster] = useState(false);
   const [printingSingleDoctor, setPrintingSingleDoctor] = useState(null);
   const [successBanner, setSuccessBanner] = useState('');
+  const [counts, setCounts] = useState({ all: 0, pending: 0, verified: 0, rejected: 0 });
+
+  const filters = useMemo(
+    () => ({
+      verificationStatus: activeTab === 'ALL' ? null : activeTab,
+      state: stateFilter,
+      district: distFilter,
+      block: blockFilter,
+    }),
+    [activeTab, stateFilter, distFilter, blockFilter]
+  );
+
+  const {
+    items: filteredDoctors,
+    loading,
+    page,
+    hasNextPage,
+    hasPrevPage,
+    goToNextPage,
+    goToPrevPage,
+    refresh,
+  } = usePaginatedDoctors({
+    pageSize: 24,
+    filters,
+    searchText: searchQuery,
+    includeSensitiveSearch: true,
+  });
+
+  const refreshCounts = useCallback(async () => {
+    try {
+      const [all, pending, verified, rejected] = await Promise.all([
+        countDoctors({}),
+        countDoctors({ verificationStatus: 'PENDING' }),
+        countDoctors({ verificationStatus: 'VERIFIED' }),
+        countDoctors({ verificationStatus: 'REJECTED' }),
+      ]);
+      setCounts({ all, pending, verified, rejected });
+    } catch (err) {
+      console.warn('Could not load verification counts:', err);
+    }
+  }, []);
+
+  useEffect(() => {
+    refreshCounts();
+  }, [refreshCounts]);
 
   const showNotification = (msg) => {
     setSuccessBanner(msg);
@@ -47,31 +96,55 @@ export function DoctorVerification() {
     const adminEmail = currentUser?.email || 'arogyabhartiindia@gmail.com';
     await verifyDoctor(doctorId, adminEmail);
     showNotification('Doctor profile has been verified and published to the directory.');
+    refresh();
+    refreshCounts();
   };
 
   const handleReject = async (doctorId, reason) => {
     const adminEmail = currentUser?.email || 'arogyabhartiindia@gmail.com';
     await rejectDoctor(doctorId, reason, adminEmail);
     showNotification('Doctor status marked as REJECTED with feedback recorded.');
+    refresh();
+    refreshCounts();
   };
 
   const handleDelete = async (doctorId, name) => {
     if (window.confirm(`Are you sure you want to completely remove ${name}? This action cannot be undone.`)) {
-      await deleteDoctor(doctorId);
+      const target = filteredDoctors.find((d) => d.id === doctorId);
+      await deleteDoctor(doctorId, target?.avatarUrl ?? null);
       showNotification('Doctor record was deleted.');
+      refresh();
+      refreshCounts();
     }
   };
 
-  const handlePrintRoster = () => {
+  const handlePrintRoster = async () => {
     if (activeTab !== 'VERIFIED') {
       alert('Printing doctor contacts roster is only available for the Verified Doctors tab.');
       return;
     }
-    setPrintingRoster(true);
-    setTimeout(() => {
-      window.print();
-      setTimeout(() => setPrintingRoster(false), 500);
-    }, 150);
+    setLoadingRoster(true);
+    try {
+      const { items } = await fetchDoctorsPage({
+        filters: {
+          verificationStatus: 'VERIFIED',
+          state: stateFilter,
+          district: distFilter,
+          block: blockFilter,
+        },
+        pageSize: 500,
+      });
+      setRosterDoctors(items);
+      setPrintingRoster(true);
+      setTimeout(() => {
+        window.print();
+        setTimeout(() => setPrintingRoster(false), 500);
+      }, 150);
+    } catch (err) {
+      alert(err.message || 'Failed to prepare contacts roster.');
+    } finally {
+      setLoadingRoster(false);
+    }
   };
 
   const handlePrintSingleDoctor = (doc) => {
@@ -86,34 +159,37 @@ export function DoctorVerification() {
     }, 150);
   };
 
-  // Available States from GEO_DATA + any custom states in registered doctors
+  // Available States from GEO_DATA + loaded page
   const availableStates = useMemo(() => {
     const geoStates = Object.keys(GEO_DATA || {});
-    const docStates = doctors.map((d) => d.state).filter(Boolean);
+    const docStates = filteredDoctors.map((d) => d.state).filter(Boolean);
     return Array.from(new Set([...geoStates, ...docStates])).sort();
-  }, [doctors]);
+  }, [filteredDoctors]);
 
   // Available Districts based on selected state
   const availableDistricts = useMemo(() => {
     if (stateFilter !== 'ALL') {
       const geoDists = GEO_DATA[stateFilter] ? Object.keys(GEO_DATA[stateFilter]) : [];
-      const docDists = doctors
+      const docDists = filteredDoctors
         .filter((d) => d.state === stateFilter)
         .map((d) => d.district)
         .filter(Boolean);
       return Array.from(new Set([...geoDists, ...docDists])).sort();
     }
-    const docDists = doctors.map((d) => d.district).filter(Boolean);
-    return Array.from(new Set(docDists)).sort();
-  }, [doctors, stateFilter]);
+    const geoDists = Object.values(GEO_DATA || {}).flatMap((distMap) => Object.keys(distMap || {}));
+    const docDists = filteredDoctors.map((d) => d.district).filter(Boolean);
+    return Array.from(new Set([...geoDists, ...docDists])).sort();
+  }, [filteredDoctors, stateFilter]);
 
   // Available Blocks based on selected state & district
   const availableBlocks = useMemo(() => {
     let geoBlocks = [];
     if (stateFilter !== 'ALL' && distFilter !== 'ALL' && GEO_DATA[stateFilter]?.[distFilter]) {
       geoBlocks = GEO_DATA[stateFilter][distFilter];
+    } else if (stateFilter !== 'ALL' && GEO_DATA[stateFilter]) {
+      geoBlocks = Object.values(GEO_DATA[stateFilter]).flat();
     }
-    const docBlocks = doctors
+    const docBlocks = filteredDoctors
       .filter((d) => {
         if (stateFilter !== 'ALL' && d.state !== stateFilter) return false;
         if (distFilter !== 'ALL' && d.district !== distFilter) return false;
@@ -122,7 +198,7 @@ export function DoctorVerification() {
       .map((d) => d.block)
       .filter(Boolean);
     return Array.from(new Set([...geoBlocks, ...docBlocks])).sort();
-  }, [doctors, stateFilter, distFilter]);
+  }, [filteredDoctors, stateFilter, distFilter]);
 
   // Filter change handlers with cascading resets
   const handleStateChange = (newState) => {
@@ -143,49 +219,6 @@ export function DoctorVerification() {
     setSearchQuery('');
   };
 
-  // Counters
-  const counts = useMemo(() => {
-    return {
-      all: doctors.length,
-      pending: doctors.filter((d) => d.verificationStatus === 'PENDING').length,
-      verified: doctors.filter((d) => d.verificationStatus === 'VERIFIED').length,
-      rejected: doctors.filter((d) => d.verificationStatus === 'REJECTED').length,
-    };
-  }, [doctors]);
-
-  // Filtered List
-  const filteredDoctors = useMemo(() => {
-    return doctors.filter((doc) => {
-      // Tab filter
-      if (activeTab === 'PENDING' && doc.verificationStatus !== 'PENDING') return false;
-      if (activeTab === 'VERIFIED' && doc.verificationStatus !== 'VERIFIED') return false;
-      if (activeTab === 'REJECTED' && doc.verificationStatus !== 'REJECTED') return false;
-
-      // State filter
-      if (stateFilter !== 'ALL' && doc.state !== stateFilter) return false;
-
-      // District filter
-      if (distFilter !== 'ALL' && doc.district !== distFilter) return false;
-
-      // Block filter
-      if (blockFilter !== 'ALL' && doc.block !== blockFilter) return false;
-
-      // Search filter
-      const q = searchQuery.toLowerCase().trim();
-      if (!q) return true;
-
-      const nameMatch = (doc.fullName || '').toLowerCase().includes(q);
-      const memMatch = (doc.membershipId || '').toLowerCase().includes(q);
-      const phoneMatch = (doc.phone || '').toLowerCase().includes(q);
-      const utrMatch = (doc.paymentDetails?.utrNo || '').toLowerCase().includes(q);
-      const distMatch = (doc.district || '').toLowerCase().includes(q);
-      const stateMatch = (doc.state || '').toLowerCase().includes(q);
-      const blockMatch = (doc.block || '').toLowerCase().includes(q);
-
-      return nameMatch || memMatch || phoneMatch || utrMatch || distMatch || stateMatch || blockMatch;
-    });
-  }, [doctors, activeTab, stateFilter, distFilter, blockFilter, searchQuery]);
-
   return (
     <div className="space-y-6">
       {/* Top Banner / Heading */}
@@ -204,10 +237,10 @@ export function DoctorVerification() {
               size="sm"
               icon={Printer}
               onClick={handlePrintRoster}
-              disabled={filteredDoctors.length === 0}
+              disabled={loadingRoster || counts.verified === 0}
               className="shadow-xs font-bold whitespace-nowrap"
             >
-              Print Doctor Contacts ({filteredDoctors.length})
+              {loadingRoster ? 'Preparing Roster...' : 'Print Doctor Contacts'}
             </Button>
           </div>
         )}
@@ -442,17 +475,17 @@ export function DoctorVerification() {
             )}
             <div className="ml-auto flex items-center gap-3">
               <span className="text-[#607586] font-medium hidden sm:inline">
-                Showing {filteredDoctors.length} of {doctors.length} doctors
+                Showing {filteredDoctors.length} on page {page}
               </span>
               {activeTab === 'VERIFIED' && (
                 <button
                   type="button"
                   onClick={handlePrintRoster}
-                  disabled={filteredDoctors.length === 0}
+                  disabled={loadingRoster || counts.verified === 0}
                   className="inline-flex items-center gap-1.5 px-3 py-1 bg-white border border-[#159a87] text-[#159a87] hover:bg-[#eef7f8] rounded-lg text-xs font-bold transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed shadow-2xs"
                 >
                   <Printer className="w-3.5 h-3.5" />
-                  <span>Print Contact List</span>
+                  <span>{loadingRoster ? 'Preparing...' : 'Print Contact List'}</span>
                 </button>
               )}
             </div>
@@ -608,10 +641,22 @@ export function DoctorVerification() {
         </div>
       )}
 
+      {!loading && filteredDoctors.length > 0 && (
+        <PaginationBar
+          page={page}
+          hasPrevPage={hasPrevPage}
+          hasNextPage={hasNextPage}
+          loading={loading}
+          itemCount={filteredDoctors.length}
+          onPrev={goToPrevPage}
+          onNext={goToNextPage}
+        />
+      )}
+
       {/* Review Dossier Modal */}
       {selectedDoctor && (
         <DoctorDossierModal
-          doctor={doctors.find((d) => d.id === selectedDoctor.id) || selectedDoctor}
+          doctor={filteredDoctors.find((d) => d.id === selectedDoctor.id) || selectedDoctor}
           isOpen={Boolean(selectedDoctor)}
           onClose={() => setSelectedDoctor(null)}
           onVerify={handleVerify}
@@ -657,7 +702,7 @@ export function DoctorVerification() {
                 <span className="font-semibold">{new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}</span>
               </div>
               <div className="font-black text-[#123b5d]">
-                Total Doctors: {filteredDoctors.length}
+                Total Doctors: {rosterDoctors.length}
               </div>
             </div>
           </div>
@@ -671,7 +716,7 @@ export function DoctorVerification() {
               columnRule: '1px solid #cbd5e1',
             }}
           >
-            {filteredDoctors.map((doc, idx) => (
+            {rosterDoctors.map((doc, idx) => (
               <div
                 key={doc.id || idx}
                 className="roster-item py-1.5 px-1 border-b border-slate-200 flex items-center justify-between text-xs"

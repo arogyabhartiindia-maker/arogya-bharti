@@ -1,4 +1,5 @@
-import { useDoctors } from '../hooks/useDoctors';
+import { useState, useEffect } from 'react';
+import { fetchDoctorById } from '../hooks/useDoctors';
 import { useLanguage } from '../hooks/useLanguage';
 import { DoctorModel } from '../models/DoctorModel';
 
@@ -8,11 +9,31 @@ import { DoctorModel } from '../models/DoctorModel';
  */
 export function CommitteeMemberCard({ member }) {
   const { lang } = useLanguage();
-  const { doctors } = useDoctors();
+  const [linkedDoctor, setLinkedDoctor] = useState(null);
 
-  const linkedDoctor = member.doctorId
-    ? doctors.find((d) => d.id === member.doctorId)
-    : null;
+  useEffect(() => {
+    let active = true;
+    const needsLookup =
+      Boolean(member.doctorId) &&
+      (!member.name || !member.photo || !member.phone || !member.address);
+
+    if (!needsLookup) {
+      setLinkedDoctor(null);
+      return () => {
+        active = false;
+      };
+    }
+
+    fetchDoctorById(member.doctorId)
+      .then((docModel) => {
+        if (active) setLinkedDoctor(docModel);
+      })
+      .catch(() => {});
+
+    return () => {
+      active = false;
+    };
+  }, [member.doctorId, member.name, member.photo, member.phone, member.address]);
 
   const resolvedName = DoctorModel.stripDoctorPrefix(member.name || linkedDoctor?.fullName || '');
   const resolvedPhoto =

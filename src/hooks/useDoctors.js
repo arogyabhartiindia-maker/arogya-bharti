@@ -1,46 +1,470 @@
-import { useState, useEffect } from 'react';
-import { collection, getDocs, doc, updateDoc, deleteDoc, serverTimestamp, runTransaction } from 'firebase/firestore';
+import { useState, useEffect, useCallback, useRef } from 'react';
+import {
+  collection,
+  getDocs,
+  getDoc,
+  getCountFromServer,
+  doc,
+  updateDoc,
+  deleteDoc,
+  serverTimestamp,
+  runTransaction,
+  query,
+  where,
+  orderBy,
+  limit,
+  startAfter,
+} from 'firebase/firestore';
 import { createUserWithEmailAndPassword } from 'firebase/auth';
 import { auth, db } from '../services/firebase';
 import { DoctorModel } from '../models/DoctorModel';
 import { deleteFromImageKit } from '../services/imagekit';
 
-export function useDoctors() {
-  const [doctors, setDoctors] = useState([]);
-  const [loading, setLoading] = useState(false);
+export const PRIMARY_STATES = [
+  'West Bengal',
+  'Uttar Pradesh',
+  'Maharashtra',
+  'Bihar',
+  'Delhi',
+  'Gujarat',
+  'Rajasthan',
+];
 
-  // Fetch real doctors directly from Firestore on mount
-  useEffect(() => {
-    let isMounted = true;
+function toTitleCase(str) {
+  return String(str || '')
+    .trim()
+    .replace(/\s+/g, ' ')
+    .split(' ')
+    .filter(Boolean)
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+    .join(' ');
+}
 
-    async function loadFirestoreDoctors() {
-      try {
-        setLoading(true);
-        const snapshot = await getDocs(collection(db, 'doctors'));
-        const firestoreList = [];
-        snapshot.forEach((docSnap) => {
-          const docModel = DoctorModel.fromFirestore(docSnap);
-          if (docModel) {
-            firestoreList.push(docModel);
+function buildFilterConstraints(filters = {}) {
+  const constraints = [];
+
+  if (filters.verificationStatus && filters.verificationStatus !== 'ALL') {
+    constraints.push(where('verificationStatus', '==', filters.verificationStatus));
+  }
+
+  if (typeof filters.isBlockMember === 'boolean') {
+    constraints.push(where('isBlockMember', '==', filters.isBlockMember));
+  }
+
+  if (filters.state && filters.state !== 'ALL') {
+    if (filters.state === 'Others') {
+      constraints.push(where('chamberAddress.state', 'not-in', PRIMARY_STATES));
+    } else {
+      constraints.push(where('chamberAddress.state', '==', filters.state));
+    }
+  }
+
+  if (filters.district && filters.district !== 'ALL') {
+    constraints.push(where('chamberAddress.dist', '==', filters.district));
+  }
+
+  if (filters.block && filters.block !== 'ALL') {
+    if (filters.isBlockMember === true) {
+      constraints.push(where('memberBlock', '==', filters.block));
+    } else {
+      constraints.push(where('chamberAddress.block', '==', filters.block));
+    }
+  }
+
+  return constraints;
+}
+
+function matchesClientFilters(doctor, filters = {}) {
+  if (!doctor) return false;
+  if (
+    filters.verificationStatus &&
+    filters.verificationStatus !== 'ALL' &&
+    doctor.verificationStatus !== filters.verificationStatus
+  ) {
+    return false;
+  }
+  if (typeof filters.isBlockMember === 'boolean' && doctor.isBlockMember !== filters.isBlockMember) {
+    return false;
+  }
+  if (filters.state && filters.state !== 'ALL') {
+    if (filters.state === 'Others') {
+      if (PRIMARY_STATES.includes(doctor.state)) return false;
+    } else if (doctor.state !== filters.state) {
+      return false;
+    }
+  }
+  if (filters.district && filters.district !== 'ALL' && doctor.district !== filters.district) {
+    return false;
+  }
+  if (filters.block && filters.block !== 'ALL') {
+    const docBlock = filters.isBlockMember === true ? doctor.assignedBlock : doctor.block;
+    if (docBlock !== filters.block) return false;
+  }
+  return true;
+}
+
+/**
+ * Fetch a single cursor-paginated slice of doctors from Firestore.
+ * Falls back to an unordered bounded query if a composite index has not been built yet.
+ */
+export async function fetchDoctorsPage({
+  filters = {},
+  pageSize = 24,
+  cursor = null,
+  orderByField = 'createdAt',
+  orderDirection = 'desc',
+  useOrdered = true,
+} = {}) {
+  const doctorsRef = collection(db, 'doctors');
+  const baseConstraints = buildFilterConstraints(filters);
+  const fetchLimit = pageSize + 1;
+
+  const executeQuery = async (withOrder) => {
+    const parts = [...baseConstraints];
+    if (withOrder && orderByField) {
+      parts.push(orderBy(orderByField, orderDirection));
+    }
+    if (cursor) {
+      parts.push(startAfter(cursor));
+    }
+    parts.push(limit(fetchLimit));
+    return getDocs(query(doctorsRef, ...parts));
+  };
+
+  const isNotInStateQuery = filters.state === 'Others';
+  let snapshot;
+  let usedOrdered = Boolean(useOrdered && orderByField && !isNotInStateQuery);
+
+  try {
+    snapshot = await executeQuery(usedOrdered);
+  } catch (err) {
+    if (usedOrdered && (err?.code === 'failed-precondition' || err?.code === 'invalid-argument')) {
+      console.warn(
+        'Missing Firestore composite index for ordered doctor query; falling back to unordered bounded query:',
+        err.message
+      );
+      usedOrdered = false;
+      snapshot = await executeQuery(false);
+    } else {
+      throw err;
+    }
+  }
+
+  const rawDocs = snapshot.docs;
+  const hasMore = rawDocs.length > pageSize;
+  const pageDocs = hasMore ? rawDocs.slice(0, pageSize) : rawDocs;
+  const items = pageDocs.map((d) => DoctorModel.fromFirestore(d)).filter(Boolean);
+  const nextCursor = hasMore ? pageDocs[pageDocs.length - 1] : null;
+
+  return { items, nextCursor, hasMore, usedOrdered };
+}
+
+/**
+ * Fetch the N most recently added doctors matching the given filters.
+ */
+export async function fetchLatestDoctors({
+  verificationStatus = 'VERIFIED',
+  isBlockMember = null,
+  count = 6,
+  orderByField = 'createdAt',
+} = {}) {
+  const filters = {};
+  if (verificationStatus) filters.verificationStatus = verificationStatus;
+  if (typeof isBlockMember === 'boolean') filters.isBlockMember = isBlockMember;
+
+  const { items } = await fetchDoctorsPage({
+    filters,
+    pageSize: count,
+    orderByField,
+    orderDirection: 'desc',
+  });
+  return items;
+}
+
+/**
+ * Fetch a single doctor by Firestore UID or Membership ID without scanning the collection.
+ */
+export async function fetchDoctorById(idOrMembershipId) {
+  const key = String(idOrMembershipId || '').trim();
+  if (!key) return null;
+
+  const directSnap = await getDoc(doc(db, 'doctors', key));
+  if (directSnap.exists()) {
+    return DoctorModel.fromFirestore(directSnap);
+  }
+
+  const q = query(collection(db, 'doctors'), where('membershipId', '==', key), limit(1));
+  const snap = await getDocs(q);
+  if (!snap.empty) {
+    return DoctorModel.fromFirestore(snap.docs[0]);
+  }
+  return null;
+}
+
+/**
+ * Count matching doctors using Firestore aggregation (no document downloads).
+ */
+export async function countDoctors(filters = {}) {
+  const baseConstraints = buildFilterConstraints(filters);
+  const q = query(collection(db, 'doctors'), ...baseConstraints);
+  const snap = await getCountFromServer(q);
+  return snap.data().count;
+}
+
+/**
+ * Server-side bounded search for 2 lakh+ scale.
+ * Public callers pass includeSensitiveSearch=false so phone/UTR/unverified records are never queried.
+ */
+export async function searchDoctorsServer({
+  queryText,
+  filters = {},
+  maxResults = 24,
+  includeSensitiveSearch = false,
+} = {}) {
+  const raw = String(queryText || '').trim();
+  if (!raw) return [];
+
+  const doctorsRef = collection(db, 'doctors');
+  const scopeConstraints = includeSensitiveSearch
+    ? filters.verificationStatus && filters.verificationStatus !== 'ALL'
+      ? [where('verificationStatus', '==', filters.verificationStatus)]
+      : []
+    : [where('verificationStatus', '==', 'VERIFIED')];
+
+  const candidateQueries = [];
+  const upper = raw.toUpperCase();
+  const normalizedAb = upper.replace(/^AB\s*-\s*(\d+)$/, 'AB - $1');
+
+  // Membership ID exact lookup (also supports typing digits like "1" or "0000001")
+  const memCandidates = new Set([raw, upper, normalizedAb]);
+  if (/^\d{1,7}$/.test(raw)) {
+    memCandidates.add(`AB - ${raw.padStart(7, '0')}`);
+  }
+  memCandidates.forEach((mem) => {
+    candidateQueries.push(
+      getDocs(query(doctorsRef, ...scopeConstraints, where('membershipId', '==', mem), limit(maxResults)))
+    );
+  });
+
+  // Name, District & Block prefix search (raw + Title Case)
+  const textVariants = Array.from(new Set([raw, toTitleCase(raw)]));
+  textVariants.forEach((prefix) => {
+    candidateQueries.push(
+      getDocs(
+        query(
+          doctorsRef,
+          ...scopeConstraints,
+          where('fullName', '>=', prefix),
+          where('fullName', '<=', `${prefix}\uf8ff`),
+          limit(maxResults)
+        )
+      ),
+      getDocs(
+        query(
+          doctorsRef,
+          ...scopeConstraints,
+          where('chamberAddress.dist', '>=', prefix),
+          where('chamberAddress.dist', '<=', `${prefix}\uf8ff`),
+          limit(maxResults)
+        )
+      ),
+      getDocs(
+        query(
+          doctorsRef,
+          ...scopeConstraints,
+          where('chamberAddress.block', '>=', prefix),
+          where('chamberAddress.block', '<=', `${prefix}\uf8ff`),
+          limit(maxResults)
+        )
+      )
+    );
+  });
+
+  // Admin-only sensitive field lookups (Phone / Payment UTR)
+  if (includeSensitiveSearch) {
+    const digits = raw.replace(/\D/g, '');
+    if (digits.length >= 6) {
+      candidateQueries.push(
+        getDocs(query(doctorsRef, ...scopeConstraints, where('phone', '==', digits), limit(maxResults)))
+      );
+    }
+    if (raw.length >= 4) {
+      candidateQueries.push(
+        getDocs(
+          query(doctorsRef, ...scopeConstraints, where('paymentDetails.utrNo', '==', raw), limit(maxResults))
+        )
+      );
+    }
+  }
+
+  const settled = await Promise.allSettled(candidateQueries);
+  const byId = new Map();
+
+  settled.forEach((res) => {
+    if (res.status === 'fulfilled') {
+      res.value.forEach((docSnap) => {
+        if (!byId.has(docSnap.id)) {
+          const model = DoctorModel.fromFirestore(docSnap);
+          if (model && matchesClientFilters(model, filters)) {
+            byId.set(docSnap.id, model);
           }
+        }
+      });
+    }
+  });
+
+  return Array.from(byId.values())
+    .sort((a, b) => (b.createdAtDate?.getTime?.() || 0) - (a.createdAtDate?.getTime?.() || 0))
+    .slice(0, maxResults);
+}
+
+/**
+ * Reusable cursor-paginated hook for directory and admin lists.
+ */
+export function usePaginatedDoctors({
+  pageSize = 24,
+  filters = {},
+  searchText = '',
+  orderByField = 'createdAt',
+  orderDirection = 'desc',
+  includeSensitiveSearch = false,
+  enabled = true,
+} = {}) {
+  const [items, setItems] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
+  const [pageIndex, setPageIndex] = useState(0);
+  const [cursors, setCursors] = useState([null]); // cursor[i] is startAfter cursor for page i
+  const [nextCursor, setNextCursor] = useState(null);
+  const [hasNextPage, setHasNextPage] = useState(false);
+  const [useOrdered, setUseOrdered] = useState(true);
+
+  const filterKey = JSON.stringify(filters);
+  const trimmedSearch = String(searchText || '').trim();
+  const [debouncedSearch, setDebouncedSearch] = useState(trimmedSearch);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(trimmedSearch);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [trimmedSearch]);
+
+  const requestIdRef = useRef(0);
+
+  const loadPage = useCallback(
+    async ({ targetPageIndex = 0, cursorList = [null], ordered = true } = {}) => {
+      if (!enabled) return;
+      const reqId = ++requestIdRef.current;
+      setLoading(true);
+      setError(null);
+
+      try {
+        const parsedFilters = JSON.parse(filterKey);
+
+        if (debouncedSearch) {
+          const results = await searchDoctorsServer({
+            queryText: debouncedSearch,
+            filters: parsedFilters,
+            maxResults: pageSize,
+            includeSensitiveSearch,
+          });
+          if (reqId !== requestIdRef.current) return;
+          setItems(results);
+          setHasNextPage(false);
+          setNextCursor(null);
+          setPageIndex(0);
+          setCursors([null]);
+          return;
+        }
+
+        const startCursor = cursorList[targetPageIndex] || null;
+        const result = await fetchDoctorsPage({
+          filters: parsedFilters,
+          pageSize,
+          cursor: startCursor,
+          orderByField,
+          orderDirection,
+          useOrdered: targetPageIndex === 0 ? true : ordered,
         });
 
-        if (isMounted) {
-          setDoctors(firestoreList);
-        }
+        if (reqId !== requestIdRef.current) return;
+        setItems(result.items);
+        setHasNextPage(result.hasMore);
+        setNextCursor(result.nextCursor);
+        setUseOrdered(result.usedOrdered);
+        setPageIndex(targetPageIndex);
+        setCursors(cursorList);
       } catch (err) {
-        console.warn('Could not fetch doctors from Firestore:', err);
+        if (reqId !== requestIdRef.current) return;
+        console.warn('Could not load paginated doctors:', err);
+        setError(err.message || 'Failed to load practitioners.');
+        setItems([]);
+        setHasNextPage(false);
       } finally {
-        if (isMounted) setLoading(false);
+        if (reqId === requestIdRef.current) {
+          setLoading(false);
+        }
       }
-    }
+    },
+    [enabled, filterKey, debouncedSearch, pageSize, orderByField, orderDirection, includeSensitiveSearch]
+  );
 
-    loadFirestoreDoctors();
+  // Reset to page 0 whenever filters or search change
+  useEffect(() => {
+    if (!enabled) return;
+    loadPage({ targetPageIndex: 0, cursorList: [null], ordered: true });
+  }, [enabled, loadPage]);
 
-    return () => {
-      isMounted = false;
-    };
+  const goToNextPage = useCallback(() => {
+    if (!hasNextPage || !nextCursor || loading) return;
+    const nextIdx = pageIndex + 1;
+    const nextCursors = cursors.slice(0, nextIdx);
+    nextCursors[nextIdx] = nextCursor;
+    loadPage({ targetPageIndex: nextIdx, cursorList: nextCursors, ordered: useOrdered });
+  }, [hasNextPage, nextCursor, loading, pageIndex, cursors, loadPage, useOrdered]);
+
+  const goToPrevPage = useCallback(() => {
+    if (pageIndex <= 0 || loading) return;
+    const prevIdx = pageIndex - 1;
+    loadPage({ targetPageIndex: prevIdx, cursorList: cursors, ordered: useOrdered });
+  }, [pageIndex, loading, loadPage, cursors, useOrdered]);
+
+  const refresh = useCallback(() => {
+    loadPage({ targetPageIndex: 0, cursorList: [null], ordered: true });
+  }, [loadPage]);
+
+  const updateItemLocally = useCallback((doctorId, updater) => {
+    setItems((prev) =>
+      prev.map((d) => (d.id === doctorId ? (typeof updater === 'function' ? updater(d) : updater) : d))
+    );
   }, []);
+
+  const removeItemLocally = useCallback((doctorId) => {
+    setItems((prev) => prev.filter((d) => d.id !== doctorId));
+  }, []);
+
+  return {
+    items,
+    loading,
+    error,
+    page: pageIndex + 1,
+    hasNextPage,
+    hasPrevPage: pageIndex > 0,
+    isSearchMode: Boolean(debouncedSearch),
+    goToNextPage,
+    goToPrevPage,
+    refresh,
+    updateItemLocally,
+    removeItemLocally,
+  };
+}
+
+/**
+ * Doctor mutation actions (without eagerly loading the entire doctors collection).
+ */
+export function useDoctors() {
+  const [loading, setLoading] = useState(false);
 
   const registerDoctor = async (rawForm) => {
     setLoading(true);
@@ -55,7 +479,7 @@ export function useDoctors() {
         throw new Error('Password must be at least 6 characters long.');
       }
 
-      // 2. Validate doctor profile before creating Auth account or incrementing ID counter
+      // 1. Validate doctor profile before creating Auth account or incrementing ID counter
       const doctor = new DoctorModel({
         id: null,
         membershipId: '',
@@ -85,7 +509,7 @@ export function useDoctors() {
         throw new Error(validationErrors.join(', '));
       }
 
-      // 3. Create Firebase Auth User Account
+      // 2. Create Firebase Auth User Account
       let uid = null;
       try {
         const userCredential = await createUserWithEmailAndPassword(auth, email, password);
@@ -107,7 +531,7 @@ export function useDoctors() {
 
       doctor.id = uid;
 
-      // 4. Atomically generate sequential Membership ID (AB - 0000001, ...) and save to 'doctors/{uid}'
+      // 3. Atomically generate sequential Membership ID (AB - 0000001, ...) and save to 'doctors/{uid}'
       const counterRef = doc(db, 'counters', 'doctors');
       const doctorRef = doc(db, 'doctors', uid);
       const baseFirestoreData = doctor.toFirestore({ isNew: true });
@@ -136,10 +560,6 @@ export function useDoctors() {
       });
 
       doctor.membershipId = assignedMembershipId;
-
-      // 5. Update local state
-      setDoctors((prev) => [doctor, ...prev.filter((d) => d.id !== uid)]);
-
       return doctor;
     } finally {
       setLoading(false);
@@ -147,150 +567,77 @@ export function useDoctors() {
   };
 
   const verifyDoctor = async (doctorId, adminEmail = 'arogyabhartiindia@gmail.com') => {
-    try {
-      const now = new Date().toISOString();
-      const docRef = doc(db, 'doctors', doctorId);
-      await updateDoc(docRef, {
-        verificationStatus: 'VERIFIED',
-        verifiedBy: adminEmail,
-        verifiedAt: serverTimestamp(),
-        'paymentDetails.status': 'VERIFIED',
-        updatedAt: serverTimestamp(),
-      });
-
-      setDoctors((prev) =>
-        prev.map((d) => {
-          if (d.id === doctorId) {
-            return new DoctorModel({
-              ...d,
-              verificationStatus: 'VERIFIED',
-              verifiedBy: adminEmail,
-              verifiedAt: now,
-              paymentDetails: {
-                ...d.paymentDetails,
-                status: 'VERIFIED',
-              },
-            });
-          }
-          return d;
-        })
-      );
-    } catch (err) {
-      console.error('Error verifying doctor:', err);
-      throw err;
-    }
+    const docRef = doc(db, 'doctors', doctorId);
+    await updateDoc(docRef, {
+      verificationStatus: 'VERIFIED',
+      verifiedBy: adminEmail,
+      verifiedAt: serverTimestamp(),
+      'paymentDetails.status': 'VERIFIED',
+      updatedAt: serverTimestamp(),
+    });
   };
 
   const rejectDoctor = async (doctorId, reason = '', adminEmail = 'arogyabhartiindia@gmail.com') => {
-    try {
-      const now = new Date().toISOString();
-      const docRef = doc(db, 'doctors', doctorId);
-      await updateDoc(docRef, {
-        verificationStatus: 'REJECTED',
-        rejectionReason: reason,
-        verifiedBy: adminEmail,
-        verifiedAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-
-      setDoctors((prev) =>
-        prev.map((d) => {
-          if (d.id === doctorId) {
-            return new DoctorModel({
-              ...d,
-              verificationStatus: 'REJECTED',
-              rejectionReason: reason,
-              verifiedBy: adminEmail,
-              verifiedAt: now,
-            });
-          }
-          return d;
-        })
-      );
-    } catch (err) {
-      console.error('Error rejecting doctor:', err);
-      throw err;
-    }
+    const docRef = doc(db, 'doctors', doctorId);
+    await updateDoc(docRef, {
+      verificationStatus: 'REJECTED',
+      rejectionReason: reason,
+      verifiedBy: adminEmail,
+      verifiedAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
   };
 
-  const deleteDoctor = async (doctorId) => {
-    try {
-      const docToDelete = doctors.find((d) => d.id === doctorId);
-      if (docToDelete?.avatarUrl) {
-        deleteFromImageKit(docToDelete.avatarUrl).catch(() => {});
+  const deleteDoctor = async (doctorId, avatarUrl = null) => {
+    let resolvedAvatar = avatarUrl;
+    if (resolvedAvatar === null) {
+      const snap = await getDoc(doc(db, 'doctors', doctorId));
+      if (snap.exists()) {
+        resolvedAvatar = snap.data()?.avatarUrl || '';
       }
-      await deleteDoc(doc(db, 'doctors', doctorId));
-      setDoctors((prev) => prev.filter((d) => d.id !== doctorId));
-    } catch (err) {
-      console.error('Error deleting doctor:', err);
-      throw err;
     }
+    if (resolvedAvatar) {
+      deleteFromImageKit(resolvedAvatar).catch(() => {});
+    }
+    await deleteDoc(doc(db, 'doctors', doctorId));
   };
 
   const setBlockMemberStatus = async (
     doctorId,
     isMember,
     blockName = '',
-    adminEmail = 'arogyabhartiindia@gmail.com'
+    adminEmail = 'arogyabhartiindia@gmail.com',
+    existingDoctor = null
   ) => {
-    try {
-      const now = new Date().toISOString();
-      const targetDoc = doctors.find((d) => d.id === doctorId);
-      if (isMember && targetDoc && !targetDoc.isVerified) {
-        throw new Error('Only verified doctors can become block members.');
-      }
-      const resolvedBlock = isMember
-        ? String(blockName || targetDoc?.memberBlock || targetDoc?.block || '').trim()
-        : '';
-
-      const docRef = doc(db, 'doctors', doctorId);
-      await updateDoc(docRef, {
-        isBlockMember: Boolean(isMember),
-        memberBlock: resolvedBlock,
-        memberAssignedBy: isMember ? adminEmail : '',
-        memberAssignedAt: isMember ? serverTimestamp() : null,
-        updatedAt: serverTimestamp(),
-      });
-
-      setDoctors((prev) =>
-        prev.map((d) => {
-          if (d.id === doctorId) {
-            return new DoctorModel({
-              ...d,
-              isBlockMember: Boolean(isMember),
-              memberBlock: resolvedBlock,
-              memberAssignedBy: isMember ? adminEmail : '',
-              memberAssignedAt: isMember ? now : null,
-            });
-          }
-          return d;
-        })
-      );
-    } catch (err) {
-      console.error('Error updating block member status:', err);
-      throw err;
+    let targetDoc = existingDoctor;
+    if (!targetDoc) {
+      targetDoc = await fetchDoctorById(doctorId);
     }
-  };
+    if (isMember && targetDoc && !targetDoc.isVerified) {
+      throw new Error('Only verified doctors can become block members.');
+    }
 
-  const getDoctorById = (id) => {
-    if (!id) return null;
-    return doctors.find((doc) => doc.id === id || doc.membershipId === id) || null;
-  };
+    const resolvedBlock = isMember
+      ? String(blockName || targetDoc?.memberBlock || targetDoc?.block || '').trim()
+      : '';
 
-  const getCurrentDoctor = (optionalId) => {
-    if (optionalId) return getDoctorById(optionalId);
-    return null;
+    const docRef = doc(db, 'doctors', doctorId);
+    await updateDoc(docRef, {
+      isBlockMember: Boolean(isMember),
+      memberBlock: resolvedBlock,
+      memberAssignedBy: isMember ? adminEmail : '',
+      memberAssignedAt: isMember ? serverTimestamp() : null,
+      updatedAt: serverTimestamp(),
+    });
   };
 
   return {
-    doctors,
     loading,
     registerDoctor,
     verifyDoctor,
     rejectDoctor,
     deleteDoctor,
     setBlockMemberStatus,
-    getDoctorById,
-    getCurrentDoctor,
+    getDoctorById: fetchDoctorById,
   };
 }

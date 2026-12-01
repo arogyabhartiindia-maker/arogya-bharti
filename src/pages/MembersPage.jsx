@@ -1,14 +1,15 @@
 import { useState, useMemo, useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Search, MapPin, Users } from 'lucide-react';
-import { useDoctors } from '../hooks/useDoctors';
+import { usePaginatedDoctors } from '../hooks/useDoctors';
 import { useLanguage } from '../hooks/useLanguage';
 import { Loader } from '../components/Loader';
 import { CommitteeMemberCard } from '../components/CommitteeMemberCard';
+import { PaginationBar } from '../components/PaginationBar';
+import { GEO_DATA } from '../data/geoData';
 
 export function MembersPage() {
   const { lang, t } = useLanguage();
-  const { doctors, loading } = useDoctors();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -25,29 +26,65 @@ export function MembersPage() {
     setSelectedBlock(paramBlock);
   }, [searchParams]);
 
-  const blockMembers = useMemo(() => {
-    return doctors.filter(
-      (doc) => doc.isBlockMember && (doc.isVerified || doc.verificationStatus === 'VERIFIED')
-    );
-  }, [doctors]);
+  const filters = useMemo(
+    () => ({
+      verificationStatus: 'VERIFIED',
+      isBlockMember: true,
+      state: selectedState,
+      district: selectedDistrict,
+      block: selectedBlock,
+    }),
+    [selectedState, selectedDistrict, selectedBlock]
+  );
+
+  const {
+    items: filteredMembers,
+    loading,
+    page,
+    hasNextPage,
+    hasPrevPage,
+    goToNextPage,
+    goToPrevPage,
+  } = usePaginatedDoctors({
+    pageSize: 24,
+    filters,
+    searchText: searchQuery,
+    includeSensitiveSearch: false,
+  });
 
   const availableStates = useMemo(() => {
-    const list = blockMembers.map((d) => d.state).filter(Boolean);
+    const list = [
+      ...Object.keys(GEO_DATA || {}),
+      ...filteredMembers.map((d) => d.state).filter(Boolean),
+    ];
     if (selectedState !== 'ALL') list.push(selectedState);
     return Array.from(new Set(list)).sort();
-  }, [blockMembers, selectedState]);
+  }, [filteredMembers, selectedState]);
 
   const availableDistricts = useMemo(() => {
-    const list = blockMembers
+    const geoDists =
+      selectedState !== 'ALL'
+        ? Object.keys(GEO_DATA[selectedState] || {})
+        : Object.values(GEO_DATA || {}).flatMap((distMap) => Object.keys(distMap || {}));
+    const docDists = filteredMembers
       .filter((d) => selectedState === 'ALL' || d.state === selectedState)
       .map((d) => d.district)
       .filter(Boolean);
+    const list = [...geoDists, ...docDists];
     if (selectedDistrict !== 'ALL') list.push(selectedDistrict);
     return Array.from(new Set(list)).sort();
-  }, [blockMembers, selectedState, selectedDistrict]);
+  }, [filteredMembers, selectedState, selectedDistrict]);
 
   const availableBlocks = useMemo(() => {
-    const list = blockMembers
+    let geoBlocks = [];
+    if (selectedState !== 'ALL' && selectedDistrict !== 'ALL') {
+      geoBlocks = GEO_DATA[selectedState]?.[selectedDistrict] || [];
+    } else if (selectedState !== 'ALL') {
+      geoBlocks = Object.values(GEO_DATA[selectedState] || {}).flat();
+    } else if (selectedDistrict !== 'ALL') {
+      geoBlocks = Object.values(GEO_DATA || {}).flatMap((d) => d[selectedDistrict] || []);
+    }
+    const docBlocks = filteredMembers
       .filter((d) => {
         if (selectedState !== 'ALL' && d.state !== selectedState) return false;
         if (selectedDistrict !== 'ALL' && d.district !== selectedDistrict) return false;
@@ -55,29 +92,10 @@ export function MembersPage() {
       })
       .map((d) => d.assignedBlock)
       .filter(Boolean);
+    const list = [...geoBlocks, ...docBlocks];
     if (selectedBlock !== 'ALL') list.push(selectedBlock);
     return Array.from(new Set(list)).sort();
-  }, [blockMembers, selectedState, selectedDistrict, selectedBlock]);
-
-  const filteredMembers = useMemo(() => {
-    const q = searchQuery.toLowerCase().trim();
-    return blockMembers.filter((doc) => {
-      if (selectedState !== 'ALL' && doc.state !== selectedState) return false;
-      if (selectedDistrict !== 'ALL' && doc.district !== selectedDistrict) return false;
-      if (selectedBlock !== 'ALL' && doc.assignedBlock !== selectedBlock) return false;
-
-      if (!q) return true;
-      const displayName = doc.getDisplayName ? doc.getDisplayName(lang).toLowerCase() : doc.fullName.toLowerCase();
-      return (
-        doc.fullName.toLowerCase().includes(q) ||
-        displayName.includes(q) ||
-        (doc.assignedBlock || '').toLowerCase().includes(q) ||
-        (doc.district || '').toLowerCase().includes(q) ||
-        (doc.state || '').toLowerCase().includes(q) ||
-        (doc.specialization || '').toLowerCase().includes(q)
-      );
-    });
-  }, [blockMembers, selectedState, selectedDistrict, selectedBlock, searchQuery, lang]);
+  }, [filteredMembers, selectedState, selectedDistrict, selectedBlock]);
 
   // Group filtered members by State -> District -> Block
   const groupedMembers = useMemo(() => {
@@ -319,6 +337,16 @@ export function MembersPage() {
                 </div>
               ))}
             </div>
+
+            <PaginationBar
+              page={page}
+              hasPrevPage={hasPrevPage}
+              hasNextPage={hasNextPage}
+              loading={loading}
+              itemCount={filteredMembers.length}
+              onPrev={goToPrevPage}
+              onNext={goToNextPage}
+            />
           </div>
         )}
       </section>
