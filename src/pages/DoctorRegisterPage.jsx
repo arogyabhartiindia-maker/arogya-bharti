@@ -53,6 +53,7 @@ export function DoctorRegisterPage() {
     confirmPassword: '',
     gender: 'Male',
     dob: '',
+    aadharNumber: '',
     bloodGroup: 'A+',
     avatarUrl: '',
 
@@ -289,6 +290,10 @@ export function DoctorRegisterPage() {
       }
       if (!form.gender) throw new Error('Please select Gender.');
       if (!form.dob) throw new Error('Date of Birth is required.');
+      const cleanAadhar = form.aadharNumber.replace(/\D/g, '');
+      if (!cleanAadhar || cleanAadhar.length !== 12) {
+        throw new Error('Valid 12-digit Aadhaar Number is required.');
+      }
       if (!form.bloodGroup) throw new Error('Please select Blood Group.');
 
       // Validate Permanent Address
@@ -351,6 +356,7 @@ export function DoctorRegisterPage() {
         password: form.password,
         gender: form.gender,
         dob: form.dob,
+        aadharNumber: cleanAadhar,
         bloodGroup: form.bloodGroup,
         lastQualification: form.lastQualification.trim(),
         experienceYears: form.experienceYears,
@@ -662,6 +668,28 @@ export function DoctorRegisterPage() {
                   value={form.dob}
                   onChange={(e) => setForm({ ...form, dob: e.target.value })}
                   className="w-full px-3 py-2.5 text-xs sm:text-sm bg-white border border-[#dce8ec] rounded-xl focus:outline-hidden focus:ring-2 focus:ring-[#159a87]/30 focus:border-[#159a87]"
+                />
+              </div>
+
+              {/* Aadhaar Number */}
+              <div>
+                <label className="block text-xs font-bold text-[#123b5d] mb-1.5">
+                  <span className="flex items-center gap-1">
+                    <CreditCard className="w-3.5 h-3.5 text-[#159a87]" />
+                    <span>{t('aadharLabel')} *</span>
+                  </span>
+                </label>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  required
+                  maxLength="12"
+                  value={form.aadharNumber}
+                  onChange={(e) =>
+                    setForm({ ...form, aadharNumber: e.target.value.replace(/[^0-9]/g, '').slice(0, 12) })
+                  }
+                  placeholder="12-digit Aadhaar Number"
+                  className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-white border border-[#dce8ec] rounded-xl focus:outline-hidden focus:ring-2 focus:ring-[#159a87]/30 focus:border-[#159a87]"
                 />
               </div>
             </div>
@@ -1324,6 +1352,32 @@ export function DoctorRegisterPage() {
 
               {/* Payment UTR No Input */}
               <div className="md:col-span-7 space-y-3 sm:space-y-4">
+                {/* Purpose of Payment */}
+                <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-[#dce8ec] space-y-1">
+                  <div className="text-xs font-bold uppercase tracking-wider text-[#123b5d]">
+                    Purpose of Payment
+                  </div>
+                  <p className="text-xs text-[#38566b] leading-relaxed">
+                    This registration fee is collected for{' '}
+                    <strong className="text-[#123b5d]">Admin Expenses</strong>,{' '}
+                    <strong className="text-[#123b5d]">State Conference</strong>, and{' '}
+                    <strong className="text-[#123b5d]">Other Organizational Costs</strong>.
+                  </p>
+                </div>
+
+                {/* Purpose of Payment */}
+                <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-[#dce8ec] space-y-1">
+                  <div className="text-xs font-bold uppercase tracking-wider text-[#123b5d]">
+                    Purpose of Payment
+                  </div>
+                  <p className="text-xs text-[#38566b] leading-relaxed">
+                    This registration fee is collected for{' '}
+                    <strong className="text-[#123b5d]">Admin Expenses</strong>,{' '}
+                    <strong className="text-[#123b5d]">State Conference</strong>, and{' '}
+                    <strong className="text-[#123b5d]">Other Organizational Costs</strong>.
+                  </p>
+                </div>
+
                 <div className="bg-white p-3.5 sm:p-5 rounded-2xl border border-[#dce8ec] space-y-2.5 sm:space-y-3">
                   <label className="block text-xs sm:text-sm font-bold text-[#123b5d]">
                     <span className="flex items-center gap-1.5">

@@ -228,7 +228,7 @@ function matchesSearchText(doctor, queryText, includeSensitiveSearch = false) {
   ];
 
   const sensitiveFields = includeSensitiveSearch
-    ? [doctor.phone, doctor.email, doctor.paymentDetails?.utrNo]
+    ? [doctor.phone, doctor.email, doctor.aadharNumber, doctor.paymentDetails?.utrNo]
     : [];
 
   const haystack = [...publicFields, ...sensitiveFields]
@@ -594,6 +594,7 @@ export function useDoctors() {
         email,
         gender: rawForm.gender || 'Male',
         dob: rawForm.dob || '',
+        aadharNumber: rawForm.aadharNumber || '',
         bloodGroup: rawForm.bloodGroup || '',
         lastQualification: rawForm.lastQualification || '',
         experienceYears: Number(rawForm.experienceYears) || 0,

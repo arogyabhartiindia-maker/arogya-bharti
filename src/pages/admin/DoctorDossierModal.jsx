@@ -183,6 +183,16 @@ export function DoctorDossierModal({ doctor, isOpen, onClose, onVerify, onReject
                   <span className="text-[#607586] block text-[10px]">Membership ID:</span>
                   <span className="font-semibold text-[#159a87]">{doctor.membershipId}</span>
                 </div>
+                <div>
+                  <span className="text-[#607586] block text-[10px]">Aadhaar Number:</span>
+                  {doctor.aadharNumber || doctor.aadhaarNumber ? (
+                    <span className="font-semibold font-mono">
+                      {doctor.aadharNumber || doctor.aadhaarNumber}
+                    </span>
+                  ) : (
+                    <span className="font-semibold text-[#607586] italic">Not filled</span>
+                  )}
+                </div>
               </div>
             </div>
           </div>

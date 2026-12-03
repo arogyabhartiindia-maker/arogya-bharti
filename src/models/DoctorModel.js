@@ -17,6 +17,7 @@ export class DoctorModel {
     email = '',
     gender = 'Male',
     dob = '',
+    aadharNumber = '',
     bloodGroup = '',
     lastQualification = '',
     experienceYears = '',
@@ -44,6 +45,7 @@ export class DoctorModel {
     this.email = String(email || '').trim();
     this.gender = String(gender || 'Male').trim();
     this.dob = String(dob || '').trim();
+    this.aadharNumber = String(aadharNumber || '').replace(/\D/g, '').slice(0, 12);
     this.bloodGroup = String(bloodGroup || '').trim();
     this.lastQualification = String(lastQualification || '').trim();
     this.experienceYears = String(experienceYears ?? '').trim();
@@ -254,6 +256,7 @@ export class DoctorModel {
       email: data.email || '',
       gender: data.gender || '',
       dob: data.dob || '',
+      aadharNumber: data.aadharNumber || data.aadhaarNumber || '',
       bloodGroup: data.bloodGroup || '',
       lastQualification: data.lastQualification || '',
       experienceYears: data.experienceYears ?? '',
@@ -341,6 +344,7 @@ export class DoctorModel {
       email: this.email,
       gender: this.gender,
       dob: this.dob,
+      aadharNumber: this.aadharNumber,
       bloodGroup: this.bloodGroup,
       lastQualification: this.lastQualification,
       experienceYears: this.experienceYears,
