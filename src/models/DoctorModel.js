@@ -74,7 +74,13 @@ export class DoctorModel {
     this.paymentDetails = {
       utrNo: String(paymentDetails?.utrNo || '').trim(),
       status: paymentDetails?.status || 'SUBMITTED',
-      amount: Number(paymentDetails?.amount) || 500,
+      amount:
+        paymentDetails?.amount !== undefined &&
+        paymentDetails?.amount !== null &&
+        paymentDetails?.amount !== '' &&
+        !Number.isNaN(Number(paymentDetails.amount))
+          ? Number(paymentDetails.amount)
+          : null,
       paidAt: paymentDetails?.paidAt || null,
     };
 

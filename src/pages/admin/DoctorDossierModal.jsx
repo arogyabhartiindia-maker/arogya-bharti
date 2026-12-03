@@ -19,9 +19,11 @@ import {
 import { Button } from '../../components/Button';
 import { DoctorIdCard } from '../../components/DoctorIdCard';
 import { useAuth } from '../../hooks/useAuth';
+import { usePaymentQr } from '../../hooks/usePaymentQr';
 
 export function DoctorDossierModal({ doctor, isOpen, onClose, onVerify, onReject, onToggleBlockMember }) {
   const { isAdmin } = useAuth();
+  const { qrSettings, loading: qrLoading } = usePaymentQr();
   const [copiedUtr, setCopiedUtr] = useState(false);
   const [rejectReason, setRejectReason] = useState('');
   const [showRejectInput, setShowRejectInput] = useState(false);
@@ -192,7 +194,9 @@ export function DoctorDossierModal({ doctor, isOpen, onClose, onVerify, onReject
                 <CreditCard className="w-4 h-4 text-amber-600" />
                 <span>Registration Membership Fee Verification</span>
               </div>
-              <span className="text-xs font-black text-amber-900">₹{doctor.paymentDetails?.amount || 500}</span>
+              <span className="text-xs font-black text-amber-900">
+                {qrLoading ? '₹...' : `₹${qrSettings?.amount ?? doctor.paymentDetails?.amount ?? 0}`}
+              </span>
             </div>
 
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">

@@ -357,6 +357,7 @@ export function DoctorRegisterPage() {
         permanentAddress: form.permanentAddress,
         chamberAddress: form.chamberAddress,
         paymentUtrNo: form.paymentUtrNo,
+        paymentAmount: qrSettings.amount,
         avatarUrl: finalAvatarUrl,
       });
 

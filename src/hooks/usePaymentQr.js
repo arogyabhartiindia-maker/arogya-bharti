@@ -44,7 +44,7 @@ export function buildQrApiUrl(upiUri, size = 260) {
 export function usePaymentQr() {
   const [qrSettings, setQrSettings] = useState(DEFAULT_PAYMENT_QR);
 
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
   const fetchSettings = useCallback(async () => {

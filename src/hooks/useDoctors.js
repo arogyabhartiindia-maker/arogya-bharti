@@ -565,6 +565,26 @@ export function useDoctors() {
         throw new Error('Password must be at least 6 characters long.');
       }
 
+      // Resolve registration fee from database settings if not explicitly passed
+      let paymentAmount =
+        rawForm.paymentAmount !== undefined &&
+        rawForm.paymentAmount !== null &&
+        rawForm.paymentAmount !== '' &&
+        !Number.isNaN(Number(rawForm.paymentAmount))
+          ? Number(rawForm.paymentAmount)
+          : null;
+
+      if (paymentAmount === null) {
+        try {
+          const qrSnap = await getDoc(doc(db, 'settings', 'payment_qr'));
+          if (qrSnap.exists() && qrSnap.data()?.amount !== undefined) {
+            paymentAmount = Number(qrSnap.data().amount);
+          }
+        } catch (feeErr) {
+          console.warn('Could not fetch registration fee from payment_qr settings:', feeErr);
+        }
+      }
+
       // 1. Validate doctor profile before creating Auth account or incrementing ID counter
       const doctor = new DoctorModel({
         id: null,
@@ -583,7 +603,7 @@ export function useDoctors() {
         paymentDetails: {
           utrNo: rawForm.paymentUtrNo || '',
           status: 'SUBMITTED',
-          amount: 500,
+          amount: paymentAmount,
           paidAt: new Date().toISOString(),
         },
         verificationStatus: 'PENDING',
