@@ -1365,19 +1365,6 @@ export function DoctorRegisterPage() {
                   </p>
                 </div>
 
-                {/* Purpose of Payment */}
-                <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-[#dce8ec] space-y-1">
-                  <div className="text-xs font-bold uppercase tracking-wider text-[#123b5d]">
-                    Purpose of Payment
-                  </div>
-                  <p className="text-xs text-[#38566b] leading-relaxed">
-                    This registration fee is collected for{' '}
-                    <strong className="text-[#123b5d]">Admin Expenses</strong>,{' '}
-                    <strong className="text-[#123b5d]">State Conference</strong>, and{' '}
-                    <strong className="text-[#123b5d]">Other Organizational Costs</strong>.
-                  </p>
-                </div>
-
                 <div className="bg-white p-3.5 sm:p-5 rounded-2xl border border-[#dce8ec] space-y-2.5 sm:space-y-3">
                   <label className="block text-xs sm:text-sm font-bold text-[#123b5d]">
                     <span className="flex items-center gap-1.5">
