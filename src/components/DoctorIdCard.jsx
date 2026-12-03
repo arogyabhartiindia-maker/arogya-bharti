@@ -123,10 +123,13 @@ export function DoctorIdCard({ doctor }) {
             <h2 className="text-[10px] font-black text-[#123b5d] leading-tight truncate tracking-tight">
               {displayName}
             </h2>
+            <p className="text-[6.2px] font-bold uppercase tracking-wider text-[#159a87] leading-tight mt-[1px]">
+              Swasthya Parishebak
+            </p>
           </div>
 
           {/* Address & Contact Details starting immediately after Name */}
-          <div className="mt-1 text-[6.5px] leading-[1.28] text-slate-800 space-y-[1px]">
+          <div className="mt-[3px] text-[6.3px] leading-[1.24] text-slate-800 space-y-[1px]">
             <div className="break-words">
               <span className="font-semibold text-slate-500">At : </span>
               <span className="font-bold text-[#123b5d]">{at || '—'}</span>
@@ -143,15 +146,13 @@ export function DoctorIdCard({ doctor }) {
               <span className="font-semibold text-slate-500">Dist. : </span>
               <span className="font-bold text-[#123b5d]">{dist || '—'}</span>
             </div>
-            <div className="flex items-center gap-3 flex-wrap">
-              <div>
-                <span className="font-semibold text-slate-500">PIN : </span>
-                <span className="font-bold text-[#123b5d]">{pin || '—'}</span>
-              </div>
-              <div>
-                <span className="font-semibold text-slate-500">Mob. : </span>
-                <span className="font-extrabold text-[#159a87]">{mob || '—'}</span>
-              </div>
+            <div className="break-words">
+              <span className="font-semibold text-slate-500">PIN : </span>
+              <span className="font-bold text-[#123b5d]">{pin || '—'}</span>
+            </div>
+            <div className="break-words">
+              <span className="font-semibold text-slate-500">Phone : </span>
+              <span className="font-extrabold text-[#159a87]">{mob || '—'}</span>
             </div>
           </div>
 
