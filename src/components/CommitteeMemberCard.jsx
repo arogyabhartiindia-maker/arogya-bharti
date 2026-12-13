@@ -1,24 +1,23 @@
 import { useState, useEffect } from 'react';
 import { fetchDoctorById } from '../hooks/useDoctors';
-import { useLanguage } from '../hooks/useLanguage';
-import { DoctorModel } from '../models/DoctorModel';
+import {
+  needsCommitteeDoctorLookup,
+  resolveCommitteeMemberDetails,
+} from '../hooks/useCommittees';
 
 /**
  * Displays a committee person card with a left portrait frame and right details panel
- * (Designation header, Name, Address, Phone, Email) following the website theme.
+ * (Designation header, Name, Address (block, dist, state), Contact) following the website theme.
  */
 export function CommitteeMemberCard({ member }) {
-  const { lang } = useLanguage();
-  const [linkedDoctor, setLinkedDoctor] = useState(null);
+  const [linkedDoctorState, setLinkedDoctorState] = useState({ doctorId: null, doctor: null });
+
+  const needsLookup = needsCommitteeDoctorLookup(member);
 
   useEffect(() => {
     let active = true;
-    const needsLookup =
-      Boolean(member.doctorId) &&
-      (!member.name || !member.photo || !member.phone || !member.address);
 
     if (!needsLookup) {
-      setLinkedDoctor(null);
       return () => {
         active = false;
       };
@@ -26,34 +25,28 @@ export function CommitteeMemberCard({ member }) {
 
     fetchDoctorById(member.doctorId)
       .then((docModel) => {
-        if (active) setLinkedDoctor(docModel);
+        if (active) {
+          setLinkedDoctorState({ doctorId: member.doctorId, doctor: docModel });
+        }
       })
       .catch(() => {});
 
     return () => {
       active = false;
     };
-  }, [member.doctorId, member.name, member.photo, member.phone, member.address]);
+  }, [needsLookup, member.doctorId]);
 
-  const resolvedName = DoctorModel.stripDoctorPrefix(member.name || linkedDoctor?.fullName || '');
-  const resolvedPhoto =
-    member.photo ||
-    linkedDoctor?.photo ||
-    `https://ui-avatars.com/api/?name=${encodeURIComponent(
-      resolvedName || 'Member'
-    )}&background=159a87&color=ffffff&size=256`;
+  const linkedDoctor =
+    needsLookup && linkedDoctorState.doctorId === member.doctorId
+      ? linkedDoctorState.doctor
+      : null;
 
-  const resolvedPhone = member.phone || linkedDoctor?.phone || '';
-  const resolvedEmail = member.email || linkedDoctor?.email || '';
-  const resolvedAddress =
-    (linkedDoctor?.getFormattedPermanentAddress
-      ? linkedDoctor.getFormattedPermanentAddress(lang)
-      : '') ||
-    (linkedDoctor?.getFormattedChamberAddress
-      ? linkedDoctor.getFormattedChamberAddress(lang)
-      : '') ||
-    member.address ||
-    [member.block, member.district, member.state].filter(Boolean).join(', ');
+  const {
+    name: resolvedName,
+    photo: resolvedPhoto,
+    phone: resolvedPhone,
+    address: resolvedAddress,
+  } = resolveCommitteeMemberDetails(member, linkedDoctor);
 
   return (
     <div className="bg-white rounded-2xl border border-[#dce8ec] shadow-xs p-3 sm:p-5 flex flex-row gap-3 sm:gap-6 items-stretch hover:border-[#159a87]/60 transition-colors">
@@ -95,12 +88,8 @@ export function CommitteeMemberCard({ member }) {
             <span>{resolvedAddress || '—'}</span>
           </p>
           <p>
-            <strong className="font-semibold text-[#123b5d]">Phone :</strong>{' '}
+            <strong className="font-semibold text-[#123b5d]">Contact :</strong>{' '}
             <span>{resolvedPhone || '—'}</span>
-          </p>
-          <p className="break-all">
-            <strong className="font-semibold text-[#123b5d]">Email Id :</strong>{' '}
-            <span>{resolvedEmail || '—'}</span>
           </p>
         </div>
       </div>

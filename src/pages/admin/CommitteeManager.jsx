@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect, useRef } from 'react';
 import {
   Building2,
   Search,
@@ -21,6 +21,8 @@ import {
   COMMON_DESIGNATIONS,
   getDesignationRank,
   sortCommitteeMembers,
+  needsCommitteeDoctorLookup,
+  resolveCommitteeMemberDetails,
 } from '../../hooks/useCommittees';
 import { usePaginatedDoctors, fetchDoctorById } from '../../hooks/useDoctors';
 import { GEO_DATA } from '../../data/geoData';
@@ -98,6 +100,61 @@ export function CommitteeManager() {
   const [busyId, setBusyId] = useState(null);
   const [selectedDoctor, setSelectedDoctor] = useState(null);
   const [notification, setNotification] = useState(null);
+  const [linkedDoctorsById, setLinkedDoctorsById] = useState({});
+  const fetchedDoctorIdsRef = useRef(new Set());
+
+  useEffect(() => {
+    let active = true;
+    const missingIds = Array.from(
+      new Set(
+        committeeMembers
+          .filter((m) => needsCommitteeDoctorLookup(m) && !fetchedDoctorIdsRef.current.has(m.doctorId))
+          .map((m) => m.doctorId)
+      )
+    );
+
+    if (missingIds.length === 0) return () => { active = false; };
+
+    missingIds.forEach((id) => fetchedDoctorIdsRef.current.add(id));
+
+    Promise.all(
+      missingIds.map(async (id) => {
+        const doc = await fetchDoctorById(id).catch(() => null);
+        return [id, doc];
+      })
+    ).then((entries) => {
+      if (!active) return;
+      setLinkedDoctorsById((prev) => {
+        const next = { ...prev };
+        entries.forEach(([id, doc]) => {
+          if (doc) next[id] = doc;
+        });
+        return next;
+      });
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [committeeMembers]);
+
+  const resolvedCommitteeMembers = useMemo(
+    () =>
+      committeeMembers.map((m) => {
+        const resolved = resolveCommitteeMemberDetails(m, linkedDoctorsById[m.doctorId] || null);
+        return {
+          ...m,
+          resolvedName: resolved.name,
+          resolvedPhoto: resolved.photo,
+          resolvedPhone: resolved.phone,
+          resolvedBlock: resolved.block,
+          resolvedDistrict: resolved.district,
+          resolvedState: resolved.state,
+          resolvedAddress: resolved.address,
+        };
+      }),
+    [committeeMembers, linkedDoctorsById]
+  );
 
   const showToast = (type, message) => {
     setNotification({ type, message });
@@ -119,10 +176,10 @@ export function CommitteeManager() {
       new Set([
         ...geoDists,
         ...filteredDoctors.map((d) => d.district).filter(Boolean),
-        ...committeeMembers.map((m) => m.district).filter(Boolean),
+        ...resolvedCommitteeMembers.map((m) => m.resolvedDistrict).filter(Boolean),
       ])
     ).sort();
-  }, [stateFilter, filteredDoctors, committeeMembers]);
+  }, [stateFilter, filteredDoctors, resolvedCommitteeMembers]);
 
   const availableBlocks = useMemo(() => {
     let geoBlocks;
@@ -143,16 +200,16 @@ export function CommitteeManager() {
       })
       .map((d) => d.block)
       .filter(Boolean);
-    const memberBlocks = committeeMembers
+    const memberBlocks = resolvedCommitteeMembers
       .filter((m) => {
-        if (stateFilter !== 'ALL' && m.state !== stateFilter) return false;
-        if (districtFilter !== 'ALL' && m.district !== districtFilter) return false;
+        if (stateFilter !== 'ALL' && m.resolvedState !== stateFilter) return false;
+        if (districtFilter !== 'ALL' && m.resolvedDistrict !== districtFilter) return false;
         return true;
       })
-      .map((m) => m.block)
+      .map((m) => m.resolvedBlock)
       .filter(Boolean);
     return Array.from(new Set([...geoBlocks, ...docBlocks, ...memberBlocks])).sort();
-  }, [stateFilter, districtFilter, filteredDoctors, committeeMembers]);
+  }, [stateFilter, districtFilter, filteredDoctors, resolvedCommitteeMembers]);
 
   const levelCounts = useMemo(
     () => ({
@@ -167,28 +224,27 @@ export function CommitteeManager() {
 
   const filteredCommitteeMembers = useMemo(() => {
     const q = searchQuery.toLowerCase().trim();
-    const filtered = committeeMembers.filter((m) => {
+    const filtered = resolvedCommitteeMembers.filter((m) => {
       if (levelFilter !== 'ALL' && m.level !== levelFilter) return false;
-      if (stateFilter !== 'ALL' && m.state !== stateFilter) return false;
-      if (districtFilter !== 'ALL' && m.district !== districtFilter) return false;
-      if (blockFilter !== 'ALL' && m.block !== blockFilter) return false;
+      if (stateFilter !== 'ALL' && m.resolvedState !== stateFilter) return false;
+      if (districtFilter !== 'ALL' && m.resolvedDistrict !== districtFilter) return false;
+      if (blockFilter !== 'ALL' && m.resolvedBlock !== blockFilter) return false;
 
       if (!q) return true;
       return (
-        (m.name || '').toLowerCase().includes(q) ||
+        (m.resolvedName || m.name || '').toLowerCase().includes(q) ||
         (m.designation || '').toLowerCase().includes(q) ||
-        (m.membershipId || '').toLowerCase().includes(q) ||
-        (m.state || '').toLowerCase().includes(q) ||
-        (m.district || '').toLowerCase().includes(q) ||
-        (m.block || '').toLowerCase().includes(q) ||
-        (m.phone || '').toLowerCase().includes(q)
+        (m.resolvedState || '').toLowerCase().includes(q) ||
+        (m.resolvedDistrict || '').toLowerCase().includes(q) ||
+        (m.resolvedBlock || '').toLowerCase().includes(q) ||
+        (m.resolvedPhone || '').toLowerCase().includes(q)
       );
     });
     const levelOrder = { national: 0, state: 1, district: 2, block: 3 };
     return sortCommitteeMembers(filtered).sort(
       (a, b) => (levelOrder[a.level] ?? 9) - (levelOrder[b.level] ?? 9)
     );
-  }, [committeeMembers, levelFilter, stateFilter, districtFilter, blockFilter, searchQuery]);
+  }, [resolvedCommitteeMembers, levelFilter, stateFilter, districtFilter, blockFilter, searchQuery]);
 
   const handleResetFilters = () => {
     setLevelFilter('ALL');
@@ -256,19 +312,16 @@ export function CommitteeManager() {
 
       setBusyId(doc.id);
       try {
-        const resolvedAddress =
-          doc.formattedPermanentAddress ||
-          doc.formattedChamberAddress ||
-          [doc.block, doc.district, doc.state].filter(Boolean).join(', ');
+        const resolvedAddress = [doc.block, doc.district, doc.state].filter(Boolean).join(', ');
         const res = await addCommitteeMember({
           doctorId: doc.id,
           membershipId: doc.membershipId || '',
           name: doc.fullName || '',
           designation,
           level,
-          state: level === 'national' ? '' : doc.state || '',
-          district: level === 'district' || level === 'block' ? doc.district || '' : '',
-          block: resolvedBlock,
+          state: doc.state || '',
+          district: doc.district || '',
+          block: doc.block || '',
           photo: doc.photo || '',
           phone: doc.phone || '',
           email: doc.email || '',
@@ -294,15 +347,14 @@ export function CommitteeManager() {
     const member = assignModal.member;
     const sourceDoc = assignModal.doctor;
     const resolvedState =
-      level === 'national' ? '' : member.state || sourceDoc?.state || '';
+      sourceDoc?.state || member.resolvedState || member.state || '';
     const resolvedDistrict =
-      level === 'district' || level === 'block'
-        ? member.district || sourceDoc?.district || ''
-        : '';
+      sourceDoc?.district || member.resolvedDistrict || member.district || '';
     const resolvedBlock =
-      level === 'block'
-        ? sourceDoc?.block || member.block || ''
-        : '';
+      sourceDoc?.block || member.resolvedBlock || member.block || '';
+    const resolvedAddress = [resolvedBlock, resolvedDistrict, resolvedState]
+      .filter(Boolean)
+      .join(', ');
 
     if ((level === 'state' || level === 'district' || level === 'block') && !resolvedState) {
       showToast('error', 'This person does not have a State on their profile.');
@@ -325,6 +377,7 @@ export function CommitteeManager() {
         state: resolvedState,
         district: resolvedDistrict,
         block: resolvedBlock,
+        address: resolvedAddress,
       });
 
       if (res.success) {
@@ -357,13 +410,18 @@ export function CommitteeManager() {
 
   const modalPerson = assignModal?.mode === 'add' ? assignModal.doctor : assignModal?.member;
   const modalPersonName =
-    assignModal?.mode === 'add' ? assignModal.doctor?.fullName : assignModal?.member?.name;
+    assignModal?.mode === 'add'
+      ? assignModal.doctor?.fullName
+      : assignModal?.member?.resolvedName || assignModal?.member?.name;
   const modalPersonState =
-    assignModal?.doctor?.state || assignModal?.member?.state || '';
+    assignModal?.doctor?.state || assignModal?.member?.resolvedState || assignModal?.member?.state || '';
   const modalPersonDistrict =
-    assignModal?.doctor?.district || assignModal?.member?.district || '';
+    assignModal?.doctor?.district ||
+    assignModal?.member?.resolvedDistrict ||
+    assignModal?.member?.district ||
+    '';
   const modalPersonBlock =
-    assignModal?.doctor?.block || assignModal?.member?.block || '';
+    assignModal?.doctor?.block || assignModal?.member?.resolvedBlock || assignModal?.member?.block || '';
 
   const designationOptions = useMemo(() => {
     const options = [...COMMON_DESIGNATIONS];
@@ -522,7 +580,7 @@ export function CommitteeManager() {
             placeholder={
               activeTab === 'ADD'
                 ? 'Search verified doctors by Name, Membership ID, Phone, Qualification, Block, District...'
-                : 'Search committee members by Name, Membership ID, Designation, Block, District, State...'
+                : 'Search committee members by Name, Designation, Block, District, State, Contact...'
             }
             className="w-full pl-10 pr-10 py-2.5 bg-[#fbfdfd] border border-[#dce8ec] rounded-xl text-xs text-[#123b5d] placeholder:text-[#607586]/70 focus:outline-hidden focus:ring-2 focus:ring-[#159a87]/30"
           />
@@ -627,12 +685,10 @@ export function CommitteeManager() {
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
             {filteredCommitteeMembers.map((member) => {
               const isBusy = busyId === member.id || saving;
-              const locationText =
-                member.level === 'national'
-                  ? 'National Level'
-                  : member.level === 'block'
-                  ? [member.block, member.district, member.state].filter(Boolean).join(', ')
-                  : [member.district, member.state].filter(Boolean).join(', ');
+              const displayName = member.resolvedName || member.name;
+              const displayPhoto = member.resolvedPhoto || member.photo;
+              const displayAddress = member.resolvedAddress;
+              const displayContact = member.resolvedPhone || member.phone;
 
               return (
                 <div
@@ -644,22 +700,22 @@ export function CommitteeManager() {
                       <div className="flex items-center gap-3 min-w-0">
                         <img
                           src={
-                            member.photo ||
+                            displayPhoto ||
                             `https://ui-avatars.com/api/?name=${encodeURIComponent(
-                              member.name
+                              displayName
                             )}&background=159a87&color=ffffff&size=128`
                           }
-                          alt={member.name}
+                          alt={displayName}
                           className="w-12 h-12 rounded-xl object-cover border border-[#dce8ec] shrink-0 bg-[#eef7f8]"
                           onError={(e) => {
                             e.target.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(
-                              member.name
+                              displayName
                             )}&background=159a87&color=ffffff&size=128`;
                           }}
                         />
                         <div className="min-w-0">
                           <h4 className="text-sm font-bold text-[#123b5d] truncate">
-                            {member.name}
+                            {displayName}
                           </h4>
                           <p className="text-xs font-bold text-[#159a87] flex items-center gap-1 mt-0.5 truncate">
                             <Award className="w-3.5 h-3.5 shrink-0" />
@@ -678,21 +734,14 @@ export function CommitteeManager() {
                     </div>
 
                     <div className="space-y-1 text-xs text-[#38566b] pt-2 border-t border-[#dce8ec]/60">
-                      {member.membershipId && (
-                        <p className="font-mono font-bold text-[11px] text-[#159a87]">
-                          {member.membershipId}
-                        </p>
-                      )}
                       <p className="flex items-center gap-1.5 truncate">
                         <MapPin className="w-3.5 h-3.5 text-[#159a87] shrink-0" />
-                        <span className="truncate">{locationText}</span>
+                        <span className="truncate">{displayAddress || '—'}</span>
                       </p>
-                      {member.phone && (
-                        <p className="flex items-center gap-1.5 truncate">
-                          <Phone className="w-3.5 h-3.5 text-[#159a87] shrink-0" />
-                          <span>{member.phone}</span>
-                        </p>
-                      )}
+                      <p className="flex items-center gap-1.5 truncate">
+                        <Phone className="w-3.5 h-3.5 text-[#159a87] shrink-0" />
+                        <span>{displayContact || '—'}</span>
+                      </p>
                     </div>
                   </div>
 

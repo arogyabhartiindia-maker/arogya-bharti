@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '../services/firebase';
+import { DoctorModel } from '../models/DoctorModel';
 
 export const COMMITTEE_LEVELS = [
   { value: 'national', label: 'National Committee' },
@@ -70,6 +71,118 @@ export function sortCommitteeMembers(members) {
     if (desDiff !== 0) return desDiff;
     return String(a?.name || '').localeCompare(String(b?.name || ''));
   });
+}
+
+function extractLocationFromFormattedAddress(addressText) {
+  const raw = String(addressText || '').trim();
+  if (!raw) return { block: '', district: '', state: '', hasDetailedParts: false };
+
+  const hasDetailedParts = /(?:^|,\s*)(?:At|P\.?O|P\.?S|PIN|গ্রাম\/রাস্তা|ডাকঘর|থানা|পিন|ग्राम\/मार्ग|डाकघर|थाना|पिन)\s*:/i.test(
+    raw
+  );
+
+  const parts = raw.split(',').map((p) => p.trim()).filter(Boolean);
+  let block = '';
+  let district = '';
+  let state = '';
+  let distIdx = -1;
+
+  parts.forEach((part, idx) => {
+    const blockMatch = part.match(/^(?:Block|ব্লক|प्रखंड)\s*:\s*(.+)$/i);
+    if (blockMatch && !block) {
+      block = blockMatch[1].trim();
+      return;
+    }
+    const distMatch = part.match(/^(?:Dist|জেলা|ज़िला)\s*:\s*(.+)$/i);
+    if (distMatch && !district) {
+      district = distMatch[1].trim();
+      distIdx = idx;
+    }
+  });
+
+  if (distIdx !== -1 && parts[distIdx + 1]) {
+    const candidate = parts[distIdx + 1];
+    if (!/^(?:PIN|পিন|पिन)\s*:/i.test(candidate)) {
+      state = candidate;
+    }
+  }
+
+  return { block, district, state, hasDetailedParts };
+}
+
+/**
+ * Returns true when a committee member references a doctor record and is missing
+ * any display fields (name, photo, contact phone, block, district, or state).
+ */
+export function needsCommitteeDoctorLookup(member) {
+  if (!member?.doctorId) return false;
+  return (
+    !member.name ||
+    !member.photo ||
+    !member.phone ||
+    !member.block ||
+    !member.district ||
+    !member.state
+  );
+}
+
+/**
+ * Resolves only the public display fields (name, photo, block/district/state address,
+ * and contact phone) for a committee member across all committee levels.
+ */
+export function resolveCommitteeMemberDetails(member, linkedDoctor = null) {
+  const name = DoctorModel.stripDoctorPrefix(member?.name || linkedDoctor?.fullName || '');
+  const photo =
+    member?.photo ||
+    linkedDoctor?.photo ||
+    `https://ui-avatars.com/api/?name=${encodeURIComponent(
+      name || 'Member'
+    )}&background=159a87&color=ffffff&size=256`;
+  const phone = String(member?.phone || linkedDoctor?.phone || '').trim();
+
+  const parsed = extractLocationFromFormattedAddress(member?.address);
+  const block = String(
+    member?.block ||
+      linkedDoctor?.block ||
+      linkedDoctor?.permanentAddress?.block ||
+      linkedDoctor?.chamberAddress?.block ||
+      parsed.block ||
+      ''
+  ).trim();
+  const district = String(
+    member?.district ||
+      linkedDoctor?.district ||
+      linkedDoctor?.permanentAddress?.dist ||
+      linkedDoctor?.chamberAddress?.dist ||
+      parsed.district ||
+      ''
+  ).trim();
+  const state = String(
+    member?.state ||
+      linkedDoctor?.state ||
+      linkedDoctor?.permanentAddress?.state ||
+      linkedDoctor?.chamberAddress?.state ||
+      parsed.state ||
+      ''
+  ).trim();
+
+  const locationParts = [block, district, state].filter(Boolean);
+  const address =
+    locationParts.length > 0
+      ? locationParts.join(', ')
+      : !parsed.hasDetailedParts
+      ? String(member?.address || '').trim()
+      : '';
+
+  return {
+    name,
+    photo,
+    phone,
+    block,
+    district,
+    state,
+    address,
+  };
 }
 
 function normalizeMembers(raw) {
