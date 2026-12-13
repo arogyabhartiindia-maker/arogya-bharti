@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { Award, ShieldCheck, Users, Building2, ArrowRight } from 'lucide-react';
 import { useLanguage } from '../hooks/useLanguage';
-import { useCommittees } from '../hooks/useCommittees';
+import { useCommittees, sortCommitteeMembers } from '../hooks/useCommittees';
 import { CommitteeMemberCard } from '../components/CommitteeMemberCard';
 import { Loader } from '../components/Loader';
 import { Button } from '../components/Button';
@@ -12,7 +12,7 @@ export function NationalCommitteePage() {
   const { committeeMembers, loading } = useCommittees();
 
   const nationalMembers = useMemo(
-    () => committeeMembers.filter((m) => m.level === 'national'),
+    () => sortCommitteeMembers(committeeMembers.filter((m) => m.level === 'national')),
     [committeeMembers]
   );
 

@@ -1,9 +1,8 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { MapPin, Search, CheckCircle2, Layers, ArrowRight, X } from 'lucide-react';
+import { MapPin, Search, Layers } from 'lucide-react';
 import { GEO_DATA } from '../data/geoData';
-import { fetchDoctorsPage } from '../hooks/useDoctors';
-import { useCommittees } from '../hooks/useCommittees';
+import { useCommittees, sortCommitteeMembers } from '../hooks/useCommittees';
 import { useLanguage } from '../hooks/useLanguage';
 import { CommitteeMemberCard } from '../components/CommitteeMemberCard';
 import { Loader } from '../components/Loader';
@@ -18,49 +17,6 @@ export function BlockCommitteesPage() {
   const selectedDistrict = searchParams.get('district') || 'ALL';
   const selectedBlock = searchParams.get('block') || 'ALL';
   const [searchQuery, setSearchQuery] = useState('');
-
-  const [modalBlock, setModalBlock] = useState(null);
-  const [modalDoctors, setModalDoctors] = useState([]);
-  const [loadingModalDoctors, setLoadingModalDoctors] = useState(false);
-
-  const openBlockModal = (blk) => {
-    setModalBlock(blk);
-    setModalDoctors([]);
-    setLoadingModalDoctors(true);
-  };
-
-  const closeBlockModal = () => {
-    setModalBlock(null);
-    setModalDoctors([]);
-    setLoadingModalDoctors(false);
-  };
-
-  // Fetch verified practitioners for a block ONLY when its details modal is opened
-  useEffect(() => {
-    if (!modalBlock) return;
-    let active = true;
-    fetchDoctorsPage({
-      filters: {
-        verificationStatus: 'VERIFIED',
-        state: modalBlock.stateName,
-        district: modalBlock.districtName,
-        block: modalBlock.name,
-      },
-      pageSize: 50,
-    })
-      .then(({ items }) => {
-        if (active) setModalDoctors(items);
-      })
-      .catch(() => {
-        if (active) setModalDoctors([]);
-      })
-      .finally(() => {
-        if (active) setLoadingModalDoctors(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [modalBlock]);
 
   const syncParams = (st, dist, blk) => {
     const next = {};
@@ -181,64 +137,12 @@ export function BlockCommitteesPage() {
           .sort(([a], [b]) => a.localeCompare(b))
           .map(([distName, blkMap]) => ({
             distName,
-            blocks: Array.from(blkMap.entries()).sort(([a], [b]) => a.localeCompare(b)),
+            blocks: Array.from(blkMap.entries())
+              .sort(([a], [b]) => a.localeCompare(b))
+              .map(([blockName, members]) => [blockName, sortCommitteeMembers(members)]),
           })),
       }));
   }, [blockCommitteeMembers]);
-
-  const displayedBlocks = useMemo(() => {
-    const q = searchQuery.toLowerCase().trim();
-    const blockEntryMap = new Map();
-
-    const addEntry = (stName, distName, blkName) => {
-      if (!stName || !distName || !blkName) return;
-      if (selectedState !== 'ALL' && stName.toLowerCase() !== selectedState.toLowerCase()) return;
-      if (selectedDistrict !== 'ALL' && distName.toLowerCase() !== selectedDistrict.toLowerCase()) return;
-      if (selectedBlock !== 'ALL' && blkName.toLowerCase() !== selectedBlock.toLowerCase()) return;
-      if (
-        q &&
-        !blkName.toLowerCase().includes(q) &&
-        !distName.toLowerCase().includes(q) &&
-        !stName.toLowerCase().includes(q)
-      ) {
-        return;
-      }
-
-      const key = `${stName.toLowerCase()}::${distName.toLowerCase()}::${blkName.toLowerCase()}`;
-      if (!blockEntryMap.has(key)) {
-        const blkCommittee = allBlockMembers.filter(
-          (m) =>
-            m.state.toLowerCase() === stName.toLowerCase() &&
-            m.district.toLowerCase() === distName.toLowerCase() &&
-            (m.block || '').toLowerCase() === blkName.toLowerCase()
-        );
-        blockEntryMap.set(key, {
-          stateName: stName,
-          districtName: distName,
-          name: blkName,
-          committee: blkCommittee,
-        });
-      }
-    };
-
-    stateNames.forEach((stName) => {
-      const distObj = GEO_DATA[stName] || {};
-      Object.entries(distObj).forEach(([distName, blocks]) => {
-        if (!Array.isArray(blocks)) return;
-        blocks.forEach((blkName) => addEntry(stName, distName, blkName));
-      });
-    });
-
-    // Also include custom blocks that exist on assigned Block Committee members
-    allBlockMembers.forEach((m) => addEntry(m.state, m.district, m.block));
-
-    return Array.from(blockEntryMap.values()).sort(
-      (a, b) =>
-        a.stateName.localeCompare(b.stateName) ||
-        a.districtName.localeCompare(b.districtName) ||
-        a.name.localeCompare(b.name)
-    );
-  }, [stateNames, allBlockMembers, selectedState, selectedDistrict, selectedBlock, searchQuery]);
 
   return (
     <div className="w-full">
@@ -428,182 +332,7 @@ export function BlockCommitteesPage() {
             </div>
           )}
         </div>
-
-        {/* Compact Block Cards (click to open details pop-up) */}
-        <div className="pt-6 sm:pt-8 space-y-5">
-          <div className="pb-3 border-b border-[#dce8ec] flex items-center justify-between gap-3">
-            <div>
-              <span className="text-xs font-black uppercase tracking-wider text-[#159a87]">
-                {selectedState === 'ALL' ? t('allStates') : selectedState}
-              </span>
-              <h2 className="text-xl sm:text-2xl font-black text-[#123b5d] mt-1">
-                {lang === 'bn'
-                  ? 'সকল ব্লক দেখুন'
-                  : lang === 'hi'
-                  ? 'सभी प्रखंड देखें'
-                  : 'Explore All Blocks'}
-              </h2>
-            </div>
-            <span className="px-3 py-1 rounded-full bg-[#eef7f8] border border-[#dce8ec] text-xs font-bold text-[#123b5d]">
-              {displayedBlocks.length}
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            {displayedBlocks.map((blk) => (
-              <button
-                key={`${blk.stateName}-${blk.districtName}-${blk.name}`}
-                type="button"
-                onClick={() => openBlockModal(blk)}
-                className="group text-left bg-white rounded-2xl border border-[#dce8ec] p-6 hover:border-[#159a87] hover:shadow-md transition-all flex flex-col justify-between cursor-pointer"
-              >
-                <div>
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-[#eef7f8] text-[#159a87] flex items-center justify-center shrink-0 group-hover:bg-[#159a87] group-hover:text-white transition-colors">
-                      <MapPin className="w-5 h-5" />
-                    </div>
-                    {blk.committee.length > 0 && (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#eef7f8] text-[#123b5d] text-[11px] font-bold">
-                        {blk.committee.length}{' '}
-                        {lang === 'bn'
-                          ? 'জন কমিটি সদস্য'
-                          : lang === 'hi'
-                          ? 'समिति सदस्य'
-                          : 'Committee'}
-                      </span>
-                    )}
-                  </div>
-
-                  <span className="block text-[11px] font-bold uppercase tracking-wider text-[#159a87] mt-4">
-                    {blk.districtName} • {blk.stateName}
-                  </span>
-                  <h2 className="text-lg font-black text-[#123b5d] mt-0.5 group-hover:text-[#159a87] transition-colors">
-                    {blk.name}
-                  </h2>
-                </div>
-
-                <div className="mt-5 pt-4 border-t border-[#dce8ec] flex items-center justify-between text-xs font-bold text-[#159a87] w-full">
-                  <span>
-                    {lang === 'bn'
-                      ? 'বিস্তারিত দেখুন'
-                      : lang === 'hi'
-                      ? 'विवरण देखें'
-                      : 'View Details'}
-                  </span>
-                  <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-                </div>
-              </button>
-            ))}
-          </div>
-        </div>
       </section>
-
-      {/* Block Details Pop-up Modal */}
-      {modalBlock && (
-        <div
-          className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4"
-          onClick={closeBlockModal}
-        >
-          <div
-            className="bg-white rounded-3xl border border-[#dce8ec] shadow-2xl w-full max-w-2xl max-h-[85vh] overflow-y-auto"
-            onClick={(e) => e.stopPropagation()}
-          >
-            {/* Modal Header */}
-            <div className="p-5 sm:p-6 border-b border-[#dce8ec] flex items-start justify-between gap-4 sticky top-0 bg-white z-10">
-              <div>
-                <span className="text-[11px] font-black uppercase tracking-wider text-[#159a87]">
-                  {modalBlock.districtName} • {modalBlock.stateName}
-                </span>
-                <h2 className="text-xl sm:text-2xl font-black text-[#123b5d] mt-0.5 flex items-center gap-2">
-                  <MapPin className="w-5 h-5 text-[#159a87] shrink-0" />
-                  <span>{modalBlock.name}</span>
-                </h2>
-              </div>
-              <button
-                type="button"
-                onClick={closeBlockModal}
-                aria-label="Close"
-                className="p-2 rounded-xl text-[#607586] hover:bg-[#eef7f8] hover:text-[#123b5d] cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="p-5 sm:p-6 space-y-6">
-              {/* Block Committee Members */}
-              <div>
-                <p className="text-xs font-bold uppercase tracking-wider text-[#123b5d] mb-3">
-                  {t('blockCommitteeMembers')} ({modalBlock.committee.length})
-                </p>
-                {modalBlock.committee.length === 0 ? (
-                  <p className="text-xs text-[#607586] bg-[#fbfdfd] border border-[#dce8ec] rounded-xl p-4">
-                    {t('noBlockCommitteeMembers')}
-                  </p>
-                ) : (
-                  <div className="space-y-4">
-                    {modalBlock.committee.map((cm) => (
-                      <CommitteeMemberCard key={cm.id} member={cm} />
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              {/* Verified Practitioners in Block */}
-              <div className="pt-4 border-t border-[#dce8ec]">
-                <div className="flex items-center justify-between gap-2 mb-3">
-                  <p className="text-xs font-bold uppercase tracking-wider text-[#123b5d]">
-                    {lang === 'bn'
-                      ? `যাচাইকৃত সদস্যবৃন্দ (${modalDoctors.length})`
-                      : lang === 'hi'
-                      ? `सत्यापित सदस्य (${modalDoctors.length})`
-                      : `Verified Practitioners (${modalDoctors.length})`}
-                  </p>
-                  <Link
-                    to={`/doctors?state=${encodeURIComponent(modalBlock.stateName)}`}
-                    onClick={closeBlockModal}
-                    className="text-[11px] font-bold text-[#159a87] hover:underline"
-                  >
-                    {t('allDoctors')} →
-                  </Link>
-                </div>
-                {loadingModalDoctors ? (
-                  <p className="text-xs text-[#607586] bg-[#fbfdfd] border border-[#dce8ec] rounded-xl p-4">
-                    Loading...
-                  </p>
-                ) : modalDoctors.length === 0 ? (
-                  <p className="text-xs text-[#607586] bg-[#fbfdfd] border border-[#dce8ec] rounded-xl p-4">
-                    {t('noDoctorsFound')}
-                  </p>
-                ) : (
-                  <div className="space-y-2">
-                    {modalDoctors.map((doc) => {
-                      const name = doc.getDisplayName ? doc.getDisplayName(lang) : doc.fullName;
-                      return (
-                        <Link
-                          key={doc.id}
-                          to={`/doctors/${doc.id}`}
-                          onClick={closeBlockModal}
-                          className="flex items-center justify-between p-2.5 rounded-xl bg-[#fbfdfd] border border-[#dce8ec] hover:border-[#159a87] transition-colors"
-                        >
-                          <div className="flex items-center gap-2.5 min-w-0">
-                            <CheckCircle2 className="w-4 h-4 text-[#159a87] shrink-0" />
-                            <span className="text-xs font-bold text-[#123b5d] truncate">
-                              {name}
-                            </span>
-                          </div>
-                          <span className="text-[11px] font-semibold text-[#607586] shrink-0 ml-2">
-                            {doc.specialization}
-                          </span>
-                        </Link>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

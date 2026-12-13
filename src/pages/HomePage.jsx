@@ -18,7 +18,7 @@ import { Button } from '../components/Button';
 import { Loader } from '../components/Loader';
 import { useLanguage } from '../hooks/useLanguage';
 import { fetchLatestDoctors } from '../hooks/useDoctors';
-import { useCommittees } from '../hooks/useCommittees';
+import { useCommittees, sortCommitteeMembers } from '../hooks/useCommittees';
 import { useEvents } from '../hooks/useEvents';
 import { useNoticeSection, normalizeNoticeSectionItems, formatNoticePublishDate } from '../hooks/useNoticeSection';
 import { homeHighlightsContent, getLocalizedContent } from '../data/orgContent';
@@ -37,7 +37,7 @@ export function HomePage() {
   const [loadingDoctors, setLoadingDoctors] = useState(true);
 
   const latestBlockMembers = useMemo(
-    () => committeeMembers.filter((m) => m.level === 'block').slice(-4).reverse(),
+    () => sortCommitteeMembers(committeeMembers.filter((m) => m.level === 'block').slice(-4)),
     [committeeMembers]
   );
 

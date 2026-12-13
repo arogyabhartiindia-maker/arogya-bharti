@@ -22,6 +22,56 @@ export const COMMON_DESIGNATIONS = [
   'Advisor',
 ];
 
+const DESIGNATION_MATCH_ORDER = [
+  { rank: 1, patterns: ['vice president', 'vice-president'] },
+  { rank: 0, patterns: ['president'] },
+  { rank: 2, patterns: ['general secretary'] },
+  { rank: 4, patterns: ['joint secretary', 'joint-secretary'] },
+  { rank: 6, patterns: ['organising secretary', 'organizing secretary'] },
+  { rank: 3, patterns: ['secretary'] },
+  { rank: 5, patterns: ['treasurer'] },
+  { rank: 7, patterns: ['coordinator', 'co-ordinator'] },
+  { rank: 8, patterns: ['executive member'] },
+  { rank: 9, patterns: ['advisor', 'adviser'] },
+];
+
+/**
+ * Returns a numeric hierarchy rank based on `COMMON_DESIGNATIONS` so committee
+ * members display from President down to Advisor and custom designations.
+ */
+export function getDesignationRank(designation) {
+  const normalized = String(designation || '')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!normalized) return COMMON_DESIGNATIONS.length * 2 + 1;
+
+  const exactIdx = COMMON_DESIGNATIONS.findIndex((d) => d.toLowerCase() === normalized);
+  if (exactIdx !== -1) return exactIdx * 2;
+
+  for (const entry of DESIGNATION_MATCH_ORDER) {
+    if (entry.patterns.some((p) => normalized.includes(p))) {
+      return entry.rank * 2 + 1;
+    }
+  }
+
+  return COMMON_DESIGNATIONS.length * 2;
+}
+
+/**
+ * Sorts committee members by designation hierarchy, then designation text, then name.
+ */
+export function sortCommitteeMembers(members) {
+  if (!Array.isArray(members)) return [];
+  return [...members].sort((a, b) => {
+    const rankDiff = getDesignationRank(a?.designation) - getDesignationRank(b?.designation);
+    if (rankDiff !== 0) return rankDiff;
+    const desDiff = String(a?.designation || '').localeCompare(String(b?.designation || ''));
+    if (desDiff !== 0) return desDiff;
+    return String(a?.name || '').localeCompare(String(b?.name || ''));
+  });
+}
+
 function normalizeMembers(raw) {
   if (!Array.isArray(raw)) return [];
   return raw

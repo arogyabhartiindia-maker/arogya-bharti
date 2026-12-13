@@ -19,6 +19,8 @@ import {
   useCommittees,
   COMMITTEE_LEVELS,
   COMMON_DESIGNATIONS,
+  getDesignationRank,
+  sortCommitteeMembers,
 } from '../../hooks/useCommittees';
 import { usePaginatedDoctors, fetchDoctorById } from '../../hooks/useDoctors';
 import { GEO_DATA } from '../../data/geoData';
@@ -165,7 +167,7 @@ export function CommitteeManager() {
 
   const filteredCommitteeMembers = useMemo(() => {
     const q = searchQuery.toLowerCase().trim();
-    return committeeMembers.filter((m) => {
+    const filtered = committeeMembers.filter((m) => {
       if (levelFilter !== 'ALL' && m.level !== levelFilter) return false;
       if (stateFilter !== 'ALL' && m.state !== stateFilter) return false;
       if (districtFilter !== 'ALL' && m.district !== districtFilter) return false;
@@ -182,6 +184,10 @@ export function CommitteeManager() {
         (m.phone || '').toLowerCase().includes(q)
       );
     });
+    const levelOrder = { national: 0, state: 1, district: 2, block: 3 };
+    return sortCommitteeMembers(filtered).sort(
+      (a, b) => (levelOrder[a.level] ?? 9) - (levelOrder[b.level] ?? 9)
+    );
   }, [committeeMembers, levelFilter, stateFilter, districtFilter, blockFilter, searchQuery]);
 
   const handleResetFilters = () => {
@@ -359,14 +365,36 @@ export function CommitteeManager() {
   const modalPersonBlock =
     assignModal?.doctor?.block || assignModal?.member?.block || '';
 
+  const designationOptions = useMemo(() => {
+    const options = [...COMMON_DESIGNATIONS];
+    const seenExact = new Set(options);
+    const seenLower = new Set(options.map((d) => d.toLowerCase()));
+
+    const extras = [];
+    committeeMembers.forEach((m) => {
+      const des = String(m?.designation || '').trim();
+      if (des && !seenLower.has(des.toLowerCase())) {
+        seenLower.add(des.toLowerCase());
+        seenExact.add(des);
+        extras.push(des);
+      }
+    });
+    extras.sort((a, b) => {
+      const rankDiff = getDesignationRank(a) - getDesignationRank(b);
+      return rankDiff !== 0 ? rankDiff : a.localeCompare(b);
+    });
+    options.push(...extras);
+
+    // Ensure an edited member's exact existing designation is always selectable even if casing differs
+    const editingDes = String(assignModal?.member?.designation || '').trim();
+    if (assignModal?.mode === 'edit' && editingDes && !seenExact.has(editingDes)) {
+      options.unshift(editingDes);
+    }
+    return options;
+  }, [committeeMembers, assignModal]);
+
   return (
     <div className="space-y-6">
-      <datalist id="committee-designations">
-        {COMMON_DESIGNATIONS.map((des) => (
-          <option key={des} value={des} />
-        ))}
-      </datalist>
-
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#dce8ec]">
         <div>
@@ -923,16 +951,20 @@ export function CommitteeManager() {
                 <label className="block text-xs font-bold uppercase tracking-wider text-[#123b5d]">
                   Designation *
                 </label>
-                <input
-                  type="text"
+                <select
                   required
                   autoFocus
-                  list="committee-designations"
                   value={modalDesignation}
                   onChange={(e) => setModalDesignation(e.target.value)}
-                  placeholder="e.g., President, General Secretary"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#dce8ec] bg-[#fbfdfd] text-sm font-semibold text-[#123b5d] focus:outline-hidden focus:ring-2 focus:ring-[#159a87]/30 focus:border-[#159a87]"
-                />
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#dce8ec] bg-[#fbfdfd] text-sm font-semibold text-[#123b5d] focus:outline-hidden focus:ring-2 focus:ring-[#159a87]/30 focus:border-[#159a87] cursor-pointer"
+                >
+                  <option value="">-- Select Designation --</option>
+                  {designationOptions.map((des) => (
+                    <option key={des} value={des}>
+                      {des}
+                    </option>
+                  ))}
+                </select>
               </div>
 
               <div className="pt-2 border-t border-[#dce8ec] flex items-center justify-end gap-2.5">
