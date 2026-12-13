@@ -6,6 +6,7 @@ export const COMMITTEE_LEVELS = [
   { value: 'national', label: 'National Committee' },
   { value: 'state', label: 'State Committee' },
   { value: 'district', label: 'District Committee' },
+  { value: 'block', label: 'Block Committee' },
 ];
 
 export const COMMON_DESIGNATIONS = [
@@ -28,9 +29,10 @@ function normalizeMembers(raw) {
       id: m?.id || `cm-${idx}-${Date.now()}`,
       name: String(m?.name || '').trim(),
       designation: String(m?.designation || '').trim(),
-      level: ['national', 'state', 'district'].includes(m?.level) ? m.level : 'national',
+      level: ['national', 'state', 'district', 'block'].includes(m?.level) ? m.level : 'national',
       state: String(m?.state || '').trim(),
       district: String(m?.district || '').trim(),
+      block: String(m?.block || '').trim(),
       photo: String(m?.photo || '').trim(),
       phone: String(m?.phone || '').trim(),
       email: String(m?.email || '').trim(),
@@ -43,7 +45,7 @@ function normalizeMembers(raw) {
 }
 
 /**
- * Fetches and manages 3-level (National, State, District) committee members
+ * Fetches and manages 4-level (National, State, District, Block) committee members
  * stored in Firestore `settings/committees`.
  */
 export function useCommittees() {

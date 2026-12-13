@@ -10,7 +10,6 @@ import {
   Clock,
   RotateCcw,
   Printer,
-  Users,
 } from 'lucide-react';
 import {
   useDoctors,
@@ -550,13 +549,6 @@ export function DoctorVerification() {
                       {doc.verificationStatus || 'PENDING'}
                     </span>
                   </div>
-
-                  {doc.isBlockMember && (
-                    <div className="mb-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#eef7f8] text-[#159a87] border border-[#159a87]/30 text-[11px] font-bold">
-                      <Users className="w-3.5 h-3.5 shrink-0" />
-                      <span>Block Member{doc.assignedBlock ? `: ${doc.assignedBlock}` : ''}</span>
-                    </div>
-                  )}
 
                   {/* Quick Meta */}
                   <div className="space-y-1.5 text-xs text-[#38566b] py-2 border-y border-[#dce8ec]/60 mb-3">

@@ -31,16 +31,18 @@ const LEVEL_BADGE_STYLES = {
   national: 'bg-[#123b5d] text-white',
   state: 'bg-[#176b87] text-white',
   district: 'bg-[#eef7f8] text-[#159a87] border border-[#159a87]/30',
+  block: 'bg-amber-50 text-amber-800 border border-amber-200',
 };
 
 const LEVEL_LABELS = {
   national: 'National',
   state: 'State',
   district: 'District',
+  block: 'Block',
 };
 
 /**
- * Admin console page to manage 3-level (National, State, District) committee members
+ * Admin console page to manage 4-level (National, State, District, Block) committee members
  * using verified doctors' details via a clean assignment pop-up.
  */
 export function CommitteeManager() {
@@ -54,18 +56,20 @@ export function CommitteeManager() {
   } = useCommittees();
 
   const [activeTab, setActiveTab] = useState('MEMBERS'); // 'MEMBERS' | 'ADD'
-  const [levelFilter, setLevelFilter] = useState('ALL'); // 'ALL' | 'national' | 'state' | 'district'
+  const [levelFilter, setLevelFilter] = useState('ALL'); // 'ALL' | 'national' | 'state' | 'district' | 'block'
   const [searchQuery, setSearchQuery] = useState('');
   const [stateFilter, setStateFilter] = useState('ALL');
   const [districtFilter, setDistrictFilter] = useState('ALL');
+  const [blockFilter, setBlockFilter] = useState('ALL');
 
   const doctorFilters = useMemo(
     () => ({
       verificationStatus: 'VERIFIED',
       state: stateFilter,
       district: districtFilter,
+      block: blockFilter,
     }),
-    [stateFilter, districtFilter]
+    [stateFilter, districtFilter, blockFilter]
   );
 
   const {
@@ -118,12 +122,43 @@ export function CommitteeManager() {
     ).sort();
   }, [stateFilter, filteredDoctors, committeeMembers]);
 
+  const availableBlocks = useMemo(() => {
+    let geoBlocks;
+    if (stateFilter !== 'ALL' && districtFilter !== 'ALL' && GEO_DATA[stateFilter]?.[districtFilter]) {
+      geoBlocks = GEO_DATA[stateFilter][districtFilter];
+    } else if (stateFilter !== 'ALL' && GEO_DATA[stateFilter]) {
+      geoBlocks = Object.values(GEO_DATA[stateFilter]).flat();
+    } else if (districtFilter !== 'ALL') {
+      geoBlocks = Object.values(GEO_DATA || {}).flatMap((distMap) => distMap[districtFilter] || []);
+    } else {
+      geoBlocks = Object.values(GEO_DATA || {}).flatMap((distMap) => Object.values(distMap || {}).flat());
+    }
+    const docBlocks = filteredDoctors
+      .filter((d) => {
+        if (stateFilter !== 'ALL' && d.state !== stateFilter) return false;
+        if (districtFilter !== 'ALL' && d.district !== districtFilter) return false;
+        return true;
+      })
+      .map((d) => d.block)
+      .filter(Boolean);
+    const memberBlocks = committeeMembers
+      .filter((m) => {
+        if (stateFilter !== 'ALL' && m.state !== stateFilter) return false;
+        if (districtFilter !== 'ALL' && m.district !== districtFilter) return false;
+        return true;
+      })
+      .map((m) => m.block)
+      .filter(Boolean);
+    return Array.from(new Set([...geoBlocks, ...docBlocks, ...memberBlocks])).sort();
+  }, [stateFilter, districtFilter, filteredDoctors, committeeMembers]);
+
   const levelCounts = useMemo(
     () => ({
       all: committeeMembers.length,
       national: committeeMembers.filter((m) => m.level === 'national').length,
       state: committeeMembers.filter((m) => m.level === 'state').length,
       district: committeeMembers.filter((m) => m.level === 'district').length,
+      block: committeeMembers.filter((m) => m.level === 'block').length,
     }),
     [committeeMembers]
   );
@@ -134,6 +169,7 @@ export function CommitteeManager() {
       if (levelFilter !== 'ALL' && m.level !== levelFilter) return false;
       if (stateFilter !== 'ALL' && m.state !== stateFilter) return false;
       if (districtFilter !== 'ALL' && m.district !== districtFilter) return false;
+      if (blockFilter !== 'ALL' && m.block !== blockFilter) return false;
 
       if (!q) return true;
       return (
@@ -142,15 +178,17 @@ export function CommitteeManager() {
         (m.membershipId || '').toLowerCase().includes(q) ||
         (m.state || '').toLowerCase().includes(q) ||
         (m.district || '').toLowerCase().includes(q) ||
+        (m.block || '').toLowerCase().includes(q) ||
         (m.phone || '').toLowerCase().includes(q)
       );
     });
-  }, [committeeMembers, levelFilter, stateFilter, districtFilter, searchQuery]);
+  }, [committeeMembers, levelFilter, stateFilter, districtFilter, blockFilter, searchQuery]);
 
   const handleResetFilters = () => {
     setLevelFilter('ALL');
     setStateFilter('ALL');
     setDistrictFilter('ALL');
+    setBlockFilter('ALL');
     setSearchQuery('');
   };
 
@@ -188,12 +226,17 @@ export function CommitteeManager() {
 
     if (assignModal.mode === 'add') {
       const doc = assignModal.doctor;
-      if ((level === 'state' || level === 'district') && !doc.state) {
+      if ((level === 'state' || level === 'district' || level === 'block') && !doc.state) {
         showToast('error', `${doc.fullName} does not have a State on their profile.`);
         return;
       }
-      if (level === 'district' && !doc.district) {
+      if ((level === 'district' || level === 'block') && !doc.district) {
         showToast('error', `${doc.fullName} does not have a District on their profile.`);
+        return;
+      }
+      const resolvedBlock = level === 'block' ? doc.block || '' : '';
+      if (level === 'block' && !resolvedBlock) {
+        showToast('error', `${doc.fullName} does not have a Block on their profile.`);
         return;
       }
 
@@ -218,7 +261,8 @@ export function CommitteeManager() {
           designation,
           level,
           state: level === 'national' ? '' : doc.state || '',
-          district: level === 'district' ? doc.district || '' : '',
+          district: level === 'district' || level === 'block' ? doc.district || '' : '',
+          block: resolvedBlock,
           photo: doc.photo || '',
           phone: doc.phone || '',
           email: doc.email || '',
@@ -246,14 +290,24 @@ export function CommitteeManager() {
     const resolvedState =
       level === 'national' ? '' : member.state || sourceDoc?.state || '';
     const resolvedDistrict =
-      level === 'district' ? member.district || sourceDoc?.district || '' : '';
+      level === 'district' || level === 'block'
+        ? member.district || sourceDoc?.district || ''
+        : '';
+    const resolvedBlock =
+      level === 'block'
+        ? sourceDoc?.block || member.block || ''
+        : '';
 
-    if ((level === 'state' || level === 'district') && !resolvedState) {
+    if ((level === 'state' || level === 'district' || level === 'block') && !resolvedState) {
       showToast('error', 'This person does not have a State on their profile.');
       return;
     }
-    if (level === 'district' && !resolvedDistrict) {
+    if ((level === 'district' || level === 'block') && !resolvedDistrict) {
       showToast('error', 'This person does not have a District on their profile.');
+      return;
+    }
+    if (level === 'block' && !resolvedBlock) {
+      showToast('error', 'This person does not have a Block on their profile.');
       return;
     }
 
@@ -264,6 +318,7 @@ export function CommitteeManager() {
         designation,
         state: resolvedState,
         district: resolvedDistrict,
+        block: resolvedBlock,
       });
 
       if (res.success) {
@@ -301,6 +356,8 @@ export function CommitteeManager() {
     assignModal?.doctor?.state || assignModal?.member?.state || '';
   const modalPersonDistrict =
     assignModal?.doctor?.district || assignModal?.member?.district || '';
+  const modalPersonBlock =
+    assignModal?.doctor?.block || assignModal?.member?.block || '';
 
   return (
     <div className="space-y-6">
@@ -315,7 +372,7 @@ export function CommitteeManager() {
         <div>
           <h1 className="text-xl sm:text-2xl font-black text-[#123b5d]">Committee Manager</h1>
           <p className="text-xs sm:text-sm text-[#607586] mt-0.5">
-            Assign verified practitioners to National, State, or District committees with a designation.
+            Assign verified practitioners to National, State, District, or Block committees with a designation.
           </p>
         </div>
 
@@ -398,6 +455,7 @@ export function CommitteeManager() {
             { key: 'national', label: 'National', count: levelCounts.national },
             { key: 'state', label: 'State', count: levelCounts.state },
             { key: 'district', label: 'District', count: levelCounts.district },
+            { key: 'block', label: 'Block', count: levelCounts.block },
           ].map((lvl) => {
             const active = levelFilter === lvl.key;
             return (
@@ -436,7 +494,7 @@ export function CommitteeManager() {
             placeholder={
               activeTab === 'ADD'
                 ? 'Search verified doctors by Name, Membership ID, Phone, Qualification, Block, District...'
-                : 'Search committee members by Name, Membership ID, Designation, District, State...'
+                : 'Search committee members by Name, Membership ID, Designation, Block, District, State...'
             }
             className="w-full pl-10 pr-10 py-2.5 bg-[#fbfdfd] border border-[#dce8ec] rounded-xl text-xs text-[#123b5d] placeholder:text-[#607586]/70 focus:outline-hidden focus:ring-2 focus:ring-[#159a87]/30"
           />
@@ -451,12 +509,13 @@ export function CommitteeManager() {
           )}
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           <select
             value={stateFilter}
             onChange={(e) => {
               setStateFilter(e.target.value);
               setDistrictFilter('ALL');
+              setBlockFilter('ALL');
             }}
             className="w-full px-3 py-2 bg-[#fbfdfd] border border-[#dce8ec] rounded-xl text-xs font-semibold text-[#123b5d] focus:outline-hidden focus:ring-2 focus:ring-[#159a87]/30 cursor-pointer"
           >
@@ -470,7 +529,10 @@ export function CommitteeManager() {
 
           <select
             value={districtFilter}
-            onChange={(e) => setDistrictFilter(e.target.value)}
+            onChange={(e) => {
+              setDistrictFilter(e.target.value);
+              setBlockFilter('ALL');
+            }}
             disabled={availableDistricts.length === 0}
             className="w-full px-3 py-2 bg-[#fbfdfd] border border-[#dce8ec] rounded-xl text-xs font-semibold text-[#123b5d] focus:outline-hidden focus:ring-2 focus:ring-[#159a87]/30 cursor-pointer disabled:opacity-50"
           >
@@ -482,6 +544,20 @@ export function CommitteeManager() {
             ))}
           </select>
 
+          <select
+            value={blockFilter}
+            onChange={(e) => setBlockFilter(e.target.value)}
+            disabled={availableBlocks.length === 0}
+            className="w-full px-3 py-2 bg-[#fbfdfd] border border-[#dce8ec] rounded-xl text-xs font-semibold text-[#123b5d] focus:outline-hidden focus:ring-2 focus:ring-[#159a87]/30 cursor-pointer disabled:opacity-50"
+          >
+            <option value="ALL">All Blocks</option>
+            {availableBlocks.map((b) => (
+              <option key={b} value={b}>
+                {b}
+              </option>
+            ))}
+          </select>
+
           <button
             type="button"
             onClick={handleResetFilters}
@@ -489,6 +565,7 @@ export function CommitteeManager() {
               levelFilter === 'ALL' &&
               stateFilter === 'ALL' &&
               districtFilter === 'ALL' &&
+              blockFilter === 'ALL' &&
               !searchQuery
             }
             className="w-full flex items-center justify-center gap-2 px-3 py-2 bg-slate-100 hover:bg-slate-200 text-[#123b5d] text-xs font-bold rounded-xl transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
@@ -525,6 +602,8 @@ export function CommitteeManager() {
               const locationText =
                 member.level === 'national'
                   ? 'National Level'
+                  : member.level === 'block'
+                  ? [member.block, member.district, member.state].filter(Boolean).join(', ')
                   : [member.district, member.state].filter(Boolean).join(', ');
 
               return (
@@ -695,7 +774,7 @@ export function CommitteeManager() {
                     <p className="flex items-center gap-1.5 truncate">
                       <MapPin className="w-3.5 h-3.5 text-[#159a87] shrink-0" />
                       <span className="truncate">
-                        {[doc.district, doc.state].filter(Boolean).join(', ') || 'N/A'}
+                        {[doc.block, doc.district, doc.state].filter(Boolean).join(', ') || 'N/A'}
                       </span>
                     </p>
                   </div>
@@ -795,7 +874,7 @@ export function CommitteeManager() {
                 <div className="min-w-0">
                   <p className="text-sm font-bold text-[#123b5d] truncate">{modalPersonName}</p>
                   <p className="text-[11px] text-[#607586] truncate">
-                    {[modalPersonDistrict, modalPersonState].filter(Boolean).join(', ') ||
+                    {[modalPersonBlock, modalPersonDistrict, modalPersonState].filter(Boolean).join(', ') ||
                       modalPerson.membershipId}
                   </p>
                 </div>
@@ -806,7 +885,7 @@ export function CommitteeManager() {
                 <label className="block text-xs font-bold uppercase tracking-wider text-[#123b5d]">
                   Committee Level *
                 </label>
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                   {COMMITTEE_LEVELS.map((lvl) => (
                     <button
                       key={lvl.value}
@@ -828,6 +907,10 @@ export function CommitteeManager() {
                     <strong className="text-[#123b5d]">
                       {modalLevel === 'state'
                         ? modalPersonState || 'No state on profile'
+                        : modalLevel === 'block'
+                        ? [modalPersonBlock || 'No block on profile', modalPersonDistrict, modalPersonState]
+                            .filter(Boolean)
+                            .join(', ')
                         : [modalPersonDistrict, modalPersonState].filter(Boolean).join(', ') ||
                           'No district/state on profile'}
                     </strong>

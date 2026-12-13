@@ -1,7 +1,7 @@
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { HomePage } from '../pages/HomePage';
 import { DoctorsPage } from '../pages/DoctorsPage';
-import { MembersPage } from '../pages/MembersPage';
+import { BlockCommitteesPage } from '../pages/BlockCommitteesPage';
 import { DoctorProfilePage } from '../pages/DoctorProfilePage';
 import { DoctorRegisterPage } from '../pages/DoctorRegisterPage';
 import { DoctorLoginPage } from '../pages/DoctorLoginPage';
@@ -24,7 +24,6 @@ import { AdminRoute } from '../components/AdminRoute';
 import { AdminLayout } from '../pages/admin/AdminLayout';
 import { AdminDashboard } from '../pages/admin/AdminDashboard';
 import { DoctorVerification } from '../pages/admin/DoctorVerification';
-import { MemberManager } from '../pages/admin/MemberManager';
 import { CommitteeManager } from '../pages/admin/CommitteeManager';
 import { EventsManager } from '../pages/admin/EventsManager';
 import { BannerManager } from '../pages/admin/BannerManager';
@@ -32,12 +31,17 @@ import { NoticeManager } from '../pages/admin/NoticeManager';
 import { RoleManager } from '../pages/admin/RoleManager';
 import { PaymentQrManager } from '../pages/admin/PaymentQrManager';
 
+function MembersRedirect() {
+  const { search } = useLocation();
+  return <Navigate to={`/organisation/block-committees${search || ''}`} replace />;
+}
+
 export function AppRoutes() {
   return (
     <Routes>
       <Route path="/" element={<HomePage />} />
       <Route path="/doctors" element={<DoctorsPage />} />
-      <Route path="/members" element={<MembersPage />} />
+      <Route path="/members" element={<MembersRedirect />} />
       <Route path="/doctors/:id" element={<DoctorProfilePage />} />
       <Route path="/register-doctor" element={<DoctorRegisterPage />} />
       <Route path="/login" element={<DoctorLoginPage />} />
@@ -51,6 +55,7 @@ export function AppRoutes() {
       <Route path="/organisation/national-committee" element={<NationalCommitteePage />} />
       <Route path="/organisation/state-committees" element={<StateCommitteesPage />} />
       <Route path="/organisation/district-committees" element={<DistrictCommitteesPage />} />
+      <Route path="/organisation/block-committees" element={<BlockCommitteesPage />} />
 
       {/* Media, Downloads & Contact */}
       <Route path="/media/gallery" element={<MediaGalleryPage />} />
@@ -69,7 +74,7 @@ export function AppRoutes() {
       >
         <Route index element={<AdminDashboard />} />
         <Route path="doctors" element={<DoctorVerification />} />
-        <Route path="members" element={<MemberManager />} />
+        <Route path="members" element={<Navigate to="/admin/committees" replace />} />
         <Route path="committees" element={<CommitteeManager />} />
         <Route path="events" element={<EventsManager />} />
         <Route path="banners" element={<BannerManager />} />

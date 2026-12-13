@@ -217,12 +217,6 @@ export function DoctorProfilePage() {
                   <span>Verification Pending</span>
                 </p>
               )}
-
-              {doctor.isBlockMember && (
-                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-white text-[#176b87] text-[10px] font-bold border border-[#176b87]/30">
-                  {t('blockMemberBadge')}{doctor.assignedBlock ? `: ${doctor.assignedBlock}` : ''}
-                </span>
-              )}
             </div>
           </div>
         </div>

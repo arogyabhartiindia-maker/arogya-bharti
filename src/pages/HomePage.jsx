@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Stethoscope, MapPin, Globe, Users, Calendar, Phone, Mail, Award, Building2, Layers, ArrowRight, ScrollText, ShieldCheck } from 'lucide-react';
 import {
@@ -18,6 +18,7 @@ import { Button } from '../components/Button';
 import { Loader } from '../components/Loader';
 import { useLanguage } from '../hooks/useLanguage';
 import { fetchLatestDoctors } from '../hooks/useDoctors';
+import { useCommittees } from '../hooks/useCommittees';
 import { useEvents } from '../hooks/useEvents';
 import { useNoticeSection, normalizeNoticeSectionItems, formatNoticePublishDate } from '../hooks/useNoticeSection';
 import { homeHighlightsContent, getLocalizedContent } from '../data/orgContent';
@@ -30,15 +31,19 @@ export function HomePage() {
   const { noticeSection } = useNoticeSection();
   const noticeSectionItems = normalizeNoticeSectionItems(noticeSection);
 
+  const { committeeMembers, loading: loadingCommittees } = useCommittees();
+
   const [verifiedDoctors, setVerifiedDoctors] = useState([]);
   const [loadingDoctors, setLoadingDoctors] = useState(true);
-  const [latestMembers, setLatestMembers] = useState([]);
-  const [loadingMembers, setLoadingMembers] = useState(true);
+
+  const latestBlockMembers = useMemo(
+    () => committeeMembers.filter((m) => m.level === 'block').slice(-4).reverse(),
+    [committeeMembers]
+  );
 
   useEffect(() => {
     let active = true;
     setLoadingDoctors(true);
-    setLoadingMembers(true);
 
     fetchLatestDoctors({ verificationStatus: 'VERIFIED', count: 10, orderByField: 'createdAt' })
       .then((list) => {
@@ -49,31 +54,6 @@ export function HomePage() {
       })
       .finally(() => {
         if (active) setLoadingDoctors(false);
-      });
-
-    fetchLatestDoctors({
-      verificationStatus: 'VERIFIED',
-      isBlockMember: true,
-      count: 4,
-      orderByField: 'memberAssignedAt',
-    })
-      .then(async (list) => {
-        if (list.length > 0) return list;
-        return fetchLatestDoctors({
-          verificationStatus: 'VERIFIED',
-          isBlockMember: true,
-          count: 4,
-          orderByField: 'createdAt',
-        });
-      })
-      .then((list) => {
-        if (active) setLatestMembers(list);
-      })
-      .catch(() => {
-        if (active) setLatestMembers([]);
-      })
-      .finally(() => {
-        if (active) setLoadingMembers(false);
       });
 
     return () => {
@@ -304,17 +284,17 @@ export function HomePage() {
             </span>
             <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[#123b5d] mt-2">
               {lang === 'bn'
-                ? 'কমিটি ও ব্লক সদস্যবৃন্দ'
+                ? 'সংগঠন ও কমিটি সমূহ'
                 : lang === 'hi'
-                ? 'समितियाँ एवं प्रखंड सदस्य'
-                : 'Committees & Block Members'}
+                ? 'संगठन एवं समितियाँ'
+                : 'Organisation Committees'}
             </h2>
             <p className="text-xs sm:text-sm text-[#607586] mt-1">
               {lang === 'bn'
-                ? 'জাতীয়, রাজ্য, জেলা কমিটি এবং ব্লক সদস্য তালিকা দেখুন'
+                ? 'জাতীয়, রাজ্য, জেলা এবং ব্লক কমিটি সমূহ দেখুন'
                 : lang === 'hi'
-                ? 'राष्ट्रीय, राज्य, जिला समितियाँ और प्रखंड सदस्य देखें'
-                : 'Visit National, State, District committees and Block Members'}
+                ? 'राष्ट्रीय, राज्य, जिला और प्रखंड समितियाँ देखें'
+                : 'Explore National, State, District, and Block committees'}
             </p>
           </div>
 
@@ -354,14 +334,14 @@ export function HomePage() {
                 Icon: Layers,
               },
               {
-                to: '/members',
-                title: t('navBlockMembers'),
+                to: '/organisation/block-committees',
+                title: t('navBlockCommittees'),
                 desc:
                   lang === 'bn'
-                    ? 'ব্লক পর্যায়ের নিবন্ধিত সদস্যবৃন্দ'
+                    ? 'ব্লক পর্যায়ের কমিটি ও পদাধিকারীবৃন্দ'
                     : lang === 'hi'
-                    ? 'प्रखंड स्तर के सत्यापित सदस्य'
-                    : 'Verified block-level practitioners',
+                    ? 'प्रखंड स्तर की समितियाँ एवं पदाधिकारी'
+                    : 'Block-level committees & office bearers',
                 Icon: Users,
               },
             ].map(({ to, title, desc, Icon }) => (
@@ -390,47 +370,29 @@ export function HomePage() {
             ))}
           </div>
 
-          {/* Latest Block Members Preview */}
-          {!loadingMembers && latestMembers.length > 0 && (
+          {/* Latest Block Committee Members Preview */}
+          {!loadingCommittees && latestBlockMembers.length > 0 && (
             <div className="mt-10 sm:mt-12 pt-8 border-t border-[#dce8ec]">
               <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-6">
                 <div>
                   <span className="text-xs font-black uppercase tracking-wider text-[#159a87]">
-                    {t('navBlockMembers')}
+                    {t('navBlockCommittees')}
                   </span>
                   <h3 className="text-xl sm:text-2xl font-extrabold text-[#123b5d] mt-1">
-                    {t('blockMembersTitle')}
+                    {t('blockCommitteeMembers')}
                   </h3>
                 </div>
-                <Link to="/members" className="shrink-0">
+                <Link to="/organisation/block-committees" className="shrink-0">
                   <Button variant="outline" size="sm">
-                    {t('viewAllMembers')} →
+                    {t('viewAllBlockCommittees')} →
                   </Button>
                 </Link>
               </div>
 
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
-                {latestMembers.map((doc) => {
-                  const displayName = doc.getDisplayName ? doc.getDisplayName(lang) : doc.displayName;
-                  const blockName = doc.assignedBlock || doc.block || '';
-                  const address = doc.getFormattedPermanentAddress
-                    ? doc.getFormattedPermanentAddress(lang)
-                    : doc.formattedPermanentAddress;
-                  return (
-                    <CommitteeMemberCard
-                      key={doc.id}
-                      member={{
-                        doctorId: doc.id,
-                        name: displayName,
-                        designation: `${blockName} ${t('blockMemberBadge')}`.trim(),
-                        photo: doc.photo,
-                        phone: doc.phone,
-                        email: doc.email,
-                        address,
-                      }}
-                    />
-                  );
-                })}
+                {latestBlockMembers.map((member) => (
+                  <CommitteeMemberCard key={member.id} member={member} />
+                ))}
               </div>
             </div>
           )}

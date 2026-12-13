@@ -66,12 +66,12 @@ export function Navbar() {
     {
       id: 'organisation',
       label: t('navOrganisation'),
-      matchPrefix: ['/organisation', '/members'],
+      matchPrefix: ['/organisation'],
       children: [
         { label: t('navNationalCommittee'), path: '/organisation/national-committee' },
         { label: t('navStateCommittees'), path: '/organisation/state-committees' },
         { label: t('navDistrictCommittees'), path: '/organisation/district-committees' },
-        { label: t('navBlockMembers'), path: '/members' },
+        { label: t('navBlockCommittees'), path: '/organisation/block-committees' },
       ],
     },
     {

@@ -53,7 +53,7 @@ export function CommitteeMemberCard({ member }) {
       ? linkedDoctor.getFormattedChamberAddress(lang)
       : '') ||
     member.address ||
-    [member.district, member.state].filter(Boolean).join(', ');
+    [member.block, member.district, member.state].filter(Boolean).join(', ');
 
   return (
     <div className="bg-white rounded-2xl border border-[#dce8ec] shadow-xs p-3 sm:p-5 flex flex-row gap-3 sm:gap-6 items-stretch hover:border-[#159a87]/60 transition-colors">

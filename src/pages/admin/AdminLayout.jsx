@@ -3,7 +3,6 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard,
   UserCheck,
-  Users,
   Building2,
   CalendarDays,
   Image as ImageIcon,
@@ -42,11 +41,6 @@ export function AdminLayout() {
       to: '/admin/doctors',
       label: 'Doctor Verifications',
       icon: UserCheck,
-    },
-    {
-      to: '/admin/members',
-      label: 'Block Members',
-      icon: Users,
     },
     {
       to: '/admin/committees',

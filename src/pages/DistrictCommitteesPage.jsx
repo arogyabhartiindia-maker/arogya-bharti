@@ -223,10 +223,10 @@ export function DistrictCommitteesPage() {
               {t('navDistrictCommittees')}
             </Link>
             <Link
-              to="/members"
+              to="/organisation/block-committees"
               className="px-4 py-2 rounded-lg text-xs font-bold bg-white/10 text-white hover:bg-white/20 transition-colors"
             >
-              {t('navBlockMembers')}
+              {t('navBlockCommittees')}
             </Link>
           </div>
         </div>
@@ -475,7 +475,7 @@ export function DistrictCommitteesPage() {
                   {modalDistrict.blocks.map((blk) => (
                     <Link
                       key={blk}
-                      to={`/members?state=${encodeURIComponent(
+                      to={`/organisation/block-committees?state=${encodeURIComponent(
                         modalDistrict.stateName
                       )}&district=${encodeURIComponent(
                         modalDistrict.name
