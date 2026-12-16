@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import {
   Stethoscope,
   Upload,
@@ -24,6 +24,8 @@ import {
   EyeOff
 } from 'lucide-react';
 import { Button } from '../components/Button';
+import { Loader } from '../components/Loader';
+import { getAuthenticatedHomePath } from '../components/GuestRoute';
 import { uploadIfLocal } from '../services/imagekit';
 import { compressImage } from '../utils/imageCompressor';
 import { useDoctors } from '../hooks/useDoctors';
@@ -35,7 +37,7 @@ import { useGeoData } from '../hooks/useGeoData';
 export function DoctorRegisterPage() {
   const { lang, t } = useLanguage();
   const { registerDoctor } = useDoctors();
-  const { loginAsDoctor } = useAuth();
+  const { currentUser, currentDoctor, isAdmin, authLoading, loginAsDoctor } = useAuth();
   const { qrSettings, effectiveQrUrl, generatedQrUrl } = usePaymentQr();
   const { statesList, getDistrictsForState, getBlocksForDistrict } = useGeoData();
 
@@ -362,6 +364,21 @@ export function DoctorRegisterPage() {
       setIsSubmitting(false);
     }
   };
+
+  // Wait for auth state resolution before deciding whether to redirect
+  // (skip redirect while actively submitting or displaying the post-registration card)
+  if (authLoading && !isSubmitting && !registeredDoctor) {
+    return <Loader fullScreen size="lg" text="Checking session..." />;
+  }
+
+  if ((currentUser || currentDoctor) && !isSubmitting && !registeredDoctor) {
+    return (
+      <Navigate
+        to={getAuthenticatedHomePath(currentUser, currentDoctor, isAdmin)}
+        replace
+      />
+    );
+  }
 
   // Success view with Instant Verifiable Digital Card
   if (registeredDoctor) {

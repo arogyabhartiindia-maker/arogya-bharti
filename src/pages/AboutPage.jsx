@@ -14,11 +14,14 @@ import {
   ScrollText,
 } from 'lucide-react';
 import { useLanguage } from '../hooks/useLanguage';
+import { useAuth } from '../hooks/useAuth';
 import { Button } from '../components/Button';
 import { aboutUsContent, getLocalizedContent } from '../data/orgContent';
 
 export function AboutPage() {
   const { lang, t } = useLanguage();
+  const { currentUser, currentDoctor } = useAuth();
+  const isLoggedIn = Boolean(currentUser || currentDoctor);
   const content = getLocalizedContent(aboutUsContent, lang);
 
   const visionIcons = [HeartPulse, BookOpen, Lock];
@@ -192,11 +195,13 @@ export function AboutPage() {
                     {t('navPhilosophy')}
                   </Button>
                 </Link>
-                <Link to="/register-doctor">
-                  <Button variant="outline" size="sm" icon={Stethoscope} className="bg-white">
-                    {t('doctorRegister')}
-                  </Button>
-                </Link>
+                {!isLoggedIn && (
+                  <Link to="/register-doctor">
+                    <Button variant="outline" size="sm" icon={Stethoscope} className="bg-white">
+                      {t('doctorRegister')}
+                    </Button>
+                  </Link>
+                )}
               </div>
             </div>
 

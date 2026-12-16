@@ -25,6 +25,7 @@ export function Navbar() {
   const [mobileAccordion, setMobileAccordion] = useState(null);
   const { lang, setLang, t } = useLanguage();
   const { currentUser, currentDoctor, logout } = useAuth();
+  const isLoggedIn = Boolean(currentUser || currentDoctor);
   const { noticeSettings } = useNoticeTicker();
   const tickerMarqueeItems = buildMarqueeItems(normalizeTickerItems(noticeSettings));
   const location = useLocation();
@@ -80,10 +81,19 @@ export function Navbar() {
       matchPrefix: ['/doctors', '/register-doctor', '/login'],
       children: [
         { label: t('navDoctorsDirectory'), path: '/doctors' },
-        { label: t('doctorRegister'), path: '/register-doctor' },
-        ...(currentDoctor
-          ? [{ label: t('myProfile'), path: `/doctors/${currentDoctor.id}` }]
-          : [{ label: t('signIn'), path: '/login' }]),
+        ...(isLoggedIn
+          ? [
+              ...(currentDoctor
+                ? [{ label: t('myProfile'), path: `/doctors/${currentDoctor.id}` }]
+                : []),
+              ...(currentUser?.isAdmin
+                ? [{ label: 'Admin Desk', path: '/admin' }]
+                : []),
+            ]
+          : [
+              { label: t('doctorRegister'), path: '/register-doctor' },
+              { label: t('signIn'), path: '/login' },
+            ]),
       ],
     },
     {
@@ -316,7 +326,15 @@ export function Navbar() {
                   <UserCheck className="w-3.5 h-3.5" />
                   <span>{t('myProfile')}</span>
                 </Link>
-              ) : (
+              ) : currentUser?.isAdmin ? (
+                <Link
+                  to="/admin"
+                  className="h-9 px-4 rounded-md bg-[#f2b84b] hover:bg-[#e5a835] text-[#123b5d] text-xs font-black uppercase tracking-wide inline-flex items-center gap-1.5 shadow-xs transition-colors whitespace-nowrap"
+                >
+                  <ShieldCheck className="w-3.5 h-3.5" />
+                  <span>Admin Desk</span>
+                </Link>
+              ) : !isLoggedIn ? (
                 <Link
                   to="/register-doctor"
                   className="h-9 px-4 rounded-md bg-[#f2b84b] hover:bg-[#e5a835] text-[#123b5d] text-xs font-black uppercase tracking-wide inline-flex items-center gap-1.5 shadow-xs transition-colors whitespace-nowrap"
@@ -324,7 +342,7 @@ export function Navbar() {
                   <Stethoscope className="w-3.5 h-3.5" />
                   <span>{t('doctorRegister')}</span>
                 </Link>
-              )}
+              ) : null}
             </div>
 
             {/* Mobile (< lg): Hamburger Button */}

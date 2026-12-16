@@ -555,6 +555,10 @@ export function useDoctors() {
   const registerDoctor = async (rawForm) => {
     setLoading(true);
     try {
+      if (auth.currentUser) {
+        throw new Error('You are already signed in. Please sign out before registering a new account.');
+      }
+
       const email = String(rawForm.email || '').trim();
       const password = String(rawForm.password || '');
 

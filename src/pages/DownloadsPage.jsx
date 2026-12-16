@@ -1,10 +1,13 @@
 import { Link } from 'react-router-dom';
 import { FileText, CreditCard, ShieldCheck, Stethoscope, ArrowRight } from 'lucide-react';
 import { useLanguage } from '../hooks/useLanguage';
+import { useAuth } from '../hooks/useAuth';
 import { Button } from '../components/Button';
 
 export function DownloadsPage() {
   const { lang, t } = useLanguage();
+  const { currentUser, currentDoctor } = useAuth();
+  const isLoggedIn = Boolean(currentUser || currentDoctor);
 
   const resources = [
     {
@@ -21,8 +24,8 @@ export function DownloadsPage() {
           : lang === 'hi'
           ? 'आवश्यक दस्तावेज़, फोटो, पता और सत्यापन प्रक्रिया की पूरी जानकारी।'
           : 'Step-by-step instructions on required documents, photo upload, and verification workflow.',
-      actionLabel: t('doctorRegister'),
-      to: '/register-doctor',
+      actionLabel: isLoggedIn ? null : t('doctorRegister'),
+      to: isLoggedIn ? null : '/register-doctor',
     },
     {
       icon: CreditCard,
@@ -38,8 +41,8 @@ export function DownloadsPage() {
           : lang === 'hi'
           ? 'सत्यापित सदस्य अपने प्रोफ़ाइल में लॉगिन करके डिजिटल पहचान पत्र प्रिंट या सहेज सकते हैं।'
           : 'Verified practitioners can log in to their profile to view and print their official CR80 Digital ID Card.',
-      actionLabel: t('signIn'),
-      to: '/login',
+      actionLabel: currentDoctor ? t('myProfile') : isLoggedIn ? null : t('signIn'),
+      to: currentDoctor ? `/doctors/${currentDoctor.id}` : isLoggedIn ? null : '/login',
     },
     {
       icon: ShieldCheck,
@@ -108,13 +111,15 @@ export function DownloadsPage() {
                   <h2 className="text-lg font-black text-[#123b5d]">{item.title}</h2>
                   <p className="text-sm text-[#607586] mt-2 leading-relaxed">{item.desc}</p>
                 </div>
-                <div className="mt-6 pt-4 border-t border-[#dce8ec]">
-                  <Link to={item.to}>
-                    <Button variant="outline" size="sm" icon={ArrowRight}>
-                      {item.actionLabel}
-                    </Button>
-                  </Link>
-                </div>
+                {item.to && item.actionLabel && (
+                  <div className="mt-6 pt-4 border-t border-[#dce8ec]">
+                    <Link to={item.to}>
+                      <Button variant="outline" size="sm" icon={ArrowRight}>
+                        {item.actionLabel}
+                      </Button>
+                    </Link>
+                  </div>
+                )}
               </div>
             );
           })}

@@ -3,11 +3,14 @@ import { Link } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, Stethoscope, ShieldCheck } from 'lucide-react';
 import { useLanguage } from '../hooks/useLanguage';
 import { useBanners } from '../hooks/useBanners';
+import { useAuth } from '../hooks/useAuth';
 import { Button } from './Button';
 
 export function HeroSlider() {
   const { t } = useLanguage();
   const { activeBanners } = useBanners();
+  const { currentUser, currentDoctor } = useAuth();
+  const isLoggedIn = Boolean(currentUser || currentDoctor);
   const [currentSlide, setCurrentSlide] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const slideTimer = useRef(null);
@@ -56,11 +59,13 @@ export function HeroSlider() {
 
         {/* Action Buttons */}
         <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 mt-2.5 sm:mt-3">
-          <Link to="/register-doctor">
-            <Button variant="primary" size="sm" icon={Stethoscope} className="shadow-md shadow-[#159a87]/20 text-xs sm:text-sm">
-              {t('doctorRegister')}
-            </Button>
-          </Link>
+          {!isLoggedIn && (
+            <Link to="/register-doctor">
+              <Button variant="primary" size="sm" icon={Stethoscope} className="shadow-md shadow-[#159a87]/20 text-xs sm:text-sm">
+                {t('doctorRegister')}
+              </Button>
+            </Link>
+          )}
           <Link to="/doctors">
             <Button variant="outline" size="sm" icon={ShieldCheck} className="text-xs sm:text-sm">
               {t('doctors')}

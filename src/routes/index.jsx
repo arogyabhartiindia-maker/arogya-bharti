@@ -21,6 +21,7 @@ import { NotFoundPage } from '../pages/NotFoundPage';
 
 // Admin Portal Imports
 import { AdminRoute } from '../components/AdminRoute';
+import { GuestRoute } from '../components/GuestRoute';
 import { AdminLayout } from '../pages/admin/AdminLayout';
 import { AdminDashboard } from '../pages/admin/AdminDashboard';
 import { DoctorVerification } from '../pages/admin/DoctorVerification';
@@ -45,7 +46,14 @@ export function AppRoutes() {
       <Route path="/members" element={<MembersRedirect />} />
       <Route path="/doctors/:id" element={<DoctorProfilePage />} />
       <Route path="/register-doctor" element={<DoctorRegisterPage />} />
-      <Route path="/login" element={<DoctorLoginPage />} />
+      <Route
+        path="/login"
+        element={
+          <GuestRoute>
+            <DoctorLoginPage />
+          </GuestRoute>
+        }
+      />
       <Route path="/events" element={<EventsPage />} />
       <Route path="/events/:id" element={<EventDetailPage />} />
 

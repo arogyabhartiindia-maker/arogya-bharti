@@ -17,6 +17,7 @@ import { PhotoGalleryModal } from '../components/PhotoGalleryModal';
 import { Button } from '../components/Button';
 import { Loader } from '../components/Loader';
 import { useLanguage } from '../hooks/useLanguage';
+import { useAuth } from '../hooks/useAuth';
 import { fetchLatestDoctors } from '../hooks/useDoctors';
 import { useCommittees, sortCommitteeMembers } from '../hooks/useCommittees';
 import { useEvents } from '../hooks/useEvents';
@@ -25,6 +26,8 @@ import { homeHighlightsContent, getLocalizedContent } from '../data/orgContent';
 
 export function HomePage() {
   const { lang, t } = useLanguage();
+  const { currentUser, currentDoctor } = useAuth();
+  const isLoggedIn = Boolean(currentUser || currentDoctor);
   const homeHighlights = getLocalizedContent(homeHighlightsContent, lang);
   const location = useLocation();
   const { events, pastEvents, currentEvents, upcomingEvents, loading: loadingEvents } = useEvents();
@@ -263,13 +266,15 @@ export function HomePage() {
                 </div>
               </div>
 
-              <div className="pt-2 flex flex-col sm:flex-row gap-3">
-                <Link to="/register-doctor" className="w-full">
-                  <Button variant="primary" size="md" icon={Stethoscope} className="w-full justify-center">
-                    {t('doctorRegister')}
-                  </Button>
-                </Link>
-              </div>
+              {!isLoggedIn && (
+                <div className="pt-2 flex flex-col sm:flex-row gap-3">
+                  <Link to="/register-doctor" className="w-full">
+                    <Button variant="primary" size="md" icon={Stethoscope} className="w-full justify-center">
+                      {t('doctorRegister')}
+                    </Button>
+                  </Link>
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -520,11 +525,13 @@ export function HomePage() {
             </div>
 
             <div className="hidden md:flex md:flex-wrap md:items-center md:gap-3 shrink-0">
-              <Link to="/register-doctor">
-                <Button variant="primary" size="md" icon={Stethoscope}>
-                  {t('registerDoctorNow')}
-                </Button>
-              </Link>
+              {!isLoggedIn && (
+                <Link to="/register-doctor">
+                  <Button variant="primary" size="md" icon={Stethoscope}>
+                    {t('registerDoctorNow')}
+                  </Button>
+                </Link>
+              )}
               <Link to="/doctors">
                 <Button variant="outline" size="md">
                   {t('allDoctors')} →
@@ -544,11 +551,13 @@ export function HomePage() {
                   ? 'चिकित्सक पंजीकरण प्रगति पर है। क्या आप एक स्थानीय चिकित्सा व्यवसायी हैं?'
                   : 'Practitioner registrations are currently underway. Are you a local medical practitioner?'}
               </p>
-              <Link to="/register-doctor" className="inline-block">
-                <Button variant="primary" size="sm" icon={Stethoscope}>
-                  {t('registerDoctorNow')}
-                </Button>
-              </Link>
+              {!isLoggedIn && (
+                <Link to="/register-doctor" className="inline-block">
+                  <Button variant="primary" size="sm" icon={Stethoscope}>
+                    {t('registerDoctorNow')}
+                  </Button>
+                </Link>
+              )}
             </div>
           ) : (
             <div className="bg-white rounded-2xl border border-[#dce8ec] shadow-xs p-3.5 sm:p-5 w-full sm:w-fit sm:max-w-full">
@@ -561,11 +570,13 @@ export function HomePage() {
           )}
 
           <div className="mt-6 flex flex-col sm:flex-row sm:flex-wrap items-center gap-3 md:hidden">
-            <Link to="/register-doctor" className="w-full sm:w-auto">
-              <Button variant="primary" size="md" icon={Stethoscope} className="w-full sm:w-auto">
-                {t('registerDoctorNow')}
-              </Button>
-            </Link>
+            {!isLoggedIn && (
+              <Link to="/register-doctor" className="w-full sm:w-auto">
+                <Button variant="primary" size="md" icon={Stethoscope} className="w-full sm:w-auto">
+                  {t('registerDoctorNow')}
+                </Button>
+              </Link>
+            )}
             <Link to="/doctors" className="w-full sm:w-auto">
               <Button variant="outline" size="md" className="w-full sm:w-auto">
                 {t('allDoctors')} →
@@ -639,11 +650,13 @@ export function HomePage() {
               </ul>
 
               <div className="pt-3 flex flex-wrap gap-3">
-                <Link to="/register-doctor" className="w-full sm:w-auto">
-                  <Button variant="primary" size="md" icon={Stethoscope} className="w-full sm:w-auto">
-                    {t('registerDoctorNow')}
-                  </Button>
-                </Link>
+                {!isLoggedIn && (
+                  <Link to="/register-doctor" className="w-full sm:w-auto">
+                    <Button variant="primary" size="md" icon={Stethoscope} className="w-full sm:w-auto">
+                      {t('registerDoctorNow')}
+                    </Button>
+                  </Link>
+                )}
                 <Link to="/about" className="w-full sm:w-auto">
                   <Button variant="outline" size="md" icon={ArrowRight} className="w-full sm:w-auto">
                     {t('navAboutOrg')}
@@ -843,16 +856,18 @@ export function HomePage() {
             </p>
           </div>
           <div className="shrink-0 flex flex-col sm:flex-row gap-3 w-full md:w-auto">
-            <Link to="/register-doctor" className="w-full sm:w-auto">
-              <Button
-                variant="gold"
-                size="lg"
-                icon={Stethoscope}
-                className="w-full sm:w-auto"
-              >
-                {t('doctorRegister')}
-              </Button>
-            </Link>
+            {!isLoggedIn && (
+              <Link to="/register-doctor" className="w-full sm:w-auto">
+                <Button
+                  variant="gold"
+                  size="lg"
+                  icon={Stethoscope}
+                  className="w-full sm:w-auto"
+                >
+                  {t('doctorRegister')}
+                </Button>
+              </Link>
+            )}
             <Link to="/doctors" className="w-full sm:w-auto">
               <Button
                 variant="outline"

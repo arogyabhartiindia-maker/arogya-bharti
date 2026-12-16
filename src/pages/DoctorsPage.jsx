@@ -4,6 +4,7 @@ import { Search, Filter, Stethoscope, Users } from 'lucide-react';
 import { usePaginatedDoctors } from '../hooks/useDoctors';
 import { useGeoData } from '../hooks/useGeoData';
 import { useLanguage } from '../hooks/useLanguage';
+import { useAuth } from '../hooks/useAuth';
 import { DoctorCard } from '../components/DoctorCard';
 import { Button } from '../components/Button';
 import { Loader } from '../components/Loader';
@@ -11,6 +12,8 @@ import { PaginationBar } from '../components/PaginationBar';
 
 export function DoctorsPage() {
   const { lang, t } = useLanguage();
+  const { currentUser, currentDoctor } = useAuth();
+  const isLoggedIn = Boolean(currentUser || currentDoctor);
   const { statesList } = useGeoData();
   const [searchParams, setSearchParams] = useSearchParams();
   const selectedState = searchParams.get('state') || 'ALL';
@@ -73,11 +76,13 @@ export function DoctorsPage() {
           </p>
         </div>
 
-        <Link to="/register-doctor" className="w-full sm:w-auto">
-          <Button variant="primary" size="md" icon={Stethoscope} className="w-full sm:w-auto">
-            {t('doctorRegister')}
-          </Button>
-        </Link>
+        {!isLoggedIn && (
+          <Link to="/register-doctor" className="w-full sm:w-auto">
+            <Button variant="primary" size="md" icon={Stethoscope} className="w-full sm:w-auto">
+              {t('doctorRegister')}
+            </Button>
+          </Link>
+        )}
       </div>
 
       {/* Filter and Search Bar */}

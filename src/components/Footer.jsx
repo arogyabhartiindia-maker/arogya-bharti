@@ -1,9 +1,12 @@
 import { Link } from 'react-router-dom';
 import { useLanguage } from '../hooks/useLanguage';
+import { useAuth } from '../hooks/useAuth';
 import { SOCIAL_LINKS } from './SocialIcons';
 
 export function Footer() {
   const { t } = useLanguage();
+  const { currentUser, currentDoctor } = useAuth();
+  const isLoggedIn = Boolean(currentUser || currentDoctor);
   const currentYear = new Date().getFullYear();
 
   return (
@@ -49,11 +52,13 @@ export function Footer() {
                   {t('events')}
                 </Link>
               </li>
-              <li>
-                <Link to="/register-doctor" className="hover:text-white hover:underline transition-colors">
-                  {t('doctorRegister')}
-                </Link>
-              </li>
+              {!isLoggedIn && (
+                <li>
+                  <Link to="/register-doctor" className="hover:text-white hover:underline transition-colors">
+                    {t('doctorRegister')}
+                  </Link>
+                </li>
+              )}
               <li>
                 <Link to="/about" className="hover:text-white hover:underline transition-colors">
                   {t('about')}
