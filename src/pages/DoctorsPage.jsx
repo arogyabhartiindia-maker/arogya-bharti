@@ -1,7 +1,8 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Search, Filter, Stethoscope, Users } from 'lucide-react';
 import { usePaginatedDoctors } from '../hooks/useDoctors';
+import { useGeoData } from '../hooks/useGeoData';
 import { useLanguage } from '../hooks/useLanguage';
 import { DoctorCard } from '../components/DoctorCard';
 import { Button } from '../components/Button';
@@ -10,16 +11,10 @@ import { PaginationBar } from '../components/PaginationBar';
 
 export function DoctorsPage() {
   const { lang, t } = useLanguage();
+  const { statesList } = useGeoData();
   const [searchParams, setSearchParams] = useSearchParams();
-  const urlState = searchParams.get('state') || 'ALL';
+  const selectedState = searchParams.get('state') || 'ALL';
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedState, setSelectedState] = useState(urlState);
-
-  // Sync state if URL search query changes
-  useEffect(() => {
-    const s = searchParams.get('state');
-    setSelectedState(s || 'ALL');
-  }, [searchParams]);
 
   const filters = useMemo(
     () => ({
@@ -44,20 +39,15 @@ export function DoctorsPage() {
     includeSensitiveSearch: false,
   });
 
-  const states = [
-    { key: 'ALL', label: t('allStates') },
-    { key: 'West Bengal', label: lang === 'bn' ? 'পশ্চিমবঙ্গ' : lang === 'hi' ? 'पश्चिम बंगाल' : 'West Bengal' },
-    { key: 'Uttar Pradesh', label: lang === 'bn' ? 'উত্তরপ্রদেশ' : lang === 'hi' ? 'उत्तर प्रदेश' : 'Uttar Pradesh' },
-    { key: 'Maharashtra', label: lang === 'bn' ? 'মহারাষ্ট্র' : lang === 'hi' ? 'महाराष्ट्र' : 'Maharashtra' },
-    { key: 'Bihar', label: lang === 'bn' ? 'বিহার' : lang === 'hi' ? 'बिहार' : 'Bihar' },
-    { key: 'Delhi', label: lang === 'bn' ? 'দিল্লি' : lang === 'hi' ? 'दिल्ली' : 'Delhi' },
-    { key: 'Gujarat', label: lang === 'bn' ? 'গুজরাট' : lang === 'hi' ? 'गुजरात' : 'Gujarat' },
-    { key: 'Rajasthan', label: lang === 'bn' ? 'রাজস্থান' : lang === 'hi' ? 'राजस्थान' : 'Rajasthan' },
-    { key: 'Others', label: lang === 'bn' ? 'অন্যান্য' : lang === 'hi' ? 'अन्य' : 'Others' },
-  ];
+  const stateOptions = useMemo(() => {
+    const sorted = [...statesList].sort((a, b) => a.localeCompare(b));
+    if (selectedState && selectedState !== 'ALL' && !sorted.includes(selectedState)) {
+      sorted.push(selectedState);
+    }
+    return sorted;
+  }, [statesList, selectedState]);
 
   const handleSelectState = (stKey) => {
-    setSelectedState(stKey);
     if (stKey === 'ALL') {
       const nextParams = new URLSearchParams(searchParams);
       nextParams.delete('state');
@@ -104,25 +94,24 @@ export function DoctorsPage() {
           />
         </div>
 
-        {/* State Filter Buttons */}
-        <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto w-full md:w-auto pb-1 md:pb-0">
+        {/* Dynamic State Filter Dropdown */}
+        <div className="flex items-center gap-2 w-full md:w-auto">
           <span className="text-xs font-bold text-[#607586] flex items-center gap-1 shrink-0">
             <Filter className="w-3.5 h-3.5" />
             <span>{t('filterState')}</span>
           </span>
-          {states.map((st) => (
-            <button
-              key={st.key}
-              onClick={() => handleSelectState(st.key)}
-              className={`px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
-                selectedState === st.key
-                  ? 'bg-[#159a87] text-white shadow-xs'
-                  : 'bg-[#eef7f8] text-[#123b5d] hover:bg-[#dce8ec]'
-              }`}
-            >
-              {st.label}
-            </button>
-          ))}
+          <select
+            value={selectedState}
+            onChange={(e) => handleSelectState(e.target.value)}
+            className="w-full md:w-64 px-3 py-2.5 text-xs sm:text-sm font-bold rounded-xl border border-[#dce8ec] bg-[#eef7f8] text-[#123b5d] focus:outline-hidden focus:ring-2 focus:ring-[#159a87]/30 focus:border-[#159a87] cursor-pointer"
+          >
+            <option value="ALL">{t('allStates')}</option>
+            {stateOptions.map((st) => (
+              <option key={st} value={st}>
+                {st}
+              </option>
+            ))}
+          </select>
         </div>
       </div>
 

@@ -13,6 +13,7 @@ import {
   X,
   QrCode,
   Megaphone,
+  MapPin,
 } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 
@@ -46,6 +47,11 @@ export function AdminLayout() {
       to: '/admin/committees',
       label: 'Committees',
       icon: Building2,
+    },
+    {
+      to: '/admin/locations',
+      label: 'States & Blocks',
+      icon: MapPin,
     },
     {
       to: '/admin/events',

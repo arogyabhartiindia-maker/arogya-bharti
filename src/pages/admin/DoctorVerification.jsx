@@ -23,9 +23,10 @@ import { Loader } from '../../components/Loader';
 import { PaginationBar } from '../../components/PaginationBar';
 import { DoctorDossierModal } from './DoctorDossierModal';
 import { DoctorIdCard } from '../../components/DoctorIdCard';
-import { GEO_DATA } from '../../data/geoData';
+import { useGeoData } from '../../hooks/useGeoData';
 
 export function DoctorVerification() {
+  const { geoData } = useGeoData();
   const { verifyDoctor, rejectDoctor, deleteDoctor } = useDoctors();
   const { currentUser } = useAuth();
 
@@ -158,35 +159,35 @@ export function DoctorVerification() {
     }, 150);
   };
 
-  // Available States from GEO_DATA + loaded page
+  // Available States from dynamic geoData + loaded page
   const availableStates = useMemo(() => {
-    const geoStates = Object.keys(GEO_DATA || {});
+    const geoStates = Object.keys(geoData || {});
     const docStates = filteredDoctors.map((d) => d.state).filter(Boolean);
     return Array.from(new Set([...geoStates, ...docStates])).sort();
-  }, [filteredDoctors]);
+  }, [geoData, filteredDoctors]);
 
   // Available Districts based on selected state
   const availableDistricts = useMemo(() => {
     if (stateFilter !== 'ALL') {
-      const geoDists = GEO_DATA[stateFilter] ? Object.keys(GEO_DATA[stateFilter]) : [];
+      const geoDists = geoData[stateFilter] ? Object.keys(geoData[stateFilter]) : [];
       const docDists = filteredDoctors
         .filter((d) => d.state === stateFilter)
         .map((d) => d.district)
         .filter(Boolean);
       return Array.from(new Set([...geoDists, ...docDists])).sort();
     }
-    const geoDists = Object.values(GEO_DATA || {}).flatMap((distMap) => Object.keys(distMap || {}));
+    const geoDists = Object.values(geoData || {}).flatMap((distMap) => Object.keys(distMap || {}));
     const docDists = filteredDoctors.map((d) => d.district).filter(Boolean);
     return Array.from(new Set([...geoDists, ...docDists])).sort();
-  }, [filteredDoctors, stateFilter]);
+  }, [geoData, filteredDoctors, stateFilter]);
 
   // Available Blocks based on selected state & district
   const availableBlocks = useMemo(() => {
     let geoBlocks = [];
-    if (stateFilter !== 'ALL' && distFilter !== 'ALL' && GEO_DATA[stateFilter]?.[distFilter]) {
-      geoBlocks = GEO_DATA[stateFilter][distFilter];
-    } else if (stateFilter !== 'ALL' && GEO_DATA[stateFilter]) {
-      geoBlocks = Object.values(GEO_DATA[stateFilter]).flat();
+    if (stateFilter !== 'ALL' && distFilter !== 'ALL' && geoData[stateFilter]?.[distFilter]) {
+      geoBlocks = geoData[stateFilter][distFilter];
+    } else if (stateFilter !== 'ALL' && geoData[stateFilter]) {
+      geoBlocks = Object.values(geoData[stateFilter]).flat();
     }
     const docBlocks = filteredDoctors
       .filter((d) => {
@@ -197,7 +198,7 @@ export function DoctorVerification() {
       .map((d) => d.block)
       .filter(Boolean);
     return Array.from(new Set([...geoBlocks, ...docBlocks])).sort();
-  }, [filteredDoctors, stateFilter, distFilter]);
+  }, [geoData, filteredDoctors, stateFilter, distFilter]);
 
   // Filter change handlers with cascading resets
   const handleStateChange = (newState) => {

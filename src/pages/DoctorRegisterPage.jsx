@@ -30,19 +30,14 @@ import { useDoctors } from '../hooks/useDoctors';
 import { useAuth } from '../hooks/useAuth';
 import { useLanguage } from '../hooks/useLanguage';
 import { usePaymentQr } from '../hooks/usePaymentQr';
-import {
-  STATES_LIST,
-  getDistrictsForState,
-  getBlocksForDistrict,
-  findStateForDistrict,
-  findDistrictAndStateForBlock,
-} from '../data/geoData';
+import { useGeoData } from '../hooks/useGeoData';
 
 export function DoctorRegisterPage() {
   const { lang, t } = useLanguage();
   const { registerDoctor } = useDoctors();
   const { loginAsDoctor } = useAuth();
   const { qrSettings, effectiveQrUrl, generatedQrUrl } = usePaymentQr();
+  const { statesList, getDistrictsForState, getBlocksForDistrict } = useGeoData();
 
   // Initial Form State
   const [form, setForm] = useState({
@@ -100,10 +95,6 @@ export function DoctorRegisterPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [registeredDoctor, setRegisteredDoctor] = useState(null);
-  const [customPermDist, setCustomPermDist] = useState(false);
-  const [customPermBlock, setCustomPermBlock] = useState(false);
-  const [customChamberDist, setCustomChamberDist] = useState(false);
-  const [customChamberBlock, setCustomChamberBlock] = useState(false);
 
   const bloodGroups = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
 
@@ -149,6 +140,8 @@ export function DoctorRegisterPage() {
       const updatedPerm = {
         ...prev.permanentAddress,
         state: newState,
+        dist: '',
+        block: '',
       };
       return {
         ...prev,
@@ -160,12 +153,11 @@ export function DoctorRegisterPage() {
 
   // Handle Permanent Address District Change
   const handlePermDistChange = (newDist) => {
-    const deducedState = !form.permanentAddress.state ? findStateForDistrict(newDist) : form.permanentAddress.state;
     setForm((prev) => {
       const updatedPerm = {
         ...prev.permanentAddress,
         dist: newDist,
-        state: deducedState || prev.permanentAddress.state,
+        block: '',
       };
       return {
         ...prev,
@@ -177,13 +169,10 @@ export function DoctorRegisterPage() {
 
   // Handle Permanent Address Block Change
   const handlePermBlockChange = (newBlock) => {
-    const deduced = findDistrictAndStateForBlock(newBlock);
     setForm((prev) => {
       const updatedPerm = {
         ...prev.permanentAddress,
         block: newBlock,
-        dist: prev.permanentAddress.dist || deduced.dist,
-        state: prev.permanentAddress.state || deduced.state,
       };
       return {
         ...prev,
@@ -200,33 +189,31 @@ export function DoctorRegisterPage() {
       chamberAddress: {
         ...prev.chamberAddress,
         state: newState,
+        dist: '',
+        block: '',
       },
     }));
   };
 
   // Handle Chamber Address District Change
   const handleChamberDistChange = (newDist) => {
-    const deducedState = !form.chamberAddress.state ? findStateForDistrict(newDist) : form.chamberAddress.state;
     setForm((prev) => ({
       ...prev,
       chamberAddress: {
         ...prev.chamberAddress,
         dist: newDist,
-        state: deducedState || prev.chamberAddress.state,
+        block: '',
       },
     }));
   };
 
   // Handle Chamber Address Block Change
   const handleChamberBlockChange = (newBlock) => {
-    const deduced = findDistrictAndStateForBlock(newBlock);
     setForm((prev) => ({
       ...prev,
       chamberAddress: {
         ...prev.chamberAddress,
         block: newBlock,
-        dist: prev.chamberAddress.dist || deduced.dist,
-        state: prev.chamberAddress.state || deduced.state,
       },
     }));
   };
@@ -456,11 +443,21 @@ export function DoctorRegisterPage() {
   }
 
   // Active district & block lists for dynamic selectboxes
-  const permDistricts = getDistrictsForState(form.permanentAddress.state);
-  const permBlocks = getBlocksForDistrict(form.permanentAddress.state, form.permanentAddress.dist);
+  const permDistricts = form.permanentAddress.state
+    ? getDistrictsForState(form.permanentAddress.state)
+    : [];
+  const permBlocks =
+    form.permanentAddress.state && form.permanentAddress.dist
+      ? getBlocksForDistrict(form.permanentAddress.state, form.permanentAddress.dist)
+      : [];
 
-  const chamberDistricts = getDistrictsForState(form.chamberAddress.state);
-  const chamberBlocks = getBlocksForDistrict(form.chamberAddress.state, form.chamberAddress.dist);
+  const chamberDistricts = form.chamberAddress.state
+    ? getDistrictsForState(form.chamberAddress.state)
+    : [];
+  const chamberBlocks =
+    form.chamberAddress.state && form.chamberAddress.dist
+      ? getBlocksForDistrict(form.chamberAddress.state, form.chamberAddress.dist)
+      : [];
 
   return (
     <div className="py-6 sm:py-16 max-w-4xl mx-auto px-3 sm:px-6">
@@ -853,7 +850,7 @@ export function DoctorRegisterPage() {
                   className="w-full px-3 py-2.5 text-xs sm:text-sm bg-white border border-[#dce8ec] rounded-xl focus:outline-hidden focus:ring-2 focus:ring-[#159a87]/30 focus:border-[#159a87] cursor-pointer"
                 >
                   <option value="">{t('selectState')}</option>
-                  {STATES_LIST.map((st) => (
+                  {statesList.map((st) => (
                     <option key={st} value={st}>
                       {st}
                     </option>
@@ -868,36 +865,20 @@ export function DoctorRegisterPage() {
                 </label>
                 <select
                   required
-                  value={customPermDist ? '__other__' : form.permanentAddress.dist}
-                  onChange={(e) => {
-                    if (e.target.value === '__other__') {
-                      setCustomPermDist(true);
-                      updatePermField('dist', '');
-                    } else {
-                      setCustomPermDist(false);
-                      handlePermDistChange(e.target.value);
-                    }
-                  }}
-                  className="w-full px-3 py-2.5 text-xs sm:text-sm bg-white border border-[#dce8ec] rounded-xl focus:outline-hidden focus:ring-2 focus:ring-[#159a87]/30 focus:border-[#159a87] cursor-pointer"
+                  disabled={!form.permanentAddress.state}
+                  value={form.permanentAddress.dist}
+                  onChange={(e) => handlePermDistChange(e.target.value)}
+                  className="w-full px-3 py-2.5 text-xs sm:text-sm bg-white border border-[#dce8ec] rounded-xl focus:outline-hidden focus:ring-2 focus:ring-[#159a87]/30 focus:border-[#159a87] cursor-pointer disabled:bg-slate-50 disabled:text-slate-400 disabled:cursor-not-allowed"
                 >
-                  <option value="">{t('selectDist')}</option>
+                  <option value="">
+                    {form.permanentAddress.state ? t('selectDist') : t('selectState')}
+                  </option>
                   {permDistricts.map((d) => (
                     <option key={d} value={d}>
                       {d}
                     </option>
                   ))}
-                  <option value="__other__">{t('otherDistOption')}</option>
                 </select>
-                {customPermDist && (
-                  <input
-                    type="text"
-                    required
-                    placeholder={t('enterCustomDist')}
-                    value={form.permanentAddress.dist}
-                    onChange={(e) => updatePermField('dist', e.target.value)}
-                    className="mt-2 w-full px-3 py-2 text-xs sm:text-sm bg-white border border-[#159a87] rounded-xl focus:outline-hidden focus:ring-2 focus:ring-[#159a87]/30"
-                  />
-                )}
               </div>
 
               {/* Block (Selectbox) */}
@@ -907,36 +888,20 @@ export function DoctorRegisterPage() {
                 </label>
                 <select
                   required
-                  value={customPermBlock ? '__other__' : form.permanentAddress.block}
-                  onChange={(e) => {
-                    if (e.target.value === '__other__') {
-                      setCustomPermBlock(true);
-                      updatePermField('block', '');
-                    } else {
-                      setCustomPermBlock(false);
-                      handlePermBlockChange(e.target.value);
-                    }
-                  }}
-                  className="w-full px-3 py-2.5 text-xs sm:text-sm bg-white border border-[#dce8ec] rounded-xl focus:outline-hidden focus:ring-2 focus:ring-[#159a87]/30 focus:border-[#159a87] cursor-pointer"
+                  disabled={!form.permanentAddress.dist}
+                  value={form.permanentAddress.block}
+                  onChange={(e) => handlePermBlockChange(e.target.value)}
+                  className="w-full px-3 py-2.5 text-xs sm:text-sm bg-white border border-[#dce8ec] rounded-xl focus:outline-hidden focus:ring-2 focus:ring-[#159a87]/30 focus:border-[#159a87] cursor-pointer disabled:bg-slate-50 disabled:text-slate-400 disabled:cursor-not-allowed"
                 >
-                  <option value="">{t('selectBlock')}</option>
+                  <option value="">
+                    {form.permanentAddress.dist ? t('selectBlock') : t('selectDist')}
+                  </option>
                   {permBlocks.map((b) => (
                     <option key={b} value={b}>
                       {b}
                     </option>
                   ))}
-                  <option value="__other__">{t('otherBlockOption')}</option>
                 </select>
-                {customPermBlock && (
-                  <input
-                    type="text"
-                    required
-                    placeholder={t('enterCustomBlock')}
-                    value={form.permanentAddress.block}
-                    onChange={(e) => updatePermField('block', e.target.value)}
-                    className="mt-2 w-full px-3 py-2 text-xs sm:text-sm bg-white border border-[#159a87] rounded-xl focus:outline-hidden focus:ring-2 focus:ring-[#159a87]/30"
-                  />
-                )}
               </div>
 
               {/* PIN Code */}
@@ -1060,7 +1025,7 @@ export function DoctorRegisterPage() {
                   className="w-full px-3 py-2.5 text-xs sm:text-sm bg-white border border-[#dce8ec] rounded-xl focus:outline-hidden focus:ring-2 focus:ring-[#159a87]/30 focus:border-[#159a87] cursor-pointer disabled:bg-slate-50 disabled:text-slate-400"
                 >
                   <option value="">{t('selectState')}</option>
-                  {STATES_LIST.map((st) => (
+                  {statesList.map((st) => (
                     <option key={st} value={st}>
                       {st}
                     </option>
@@ -1075,46 +1040,20 @@ export function DoctorRegisterPage() {
                 </label>
                 <select
                   required
-                  disabled={form.sameAsPermanent}
-                  value={customChamberDist ? '__other__' : form.chamberAddress.dist}
-                  onChange={(e) => {
-                    if (e.target.value === '__other__') {
-                      setCustomChamberDist(true);
-                      setForm((prev) => ({
-                        ...prev,
-                        chamberAddress: { ...prev.chamberAddress, dist: '' },
-                      }));
-                    } else {
-                      setCustomChamberDist(false);
-                      handleChamberDistChange(e.target.value);
-                    }
-                  }}
-                  className="w-full px-3 py-2.5 text-xs sm:text-sm bg-white border border-[#dce8ec] rounded-xl focus:outline-hidden focus:ring-2 focus:ring-[#159a87]/30 focus:border-[#159a87] cursor-pointer disabled:bg-slate-50 disabled:text-slate-400"
+                  disabled={form.sameAsPermanent || !form.chamberAddress.state}
+                  value={form.chamberAddress.dist}
+                  onChange={(e) => handleChamberDistChange(e.target.value)}
+                  className="w-full px-3 py-2.5 text-xs sm:text-sm bg-white border border-[#dce8ec] rounded-xl focus:outline-hidden focus:ring-2 focus:ring-[#159a87]/30 focus:border-[#159a87] cursor-pointer disabled:bg-slate-50 disabled:text-slate-400 disabled:cursor-not-allowed"
                 >
-                  <option value="">{t('selectDist')}</option>
+                  <option value="">
+                    {form.chamberAddress.state ? t('selectDist') : t('selectState')}
+                  </option>
                   {chamberDistricts.map((d) => (
                     <option key={d} value={d}>
                       {d}
                     </option>
                   ))}
-                  <option value="__other__">{t('otherDistOption')}</option>
                 </select>
-                {customChamberDist && (
-                  <input
-                    type="text"
-                    required
-                    disabled={form.sameAsPermanent}
-                    placeholder={t('enterCustomDist')}
-                    value={form.chamberAddress.dist}
-                    onChange={(e) =>
-                      setForm((prev) => ({
-                        ...prev,
-                        chamberAddress: { ...prev.chamberAddress, dist: e.target.value },
-                      }))
-                    }
-                    className="mt-2 w-full px-3 py-2 text-xs sm:text-sm bg-white border border-[#159a87] rounded-xl focus:outline-hidden focus:ring-2 focus:ring-[#159a87]/30"
-                  />
-                )}
               </div>
 
               {/* Chamber Block (Selectbox) */}
@@ -1124,46 +1063,20 @@ export function DoctorRegisterPage() {
                 </label>
                 <select
                   required
-                  disabled={form.sameAsPermanent}
-                  value={customChamberBlock ? '__other__' : form.chamberAddress.block}
-                  onChange={(e) => {
-                    if (e.target.value === '__other__') {
-                      setCustomChamberBlock(true);
-                      setForm((prev) => ({
-                        ...prev,
-                        chamberAddress: { ...prev.chamberAddress, block: '' },
-                      }));
-                    } else {
-                      setCustomChamberBlock(false);
-                      handleChamberBlockChange(e.target.value);
-                    }
-                  }}
-                  className="w-full px-3 py-2.5 text-xs sm:text-sm bg-white border border-[#dce8ec] rounded-xl focus:outline-hidden focus:ring-2 focus:ring-[#159a87]/30 focus:border-[#159a87] cursor-pointer disabled:bg-slate-50 disabled:text-slate-400"
+                  disabled={form.sameAsPermanent || !form.chamberAddress.dist}
+                  value={form.chamberAddress.block}
+                  onChange={(e) => handleChamberBlockChange(e.target.value)}
+                  className="w-full px-3 py-2.5 text-xs sm:text-sm bg-white border border-[#dce8ec] rounded-xl focus:outline-hidden focus:ring-2 focus:ring-[#159a87]/30 focus:border-[#159a87] cursor-pointer disabled:bg-slate-50 disabled:text-slate-400 disabled:cursor-not-allowed"
                 >
-                  <option value="">{t('selectBlock')}</option>
+                  <option value="">
+                    {form.chamberAddress.dist ? t('selectBlock') : t('selectDist')}
+                  </option>
                   {chamberBlocks.map((b) => (
                     <option key={b} value={b}>
                       {b}
                     </option>
                   ))}
-                  <option value="__other__">{t('otherBlockOption')}</option>
                 </select>
-                {customChamberBlock && (
-                  <input
-                    type="text"
-                    required
-                    disabled={form.sameAsPermanent}
-                    placeholder={t('enterCustomBlock')}
-                    value={form.chamberAddress.block}
-                    onChange={(e) =>
-                      setForm((prev) => ({
-                        ...prev,
-                        chamberAddress: { ...prev.chamberAddress, block: e.target.value },
-                      }))
-                    }
-                    className="mt-2 w-full px-3 py-2 text-xs sm:text-sm bg-white border border-[#159a87] rounded-xl focus:outline-hidden focus:ring-2 focus:ring-[#159a87]/30"
-                  />
-                )}
               </div>
 
               {/* Chamber PIN Code */}

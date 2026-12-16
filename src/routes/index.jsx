@@ -25,6 +25,7 @@ import { AdminLayout } from '../pages/admin/AdminLayout';
 import { AdminDashboard } from '../pages/admin/AdminDashboard';
 import { DoctorVerification } from '../pages/admin/DoctorVerification';
 import { CommitteeManager } from '../pages/admin/CommitteeManager';
+import { LocationManager } from '../pages/admin/LocationManager';
 import { EventsManager } from '../pages/admin/EventsManager';
 import { BannerManager } from '../pages/admin/BannerManager';
 import { NoticeManager } from '../pages/admin/NoticeManager';
@@ -76,6 +77,7 @@ export function AppRoutes() {
         <Route path="doctors" element={<DoctorVerification />} />
         <Route path="members" element={<Navigate to="/admin/committees" replace />} />
         <Route path="committees" element={<CommitteeManager />} />
+        <Route path="locations" element={<LocationManager />} />
         <Route path="events" element={<EventsManager />} />
         <Route path="banners" element={<BannerManager />} />
         <Route path="notice" element={<NoticeManager />} />

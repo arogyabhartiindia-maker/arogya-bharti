@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { useEvents } from '../../hooks/useEvents';
 import { getEventStatus } from '../../models/EventModel';
-import { STATES_LIST, getDistrictsForState, getBlocksForDistrict } from '../../data/geoData';
+import { useGeoData } from '../../hooks/useGeoData';
 import { Button } from '../../components/Button';
 import { Loader } from '../../components/Loader';
 import { ImageUploader } from '../../components/ImageUploader';
@@ -28,6 +28,7 @@ import {
 } from '../../utils/youtubeUtils';
 
 export function EventsManager() {
+  const { statesList, getDistrictsForState, getBlocksForDistrict } = useGeoData();
   const { events, pastEvents, currentEvents, upcomingEvents, loading, addEvent, updateEvent, deleteEvent } = useEvents();
 
   const [filterType, setFilterType] = useState('ALL'); // 'ALL' | 'CURRENT' | 'UPCOMING' | 'PAST'
@@ -570,9 +571,12 @@ export function EventsManager() {
                       className="w-full p-2.5 rounded-xl border border-[#dce8ec] bg-white focus:ring-2 focus:ring-[#159a87]"
                     >
                       <option value="">Select State</option>
-                      {STATES_LIST.map((st) => (
+                      {statesList.map((st) => (
                         <option key={st} value={st}>{st}</option>
                       ))}
+                      {!statesList.includes(form.state) && form.state && (
+                        <option value={form.state}>{form.state}</option>
+                      )}
                     </select>
                   </div>
 

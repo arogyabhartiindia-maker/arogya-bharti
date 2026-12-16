@@ -176,50 +176,109 @@ export const GEO_DATA = {
   },
   "Puducherry": {
     "Puducherry": ["Puducherry Municipality", "Ozhukarai", "Villianur"]
-  },
-  "Other State": {
-    "General District": ["Central Block", "East Block", "West Block", "North Block", "South Block", "Other Block / Municipality"]
   }
 };
 
+const DISALLOWED_LOCATION_NAMES = new Set(['other', 'others', 'other state', '__other__']);
+
+export function cleanLocationName(value) {
+  return String(value || '').trim().replace(/\s+/g, ' ');
+}
+
+export function isDisallowedLocationName(value) {
+  return DISALLOWED_LOCATION_NAMES.has(cleanLocationName(value).toLowerCase());
+}
+
+/**
+ * Normalizes a nested `{ [state]: { [district]: string[] } }` object by trimming
+ * names and deduplicating entries case-insensitively while preserving casing.
+ */
+export function normalizeGeoData(raw) {
+  if (!raw || typeof raw !== 'object') return {};
+  const normalized = {};
+  const seenStates = new Set();
+
+  Object.entries(raw).forEach(([rawState, distMap]) => {
+    const state = cleanLocationName(rawState);
+    if (!state || isDisallowedLocationName(state)) return;
+    const stateKey = state.toLowerCase();
+    if (seenStates.has(stateKey)) return;
+    seenStates.add(stateKey);
+
+    const nextDists = {};
+    const seenDists = new Set();
+    if (distMap && typeof distMap === 'object') {
+      Object.entries(distMap).forEach(([rawDist, rawBlocks]) => {
+        const dist = cleanLocationName(rawDist);
+        if (!dist || isDisallowedLocationName(dist)) return;
+        const distKey = dist.toLowerCase();
+        if (seenDists.has(distKey)) return;
+        seenDists.add(distKey);
+
+        const nextBlocks = [];
+        const seenBlocks = new Set();
+        if (Array.isArray(rawBlocks)) {
+          rawBlocks.forEach((rawBlock) => {
+            const block = cleanLocationName(rawBlock);
+            if (!block || isDisallowedLocationName(block)) return;
+            const blockKey = block.toLowerCase();
+            if (seenBlocks.has(blockKey)) return;
+            seenBlocks.add(blockKey);
+            nextBlocks.push(block);
+          });
+        }
+        nextDists[dist] = nextBlocks;
+      });
+    }
+    normalized[state] = nextDists;
+  });
+
+  return normalized;
+}
+
 export const STATES_LIST = Object.keys(GEO_DATA);
 
+export function getStatesList(geoData = GEO_DATA) {
+  return Object.keys(geoData || {});
+}
+
 // Get districts for a given state; if no state given, returns all districts across states
-export function getDistrictsForState(state) {
-  if (state && GEO_DATA[state]) {
-    return Object.keys(GEO_DATA[state]);
+export function getDistrictsForState(state, geoData = GEO_DATA) {
+  const source = geoData || GEO_DATA;
+  if (state && source[state]) {
+    return Object.keys(source[state]);
   }
-  // Return all unique districts across all states (WB first)
   const allDistricts = [];
-  for (const st of STATES_LIST) {
-    if (GEO_DATA[st]) {
-      allDistricts.push(...Object.keys(GEO_DATA[st]));
+  for (const st of Object.keys(source)) {
+    if (source[st]) {
+      allDistricts.push(...Object.keys(source[st]));
     }
   }
   return Array.from(new Set(allDistricts));
 }
 
 // Get blocks for a given state & district; if state is omitted, searches across all states
-export function getBlocksForDistrict(state, district) {
-  if (state && district && GEO_DATA[state] && GEO_DATA[state][district]) {
-    return GEO_DATA[state][district];
+export function getBlocksForDistrict(state, district, geoData = GEO_DATA) {
+  const source = geoData || GEO_DATA;
+  if (state && district && source[state] && source[state][district]) {
+    return source[state][district];
   }
   if (district) {
-    for (const st of STATES_LIST) {
-      if (GEO_DATA[st] && GEO_DATA[st][district]) {
-        return GEO_DATA[st][district];
+    for (const st of Object.keys(source)) {
+      if (source[st] && source[st][district]) {
+        return source[st][district];
       }
     }
   }
-  // If neither specified, return blocks of West Bengal's Purba Bardhaman as fallback list
-  return GEO_DATA["West Bengal"]["Purba Bardhaman"] || [];
+  return [];
 }
 
 // Helper: Given a district name, finds its state
-export function findStateForDistrict(district) {
+export function findStateForDistrict(district, geoData = GEO_DATA) {
   if (!district) return '';
-  for (const st of STATES_LIST) {
-    if (GEO_DATA[st] && GEO_DATA[st][district]) {
+  const source = geoData || GEO_DATA;
+  for (const st of Object.keys(source)) {
+    if (source[st] && source[st][district]) {
       return st;
     }
   }
@@ -227,12 +286,13 @@ export function findStateForDistrict(district) {
 }
 
 // Helper: Given a block name, finds its state and district
-export function findDistrictAndStateForBlock(block) {
+export function findDistrictAndStateForBlock(block, geoData = GEO_DATA) {
   if (!block) return { state: '', dist: '' };
-  for (const st of STATES_LIST) {
-    if (GEO_DATA[st]) {
-      for (const dist of Object.keys(GEO_DATA[st])) {
-        if (GEO_DATA[st][dist].includes(block)) {
+  const source = geoData || GEO_DATA;
+  for (const st of Object.keys(source)) {
+    if (source[st]) {
+      for (const dist of Object.keys(source[st])) {
+        if (Array.isArray(source[st][dist]) && source[st][dist].includes(block)) {
           return { state: st, dist };
         }
       }

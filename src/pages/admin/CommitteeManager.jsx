@@ -25,7 +25,7 @@ import {
   resolveCommitteeMemberDetails,
 } from '../../hooks/useCommittees';
 import { usePaginatedDoctors, fetchDoctorById } from '../../hooks/useDoctors';
-import { GEO_DATA } from '../../data/geoData';
+import { useGeoData } from '../../hooks/useGeoData';
 import { Button } from '../../components/Button';
 import { Loader } from '../../components/Loader';
 import { PaginationBar } from '../../components/PaginationBar';
@@ -50,6 +50,7 @@ const LEVEL_LABELS = {
  * using verified doctors' details via a clean assignment pop-up.
  */
 export function CommitteeManager() {
+  const { geoData } = useGeoData();
   const {
     committeeMembers,
     loading: loadingCommittees,
@@ -162,16 +163,26 @@ export function CommitteeManager() {
   };
 
   const availableStates = useMemo(() => {
-    const geoStates = Object.keys(GEO_DATA || {});
+    const geoStates = Object.keys(geoData || {});
     const docStates = filteredDoctors.map((d) => d.state).filter(Boolean);
-    return Array.from(new Set([...geoStates, ...docStates])).sort();
-  }, [filteredDoctors]);
+    const memberStates = resolvedCommitteeMembers.map((m) => m.resolvedState).filter(Boolean);
+    return Array.from(new Set([...geoStates, ...docStates, ...memberStates])).sort();
+  }, [geoData, filteredDoctors, resolvedCommitteeMembers]);
 
   const availableDistricts = useMemo(() => {
-    if (stateFilter !== 'ALL' && GEO_DATA[stateFilter]) {
-      return Object.keys(GEO_DATA[stateFilter]).sort();
+    if (stateFilter !== 'ALL' && geoData[stateFilter]) {
+      const geoDists = Object.keys(geoData[stateFilter]);
+      const docDists = filteredDoctors
+        .filter((d) => d.state === stateFilter)
+        .map((d) => d.district)
+        .filter(Boolean);
+      const memberDists = resolvedCommitteeMembers
+        .filter((m) => m.resolvedState === stateFilter)
+        .map((m) => m.resolvedDistrict)
+        .filter(Boolean);
+      return Array.from(new Set([...geoDists, ...docDists, ...memberDists])).sort();
     }
-    const geoDists = Object.values(GEO_DATA || {}).flatMap((distMap) => Object.keys(distMap || {}));
+    const geoDists = Object.values(geoData || {}).flatMap((distMap) => Object.keys(distMap || {}));
     return Array.from(
       new Set([
         ...geoDists,
@@ -179,18 +190,18 @@ export function CommitteeManager() {
         ...resolvedCommitteeMembers.map((m) => m.resolvedDistrict).filter(Boolean),
       ])
     ).sort();
-  }, [stateFilter, filteredDoctors, resolvedCommitteeMembers]);
+  }, [geoData, stateFilter, filteredDoctors, resolvedCommitteeMembers]);
 
   const availableBlocks = useMemo(() => {
     let geoBlocks;
-    if (stateFilter !== 'ALL' && districtFilter !== 'ALL' && GEO_DATA[stateFilter]?.[districtFilter]) {
-      geoBlocks = GEO_DATA[stateFilter][districtFilter];
-    } else if (stateFilter !== 'ALL' && GEO_DATA[stateFilter]) {
-      geoBlocks = Object.values(GEO_DATA[stateFilter]).flat();
+    if (stateFilter !== 'ALL' && districtFilter !== 'ALL' && geoData[stateFilter]?.[districtFilter]) {
+      geoBlocks = geoData[stateFilter][districtFilter];
+    } else if (stateFilter !== 'ALL' && geoData[stateFilter]) {
+      geoBlocks = Object.values(geoData[stateFilter]).flat();
     } else if (districtFilter !== 'ALL') {
-      geoBlocks = Object.values(GEO_DATA || {}).flatMap((distMap) => distMap[districtFilter] || []);
+      geoBlocks = Object.values(geoData || {}).flatMap((distMap) => distMap[districtFilter] || []);
     } else {
-      geoBlocks = Object.values(GEO_DATA || {}).flatMap((distMap) => Object.values(distMap || {}).flat());
+      geoBlocks = Object.values(geoData || {}).flatMap((distMap) => Object.values(distMap || {}).flat());
     }
     const docBlocks = filteredDoctors
       .filter((d) => {
@@ -209,7 +220,7 @@ export function CommitteeManager() {
       .map((m) => m.resolvedBlock)
       .filter(Boolean);
     return Array.from(new Set([...geoBlocks, ...docBlocks, ...memberBlocks])).sort();
-  }, [stateFilter, districtFilter, filteredDoctors, resolvedCommitteeMembers]);
+  }, [geoData, stateFilter, districtFilter, filteredDoctors, resolvedCommitteeMembers]);
 
   const levelCounts = useMemo(
     () => ({

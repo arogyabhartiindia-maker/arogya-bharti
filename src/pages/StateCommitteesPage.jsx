@@ -1,7 +1,7 @@
 import { useState, useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { MapPin, Search } from 'lucide-react';
-import { GEO_DATA } from '../data/geoData';
+import { useGeoData } from '../hooks/useGeoData';
 import { useCommittees, sortCommitteeMembers } from '../hooks/useCommittees';
 import { useLanguage } from '../hooks/useLanguage';
 import { CommitteeMemberCard } from '../components/CommitteeMemberCard';
@@ -9,12 +9,13 @@ import { Loader } from '../components/Loader';
 
 export function StateCommitteesPage() {
   const { lang, t } = useLanguage();
+  const { statesList } = useGeoData();
   const { committeeMembers, loading } = useCommittees();
   const [searchParams, setSearchParams] = useSearchParams();
   const [searchQuery, setSearchQuery] = useState('');
 
   const selectedState = searchParams.get('state') || 'ALL';
-  const stateNames = useMemo(() => Object.keys(GEO_DATA || {}), []);
+  const stateNames = statesList;
 
   const allStateMembers = useMemo(
     () => committeeMembers.filter((m) => m.level === 'state'),

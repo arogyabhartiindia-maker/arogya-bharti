@@ -1,7 +1,7 @@
 import { useState, useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { MapPin, Search, Layers } from 'lucide-react';
-import { GEO_DATA } from '../data/geoData';
+import { useGeoData } from '../hooks/useGeoData';
 import { useCommittees, sortCommitteeMembers } from '../hooks/useCommittees';
 import { useLanguage } from '../hooks/useLanguage';
 import { CommitteeMemberCard } from '../components/CommitteeMemberCard';
@@ -9,10 +9,11 @@ import { Loader } from '../components/Loader';
 
 export function BlockCommitteesPage() {
   const { lang, t } = useLanguage();
+  const { geoData, statesList } = useGeoData();
   const { committeeMembers, loading } = useCommittees();
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const stateNames = useMemo(() => Object.keys(GEO_DATA || {}), []);
+  const stateNames = statesList;
   const selectedState = searchParams.get('state') || 'ALL';
   const selectedDistrict = searchParams.get('district') || 'ALL';
   const selectedBlock = searchParams.get('block') || 'ALL';
@@ -53,8 +54,8 @@ export function BlockCommitteesPage() {
   const districtsInState = useMemo(() => {
     const geoDists =
       selectedState !== 'ALL'
-        ? Object.keys(GEO_DATA[selectedState] || {})
-        : stateNames.flatMap((st) => Object.keys(GEO_DATA[st] || {}));
+        ? Object.keys(geoData[selectedState] || {})
+        : stateNames.flatMap((st) => Object.keys(geoData[st] || {}));
     const memberDists = allBlockMembers
       .filter((m) => selectedState === 'ALL' || m.state.toLowerCase() === selectedState.toLowerCase())
       .map((m) => m.district)
@@ -62,18 +63,18 @@ export function BlockCommitteesPage() {
     const list = [...geoDists, ...memberDists];
     if (selectedDistrict !== 'ALL') list.push(selectedDistrict);
     return Array.from(new Set(list)).sort();
-  }, [selectedState, selectedDistrict, stateNames, allBlockMembers]);
+  }, [geoData, selectedState, selectedDistrict, stateNames, allBlockMembers]);
 
   const blocksInScope = useMemo(() => {
     let geoBlocks;
     if (selectedState !== 'ALL' && selectedDistrict !== 'ALL') {
-      geoBlocks = GEO_DATA[selectedState]?.[selectedDistrict] || [];
+      geoBlocks = geoData[selectedState]?.[selectedDistrict] || [];
     } else if (selectedState !== 'ALL') {
-      geoBlocks = Object.values(GEO_DATA[selectedState] || {}).flat();
+      geoBlocks = Object.values(geoData[selectedState] || {}).flat();
     } else if (selectedDistrict !== 'ALL') {
-      geoBlocks = Object.values(GEO_DATA || {}).flatMap((d) => d[selectedDistrict] || []);
+      geoBlocks = Object.values(geoData || {}).flatMap((d) => d[selectedDistrict] || []);
     } else {
-      geoBlocks = Object.values(GEO_DATA || {}).flatMap((d) => Object.values(d || {}).flat());
+      geoBlocks = Object.values(geoData || {}).flatMap((d) => Object.values(d || {}).flat());
     }
     const memberBlocks = allBlockMembers
       .filter((m) => {
@@ -90,7 +91,7 @@ export function BlockCommitteesPage() {
     const list = [...geoBlocks, ...memberBlocks];
     if (selectedBlock !== 'ALL') list.push(selectedBlock);
     return Array.from(new Set(list)).sort();
-  }, [selectedState, selectedDistrict, selectedBlock, allBlockMembers]);
+  }, [geoData, selectedState, selectedDistrict, selectedBlock, allBlockMembers]);
 
   const blockCommitteeMembers = useMemo(() => {
     const q = searchQuery.toLowerCase().trim();

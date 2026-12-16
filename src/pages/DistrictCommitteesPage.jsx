@@ -1,7 +1,7 @@
 import { useState, useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { MapPin, Search, Layers } from 'lucide-react';
-import { GEO_DATA } from '../data/geoData';
+import { useGeoData } from '../hooks/useGeoData';
 import { useCommittees, sortCommitteeMembers } from '../hooks/useCommittees';
 import { useLanguage } from '../hooks/useLanguage';
 import { CommitteeMemberCard } from '../components/CommitteeMemberCard';
@@ -9,11 +9,12 @@ import { Loader } from '../components/Loader';
 
 export function DistrictCommitteesPage() {
   const { lang, t } = useLanguage();
+  const { geoData, statesList } = useGeoData();
   const { committeeMembers, loading } = useCommittees();
   const [searchParams, setSearchParams] = useSearchParams();
   const [searchQuery, setSearchQuery] = useState('');
 
-  const stateNames = useMemo(() => Object.keys(GEO_DATA || {}), []);
+  const stateNames = statesList;
   const selectedState = searchParams.get('state') || 'ALL';
   const selectedDistrict = searchParams.get('district') || 'ALL';
 
@@ -32,8 +33,8 @@ export function DistrictCommitteesPage() {
   const districtsInState = useMemo(() => {
     const geoDists =
       selectedState !== 'ALL'
-        ? Object.keys(GEO_DATA[selectedState] || {})
-        : stateNames.flatMap((st) => Object.keys(GEO_DATA[st] || {}));
+        ? Object.keys(geoData[selectedState] || {})
+        : stateNames.flatMap((st) => Object.keys(geoData[st] || {}));
     const memberDists = allDistrictMembers
       .filter((m) => selectedState === 'ALL' || m.state.toLowerCase() === selectedState.toLowerCase())
       .map((m) => m.district)
@@ -41,7 +42,7 @@ export function DistrictCommitteesPage() {
     const list = [...geoDists, ...memberDists];
     if (selectedDistrict !== 'ALL') list.push(selectedDistrict);
     return Array.from(new Set(list)).sort();
-  }, [selectedState, selectedDistrict, stateNames, allDistrictMembers]);
+  }, [geoData, selectedState, selectedDistrict, stateNames, allDistrictMembers]);
 
   const syncParams = (st, dist) => {
     const next = {};
