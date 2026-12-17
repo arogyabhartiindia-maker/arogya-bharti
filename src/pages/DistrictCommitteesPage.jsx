@@ -2,6 +2,12 @@ import { useState, useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { MapPin, Search, Layers } from 'lucide-react';
 import { useGeoData } from '../hooks/useGeoData';
+import {
+  normalizeStateName,
+  isSameState,
+  formatStateLabel,
+  matchesStateSearch,
+} from '../data/geoData';
 import { useCommittees, sortCommitteeMembers } from '../hooks/useCommittees';
 import { useLanguage } from '../hooks/useLanguage';
 import { CommitteeMemberCard } from '../components/CommitteeMemberCard';
@@ -15,7 +21,8 @@ export function DistrictCommitteesPage() {
   const [searchQuery, setSearchQuery] = useState('');
 
   const stateNames = statesList;
-  const selectedState = searchParams.get('state') || 'ALL';
+  const rawSelectedState = searchParams.get('state') || 'ALL';
+  const selectedState = rawSelectedState === 'ALL' ? 'ALL' : normalizeStateName(rawSelectedState);
   const selectedDistrict = searchParams.get('district') || 'ALL';
 
   const allDistrictMembers = useMemo(
@@ -24,7 +31,7 @@ export function DistrictCommitteesPage() {
   );
 
   const availableStates = useMemo(() => {
-    const memberStates = allDistrictMembers.map((m) => m.state).filter(Boolean);
+    const memberStates = allDistrictMembers.map((m) => normalizeStateName(m.state)).filter(Boolean);
     const list = [...stateNames, ...memberStates];
     if (selectedState !== 'ALL') list.push(selectedState);
     return Array.from(new Set(list)).sort();
@@ -36,7 +43,7 @@ export function DistrictCommitteesPage() {
         ? Object.keys(geoData[selectedState] || {})
         : stateNames.flatMap((st) => Object.keys(geoData[st] || {}));
     const memberDists = allDistrictMembers
-      .filter((m) => selectedState === 'ALL' || m.state.toLowerCase() === selectedState.toLowerCase())
+      .filter((m) => selectedState === 'ALL' || isSameState(m.state, selectedState))
       .map((m) => m.district)
       .filter(Boolean);
     const list = [...geoDists, ...memberDists];
@@ -62,7 +69,7 @@ export function DistrictCommitteesPage() {
   const districtCommitteeMembers = useMemo(() => {
     const q = searchQuery.toLowerCase().trim();
     return allDistrictMembers.filter((m) => {
-      if (selectedState !== 'ALL' && m.state.toLowerCase() !== selectedState.toLowerCase()) {
+      if (selectedState !== 'ALL' && !isSameState(m.state, selectedState)) {
         return false;
       }
       if (selectedDistrict !== 'ALL' && m.district.toLowerCase() !== selectedDistrict.toLowerCase()) {
@@ -73,7 +80,7 @@ export function DistrictCommitteesPage() {
         m.name.toLowerCase().includes(q) ||
         m.designation.toLowerCase().includes(q) ||
         m.district.toLowerCase().includes(q) ||
-        m.state.toLowerCase().includes(q)
+        matchesStateSearch(m.state, q)
       );
     });
   }, [allDistrictMembers, selectedState, selectedDistrict, searchQuery]);
@@ -81,7 +88,7 @@ export function DistrictCommitteesPage() {
   const groupedDistrictMembers = useMemo(() => {
     const stateMap = new Map();
     districtCommitteeMembers.forEach((member) => {
-      const st = member.state || 'Other';
+      const st = normalizeStateName(member.state) || 'Other';
       const dist = member.district || 'Other';
       if (!stateMap.has(st)) {
         stateMap.set(st, new Map());
@@ -162,7 +169,7 @@ export function DistrictCommitteesPage() {
               <option value="ALL">{t('allStates')}</option>
               {availableStates.map((st) => (
                 <option key={st} value={st}>
-                  {st}
+                  {formatStateLabel(st, lang)}
                 </option>
               ))}
             </select>
@@ -219,7 +226,7 @@ export function DistrictCommitteesPage() {
           <div className="pb-3 border-b border-[#dce8ec] flex items-center justify-between gap-3">
             <div>
               <span className="text-xs font-black uppercase tracking-wider text-[#159a87]">
-                {selectedState === 'ALL' ? t('allStates') : selectedState}
+                {selectedState === 'ALL' ? t('allStates') : formatStateLabel(selectedState, lang)}
               </span>
               <h2 className="text-xl sm:text-2xl font-black text-[#123b5d] mt-1">
                 {lang === 'bn'
@@ -251,7 +258,7 @@ export function DistrictCommitteesPage() {
                   <div className="flex items-center gap-2 border-b border-[#dce8ec]/70 pb-2">
                     <MapPin className="w-4 h-4 text-[#159a87] shrink-0" />
                     <h3 className="text-lg sm:text-xl font-black text-[#123b5d]">
-                      {stateName}
+                      {formatStateLabel(stateName, lang)}
                     </h3>
                   </div>
 

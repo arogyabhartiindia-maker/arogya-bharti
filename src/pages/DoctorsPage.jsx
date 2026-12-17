@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { Search, Filter, Stethoscope, Users } from 'lucide-react';
 import { usePaginatedDoctors } from '../hooks/useDoctors';
 import { useGeoData } from '../hooks/useGeoData';
+import { normalizeStateName, formatStateLabel } from '../data/geoData';
 import { useLanguage } from '../hooks/useLanguage';
 import { useAuth } from '../hooks/useAuth';
 import { DoctorCard } from '../components/DoctorCard';
@@ -16,7 +17,11 @@ export function DoctorsPage() {
   const isLoggedIn = Boolean(currentUser || currentDoctor);
   const { statesList } = useGeoData();
   const [searchParams, setSearchParams] = useSearchParams();
-  const selectedState = searchParams.get('state') || 'ALL';
+  const rawSelectedState = searchParams.get('state') || 'ALL';
+  const selectedState =
+    rawSelectedState === 'ALL' || rawSelectedState === 'Others'
+      ? rawSelectedState
+      : normalizeStateName(rawSelectedState);
   const [searchQuery, setSearchQuery] = useState('');
 
   const filters = useMemo(
@@ -113,7 +118,13 @@ export function DoctorsPage() {
             <option value="ALL">{t('allStates')}</option>
             {stateOptions.map((st) => (
               <option key={st} value={st}>
-                {st}
+                {st === 'Others'
+                  ? lang === 'bn'
+                    ? 'অন্যান্য রাজ্য'
+                    : lang === 'hi'
+                    ? 'अन्य राज्य'
+                    : 'Others'
+                  : formatStateLabel(st, lang)}
               </option>
             ))}
           </select>

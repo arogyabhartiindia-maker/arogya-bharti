@@ -94,8 +94,8 @@ export function HomePage() {
 
   const stateList = [
     {
-      name: lang === 'bn' ? 'পশ্চিমবঙ্গ' : lang === 'hi' ? 'पश्चिम बंगाल' : 'West Bengal',
-      key: 'West Bengal',
+      name: lang === 'bn' ? 'পশ্চিমবঙ্গ' : lang === 'hi' ? 'पश्चिमबंग' : 'Paschimbanga',
+      key: 'Paschimbanga',
     },
     {
       name: lang === 'bn' ? 'উত্তরপ্রদেশ' : lang === 'hi' ? 'उत्तर प्रदेश' : 'Uttar Pradesh',
@@ -605,7 +605,7 @@ export function HomePage() {
             {stateList.map((st) => (
               <Link
                 key={st.key}
-                to={`/doctors?state=${encodeURIComponent(st.key)}`}
+                to={st.key === 'Others' ? '/doctors' : `/doctors?state=${encodeURIComponent(st.key)}`}
                 className="bg-white border border-[#dce8ec] rounded-2xl p-4 sm:p-6 flex flex-col items-center justify-center text-center shadow-xs hover:border-[#159a87] hover:shadow-md hover:-translate-y-0.5 transition-all group"
               >
                 <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-[#eef7f8] text-[#159a87] flex items-center justify-center mb-2.5 sm:mb-3 group-hover:bg-[#159a87] group-hover:text-white transition-colors shadow-2xs">

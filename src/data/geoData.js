@@ -1,5 +1,17 @@
+export const CANONICAL_PASCHIMBANGA = 'Paschimbanga';
+export const PASCHIMBANGA_ALIASES = ['Paschimbanga', 'Paschim Banga', 'West Bengal'];
+
+const PASCHIMBANGA_MATCH_SET = new Set([
+  'paschimbanga',
+  'paschim banga',
+  'west bengal',
+  'পশ্চিমবঙ্গ',
+  'पश्चिमबंग',
+  'पश्चिम बंगाल',
+]);
+
 export const GEO_DATA = {
-  "West Bengal": {
+  "Paschimbanga": {
     "Purba Bardhaman": ["Burdwan I", "Burdwan II", "Memari I", "Memari II", "Kalna I", "Kalna II", "Katwa I", "Katwa II", "Bhatar", "Galsi I", "Galsi II", "Ausgram I", "Ausgram II", "Jamalpur", "Monteswar", "Purbasthali I", "Purbasthali II", "Raina I", "Raina II", "Khandaghosh"],
     "Paschim Bardhaman": ["Asansol Municipal Corp", "Durgapur Municipal Corp", "Kanksa", "Andal", "Pandabeswar", "Faridpur-Durgapur", "Barabani", "Salanpur", "Jamuria", "Raniganj"],
     "North 24 Parganas": ["Barasat I", "Barasat II", "Habra I", "Habra II", "Amdanga", "Deganga", "Gaighata", "Bagdah", "Bongaon", "Rajarhat", "Haroa", "Hasnabad", "Hingalganj", "Minakhan", "Sandeshkhali I", "Sandeshkhali II", "Swarupnagar", "Baduria", "Barrackpore I", "Barrackpore II"],
@@ -189,34 +201,108 @@ export function isDisallowedLocationName(value) {
   return DISALLOWED_LOCATION_NAMES.has(cleanLocationName(value).toLowerCase());
 }
 
+export function isPaschimbangaAlias(value) {
+  const cleaned = cleanLocationName(value).toLowerCase();
+  return Boolean(cleaned && PASCHIMBANGA_MATCH_SET.has(cleaned));
+}
+
+export function normalizeStateName(value) {
+  const cleaned = cleanLocationName(value);
+  if (!cleaned) return '';
+  if (isPaschimbangaAlias(cleaned)) return CANONICAL_PASCHIMBANGA;
+  return cleaned;
+}
+
+export function getEquivalentStateNames(state) {
+  const cleaned = cleanLocationName(state);
+  if (!cleaned) return [];
+  if (isPaschimbangaAlias(cleaned)) return [...PASCHIMBANGA_ALIASES];
+  return [cleaned];
+}
+
+export function isSameState(stateA, stateB) {
+  const normA = normalizeStateName(stateA).toLowerCase();
+  const normB = normalizeStateName(stateB).toLowerCase();
+  return Boolean(normA && normB && normA === normB);
+}
+
+export function formatStateLabel(state, lang = 'en') {
+  const normalized = normalizeStateName(state);
+  if (!normalized) return '';
+  if (normalized === CANONICAL_PASCHIMBANGA) {
+    if (lang === 'bn') return 'পশ্চিমবঙ্গ';
+    if (lang === 'hi') return 'पश्चिमबंग';
+    return CANONICAL_PASCHIMBANGA;
+  }
+  return normalized;
+}
+
+export function replaceStateAliasesInText(text, lang = 'en') {
+  const raw = String(text || '');
+  if (!raw) return '';
+  const target = formatStateLabel(CANONICAL_PASCHIMBANGA, lang);
+  return raw
+    .replace(/\b(?:West\s+Bengal|Paschim\s+Banga|Paschimbanga)\b/gi, target)
+    .replace(/পশ্চিমবঙ্গ|पश्चिम\s*बंगाल|पश्चिमबंग/g, target);
+}
+
+export function matchesStateSearch(state, queryText) {
+  const q = cleanLocationName(queryText).toLowerCase();
+  if (!q) return false;
+  const variants = new Set([
+    ...getEquivalentStateNames(state),
+    formatStateLabel(state, 'bn'),
+    formatStateLabel(state, 'hi'),
+    isPaschimbangaAlias(state) ? 'पश्चिम बंगाल' : '',
+  ]);
+  return Array.from(variants)
+    .filter(Boolean)
+    .some((v) => v.toLowerCase().includes(q));
+}
+
+function resolveStateKeyInGeoData(state, source) {
+  const normalized = normalizeStateName(state);
+  if (!normalized || !source) return '';
+  if (source[normalized]) return normalized;
+  return Object.keys(source).find((k) => isSameState(k, normalized)) || '';
+}
+
 /**
  * Normalizes a nested `{ [state]: { [district]: string[] } }` object by trimming
- * names and deduplicating entries case-insensitively while preserving casing.
+ * names, mapping legacy West Bengal keys to Paschimbanga, and deduplicating entries
+ * case-insensitively while preserving casing.
  */
 export function normalizeGeoData(raw) {
   if (!raw || typeof raw !== 'object') return {};
   const normalized = {};
-  const seenStates = new Set();
+  const stateKeyMap = new Map();
 
   Object.entries(raw).forEach(([rawState, distMap]) => {
-    const state = cleanLocationName(rawState);
+    const state = normalizeStateName(rawState);
     if (!state || isDisallowedLocationName(state)) return;
-    const stateKey = state.toLowerCase();
-    if (seenStates.has(stateKey)) return;
-    seenStates.add(stateKey);
+    const stateLower = state.toLowerCase();
+    const targetStateName = stateKeyMap.get(stateLower) || state;
+    if (!stateKeyMap.has(stateLower)) {
+      stateKeyMap.set(stateLower, targetStateName);
+      normalized[targetStateName] = {};
+    }
 
-    const nextDists = {};
-    const seenDists = new Set();
+    const nextDists = normalized[targetStateName];
+    const distKeyMap = new Map(Object.keys(nextDists).map((d) => [d.toLowerCase(), d]));
+
     if (distMap && typeof distMap === 'object') {
       Object.entries(distMap).forEach(([rawDist, rawBlocks]) => {
         const dist = cleanLocationName(rawDist);
         if (!dist || isDisallowedLocationName(dist)) return;
-        const distKey = dist.toLowerCase();
-        if (seenDists.has(distKey)) return;
-        seenDists.add(distKey);
+        const distLower = dist.toLowerCase();
+        const targetDistName = distKeyMap.get(distLower) || dist;
+        if (!distKeyMap.has(distLower)) {
+          distKeyMap.set(distLower, targetDistName);
+          nextDists[targetDistName] = [];
+        }
 
-        const nextBlocks = [];
-        const seenBlocks = new Set();
+        const nextBlocks = nextDists[targetDistName];
+        const seenBlocks = new Set(nextBlocks.map((b) => b.toLowerCase()));
         if (Array.isArray(rawBlocks)) {
           rawBlocks.forEach((rawBlock) => {
             const block = cleanLocationName(rawBlock);
@@ -227,10 +313,8 @@ export function normalizeGeoData(raw) {
             nextBlocks.push(block);
           });
         }
-        nextDists[dist] = nextBlocks;
       });
     }
-    normalized[state] = nextDists;
   });
 
   return normalized;
@@ -245,8 +329,9 @@ export function getStatesList(geoData = GEO_DATA) {
 // Get districts for a given state; if no state given, returns all districts across states
 export function getDistrictsForState(state, geoData = GEO_DATA) {
   const source = geoData || GEO_DATA;
-  if (state && source[state]) {
-    return Object.keys(source[state]);
+  const resolvedKey = resolveStateKeyInGeoData(state, source);
+  if (resolvedKey && source[resolvedKey]) {
+    return Object.keys(source[resolvedKey]);
   }
   const allDistricts = [];
   for (const st of Object.keys(source)) {
@@ -260,8 +345,9 @@ export function getDistrictsForState(state, geoData = GEO_DATA) {
 // Get blocks for a given state & district; if state is omitted, searches across all states
 export function getBlocksForDistrict(state, district, geoData = GEO_DATA) {
   const source = geoData || GEO_DATA;
-  if (state && district && source[state] && source[state][district]) {
-    return source[state][district];
+  const resolvedKey = resolveStateKeyInGeoData(state, source);
+  if (resolvedKey && district && source[resolvedKey] && source[resolvedKey][district]) {
+    return source[resolvedKey][district];
   }
   if (district) {
     for (const st of Object.keys(source)) {

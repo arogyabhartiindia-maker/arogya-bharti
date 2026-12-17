@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '../services/firebase';
 import { DoctorModel } from '../models/DoctorModel';
+import { normalizeStateName, formatStateLabel, replaceStateAliasesInText } from '../data/geoData';
 
 export const COMMITTEE_LEVELS = [
   { value: 'national', label: 'National Committee' },
@@ -130,7 +131,7 @@ export function needsCommitteeDoctorLookup(member) {
  * Resolves only the public display fields (name, photo, block/district/state address,
  * and contact phone) for a committee member across all committee levels.
  */
-export function resolveCommitteeMemberDetails(member, linkedDoctor = null) {
+export function resolveCommitteeMemberDetails(member, linkedDoctor = null, lang = 'en') {
   const name = DoctorModel.stripDoctorPrefix(member?.name || linkedDoctor?.fullName || '');
   const photo =
     member?.photo ||
@@ -157,22 +158,21 @@ export function resolveCommitteeMemberDetails(member, linkedDoctor = null) {
       parsed.district ||
       ''
   ).trim();
-  const state = String(
+  const state = normalizeStateName(
     member?.state ||
       linkedDoctor?.state ||
       linkedDoctor?.permanentAddress?.state ||
       linkedDoctor?.chamberAddress?.state ||
       parsed.state ||
       ''
-  ).trim();
+  );
+  const displayState = formatStateLabel(state, lang);
 
-  const locationParts = [block, district, state].filter(Boolean);
-  const address =
-    locationParts.length > 0
-      ? locationParts.join(', ')
-      : !parsed.hasDetailedParts
-      ? String(member?.address || '').trim()
-      : '';
+  const locationParts = [block, district, displayState].filter(Boolean);
+  const fallbackRawAddress = !parsed.hasDetailedParts
+    ? replaceStateAliasesInText(String(member?.address || '').trim(), lang)
+    : '';
+  const address = locationParts.length > 0 ? locationParts.join(', ') : fallbackRawAddress;
 
   return {
     name,
@@ -181,6 +181,7 @@ export function resolveCommitteeMemberDetails(member, linkedDoctor = null) {
     block,
     district,
     state,
+    displayState,
     address,
   };
 }
@@ -193,7 +194,7 @@ function normalizeMembers(raw) {
       name: String(m?.name || '').trim(),
       designation: String(m?.designation || '').trim(),
       level: ['national', 'state', 'district', 'block'].includes(m?.level) ? m.level : 'national',
-      state: String(m?.state || '').trim(),
+      state: normalizeStateName(m?.state || ''),
       district: String(m?.district || '').trim(),
       block: String(m?.block || '').trim(),
       photo: String(m?.photo || '').trim(),

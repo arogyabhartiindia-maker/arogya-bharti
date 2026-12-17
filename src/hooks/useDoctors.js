@@ -19,9 +19,15 @@ import { createUserWithEmailAndPassword } from 'firebase/auth';
 import { auth, db } from '../services/firebase';
 import { DoctorModel } from '../models/DoctorModel';
 import { deleteFromImageKit } from '../services/imagekit';
+import {
+  PASCHIMBANGA_ALIASES,
+  getEquivalentStateNames,
+  isSameState,
+  isPaschimbangaAlias,
+} from '../data/geoData';
 
 export const PRIMARY_STATES = [
-  'West Bengal',
+  ...PASCHIMBANGA_ALIASES,
   'Uttar Pradesh',
   'Maharashtra',
   'Bihar',
@@ -55,7 +61,12 @@ function buildFilterConstraints(filters = {}) {
     if (filters.state === 'Others') {
       constraints.push(where('chamberAddress.state', 'not-in', PRIMARY_STATES));
     } else {
-      constraints.push(where('chamberAddress.state', '==', filters.state));
+      const stateVariants = getEquivalentStateNames(filters.state);
+      if (stateVariants.length > 1) {
+        constraints.push(where('chamberAddress.state', 'in', stateVariants));
+      } else {
+        constraints.push(where('chamberAddress.state', '==', stateVariants[0] || filters.state));
+      }
     }
   }
 
@@ -88,8 +99,8 @@ function matchesClientFilters(doctor, filters = {}) {
   }
   if (filters.state && filters.state !== 'ALL') {
     if (filters.state === 'Others') {
-      if (PRIMARY_STATES.includes(doctor.state)) return false;
-    } else if (doctor.state !== filters.state) {
+      if (PRIMARY_STATES.some((s) => isSameState(s, doctor.state))) return false;
+    } else if (!isSameState(doctor.state, filters.state)) {
       return false;
     }
   }
@@ -215,6 +226,8 @@ function matchesSearchText(doctor, queryText, includeSensitiveSearch = false) {
   const q = String(queryText || '').toLowerCase().trim();
   if (!q) return true;
 
+  const stateVariants = getEquivalentStateNames(doctor.state);
+  const isPaschimbangaDoc = isPaschimbangaAlias(doctor.state);
   const publicFields = [
     doctor.fullName,
     doctor.displayName,
@@ -224,7 +237,10 @@ function matchesSearchText(doctor, queryText, includeSensitiveSearch = false) {
     doctor.district,
     doctor.block,
     doctor.assignedBlock,
-    doctor.state,
+    ...stateVariants,
+    isPaschimbangaDoc ? 'পশ্চিমবঙ্গ' : '',
+    isPaschimbangaDoc ? 'पश्चिमबंग' : '',
+    isPaschimbangaDoc ? 'पश्चिम बंगाल' : '',
   ];
 
   const sensitiveFields = includeSensitiveSearch
@@ -276,6 +292,23 @@ export async function searchDoctorsServer({
           doctorsRef,
           ...scopeConstraints,
           where('searchKeywords', 'array-contains', primaryToken),
+          limit(maxResults)
+        )
+      )
+    );
+  }
+
+  // 1b. State-alias lookup when searching for Paschimbanga / West Bengal in any script
+  if (
+    isPaschimbangaAlias(raw) ||
+    searchTokens.some((t) => ['paschimbanga', 'paschim', 'banga', 'west', 'bengal'].includes(t))
+  ) {
+    candidateQueries.push(
+      getDocs(
+        query(
+          doctorsRef,
+          ...scopeConstraints,
+          where('chamberAddress.state', 'in', PASCHIMBANGA_ALIASES),
           limit(maxResults)
         )
       )

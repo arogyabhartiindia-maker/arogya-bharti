@@ -1,5 +1,11 @@
 import { serverTimestamp } from 'firebase/firestore';
 import { sanitizeForFirestore, deserializeFromFirestore } from '../utils/firestoreUtils';
+import {
+  normalizeStateName,
+  formatStateLabel,
+  getEquivalentStateNames,
+  replaceStateAliasesInText,
+} from '../data/geoData';
 
 export class DoctorModel {
   static stripDoctorPrefix(name) {
@@ -121,7 +127,7 @@ export class DoctorModel {
 
   // Backward-compatible computed getters for UI
   get state() {
-    return this.chamberAddress?.state || this.permanentAddress?.state || '';
+    return normalizeStateName(this.chamberAddress?.state || this.permanentAddress?.state || '');
   }
 
   get district() {
@@ -167,12 +173,15 @@ export class DoctorModel {
 
   getLocation(lang = 'en') {
     const dist = this.chamberAddress?.dist || this.permanentAddress?.dist || '';
-    const state = this.chamberAddress?.state || this.permanentAddress?.state || '';
+    const state = formatStateLabel(
+      this.chamberAddress?.state || this.permanentAddress?.state || '',
+      lang
+    );
     if (dist && state) return `${dist}, ${state}`;
     return state || dist || (lang === 'bn' ? 'ভারত' : lang === 'hi' ? 'भारत' : 'India');
   }
 
-  getFormattedChamberAddress(lang = 'en') {
+  static formatAddressObject(addr = {}, lang = 'en') {
     const labels = {
       bn: { at: 'গ্রাম/রাস্তা', po: 'ডাকঘর', ps: 'থানা', block: 'ব্লক', dist: 'জেলা', pin: 'পিন' },
       hi: { at: 'ग्राम/मार्ग', po: 'डाकघर', ps: 'थाना', block: 'प्रखंड', dist: 'ज़िला', pin: 'पिन' },
@@ -180,15 +189,19 @@ export class DoctorModel {
     }[lang] || { at: 'At', po: 'P.O', ps: 'P.S', block: 'Block', dist: 'Dist', pin: 'PIN' };
 
     const parts = [];
-    if (this.chamberAddress.at) parts.push(`${labels.at}: ${this.chamberAddress.at}`);
-    if (this.chamberAddress.po) parts.push(`${labels.po}: ${this.chamberAddress.po}`);
-    if (this.chamberAddress.ps) parts.push(`${labels.ps}: ${this.chamberAddress.ps}`);
-    if (this.chamberAddress.anchalOrMunicipality) parts.push(this.chamberAddress.anchalOrMunicipality);
-    if (this.chamberAddress.block) parts.push(`${labels.block}: ${this.chamberAddress.block}`);
-    if (this.chamberAddress.dist) parts.push(`${labels.dist}: ${this.chamberAddress.dist}`);
-    if (this.chamberAddress.state) parts.push(this.chamberAddress.state);
-    if (this.chamberAddress.pin) parts.push(`${labels.pin}: ${this.chamberAddress.pin}`);
+    if (addr.at) parts.push(`${labels.at}: ${replaceStateAliasesInText(addr.at, lang)}`);
+    if (addr.po) parts.push(`${labels.po}: ${replaceStateAliasesInText(addr.po, lang)}`);
+    if (addr.ps) parts.push(`${labels.ps}: ${replaceStateAliasesInText(addr.ps, lang)}`);
+    if (addr.anchalOrMunicipality) parts.push(replaceStateAliasesInText(addr.anchalOrMunicipality, lang));
+    if (addr.block) parts.push(`${labels.block}: ${addr.block}`);
+    if (addr.dist) parts.push(`${labels.dist}: ${addr.dist}`);
+    if (addr.state) parts.push(formatStateLabel(addr.state, lang));
+    if (addr.pin) parts.push(`${labels.pin}: ${addr.pin}`);
     return parts.join(', ');
+  }
+
+  getFormattedChamberAddress(lang = 'en') {
+    return DoctorModel.formatAddressObject(this.chamberAddress, lang);
   }
 
   get formattedChamberAddress() {
@@ -196,22 +209,7 @@ export class DoctorModel {
   }
 
   getFormattedPermanentAddress(lang = 'en') {
-    const labels = {
-      bn: { at: 'গ্রাম/রাস্তা', po: 'ডাকঘর', ps: 'থানা', block: 'ব্লক', dist: 'জেলা', pin: 'পিন' },
-      hi: { at: 'ग्राम/मार्ग', po: 'डाकघर', ps: 'थाना', block: 'प्रखंड', dist: 'ज़िला', pin: 'पिन' },
-      en: { at: 'At', po: 'P.O', ps: 'P.S', block: 'Block', dist: 'Dist', pin: 'PIN' },
-    }[lang] || { at: 'At', po: 'P.O', ps: 'P.S', block: 'Block', dist: 'Dist', pin: 'PIN' };
-
-    const parts = [];
-    if (this.permanentAddress.at) parts.push(`${labels.at}: ${this.permanentAddress.at}`);
-    if (this.permanentAddress.po) parts.push(`${labels.po}: ${this.permanentAddress.po}`);
-    if (this.permanentAddress.ps) parts.push(`${labels.ps}: ${this.permanentAddress.ps}`);
-    if (this.permanentAddress.anchalOrMunicipality) parts.push(this.permanentAddress.anchalOrMunicipality);
-    if (this.permanentAddress.block) parts.push(`${labels.block}: ${this.permanentAddress.block}`);
-    if (this.permanentAddress.dist) parts.push(`${labels.dist}: ${this.permanentAddress.dist}`);
-    if (this.permanentAddress.state) parts.push(this.permanentAddress.state);
-    if (this.permanentAddress.pin) parts.push(`${labels.pin}: ${this.permanentAddress.pin}`);
-    return parts.join(', ');
+    return DoctorModel.formatAddressObject(this.permanentAddress, lang);
   }
 
   get formattedPermanentAddress() {
@@ -298,10 +296,10 @@ export class DoctorModel {
       source.memberBlock,
       source.chamberAddress?.dist,
       source.chamberAddress?.block,
-      source.chamberAddress?.state,
+      ...getEquivalentStateNames(source.chamberAddress?.state),
       source.permanentAddress?.dist,
       source.permanentAddress?.block,
-      source.permanentAddress?.state,
+      ...getEquivalentStateNames(source.permanentAddress?.state),
     ];
 
     fields.forEach((val) => {

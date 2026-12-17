@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { fetchDoctorById } from '../hooks/useDoctors';
+import { useLanguage } from '../hooks/useLanguage';
 import {
   needsCommitteeDoctorLookup,
   resolveCommitteeMemberDetails,
@@ -10,6 +11,7 @@ import {
  * (Designation header, Name, Address (block, dist, state), Contact) following the website theme.
  */
 export function CommitteeMemberCard({ member }) {
+  const { lang } = useLanguage();
   const [linkedDoctorState, setLinkedDoctorState] = useState({ doctorId: null, doctor: null });
 
   const needsLookup = needsCommitteeDoctorLookup(member);
@@ -46,7 +48,7 @@ export function CommitteeMemberCard({ member }) {
     photo: resolvedPhoto,
     phone: resolvedPhone,
     address: resolvedAddress,
-  } = resolveCommitteeMemberDetails(member, linkedDoctor);
+  } = resolveCommitteeMemberDetails(member, linkedDoctor, lang);
 
   return (
     <div className="bg-white rounded-2xl border border-[#dce8ec] shadow-xs p-3 sm:p-5 flex flex-row gap-3 sm:gap-6 items-stretch hover:border-[#159a87]/60 transition-colors">

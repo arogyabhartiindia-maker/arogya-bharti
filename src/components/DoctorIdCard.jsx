@@ -1,4 +1,5 @@
 import { DoctorModel } from '../models/DoctorModel';
+import { replaceStateAliasesInText } from '../data/geoData';
 
 export function DoctorIdCard({ doctor }) {
   if (!doctor) return null;
@@ -8,9 +9,9 @@ export function DoctorIdCard({ doctor }) {
   const displayName = cleanName || 'Practitioner';
 
   // Address fields in English
-  const at = doctor.permanentAddress?.at || doctor.chamberAddress?.at || '';
-  const po = doctor.permanentAddress?.po || doctor.chamberAddress?.po || '';
-  const ps = doctor.permanentAddress?.ps || doctor.chamberAddress?.ps || '';
+  const at = replaceStateAliasesInText(doctor.permanentAddress?.at || doctor.chamberAddress?.at || '', 'en');
+  const po = replaceStateAliasesInText(doctor.permanentAddress?.po || doctor.chamberAddress?.po || '', 'en');
+  const ps = replaceStateAliasesInText(doctor.permanentAddress?.ps || doctor.chamberAddress?.ps || '', 'en');
   const dist = doctor.permanentAddress?.dist || doctor.chamberAddress?.dist || doctor.district || '';
   const pin = doctor.permanentAddress?.pin || doctor.chamberAddress?.pin || '';
   const mob = doctor.phone || '';

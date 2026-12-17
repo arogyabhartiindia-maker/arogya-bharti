@@ -26,6 +26,7 @@ import {
 } from '../../hooks/useCommittees';
 import { usePaginatedDoctors, fetchDoctorById } from '../../hooks/useDoctors';
 import { useGeoData } from '../../hooks/useGeoData';
+import { normalizeStateName, isSameState, matchesStateSearch } from '../../data/geoData';
 import { Button } from '../../components/Button';
 import { Loader } from '../../components/Loader';
 import { PaginationBar } from '../../components/PaginationBar';
@@ -164,8 +165,10 @@ export function CommitteeManager() {
 
   const availableStates = useMemo(() => {
     const geoStates = Object.keys(geoData || {});
-    const docStates = filteredDoctors.map((d) => d.state).filter(Boolean);
-    const memberStates = resolvedCommitteeMembers.map((m) => m.resolvedState).filter(Boolean);
+    const docStates = filteredDoctors.map((d) => normalizeStateName(d.state)).filter(Boolean);
+    const memberStates = resolvedCommitteeMembers
+      .map((m) => normalizeStateName(m.resolvedState))
+      .filter(Boolean);
     return Array.from(new Set([...geoStates, ...docStates, ...memberStates])).sort();
   }, [geoData, filteredDoctors, resolvedCommitteeMembers]);
 
@@ -173,11 +176,11 @@ export function CommitteeManager() {
     if (stateFilter !== 'ALL' && geoData[stateFilter]) {
       const geoDists = Object.keys(geoData[stateFilter]);
       const docDists = filteredDoctors
-        .filter((d) => d.state === stateFilter)
+        .filter((d) => isSameState(d.state, stateFilter))
         .map((d) => d.district)
         .filter(Boolean);
       const memberDists = resolvedCommitteeMembers
-        .filter((m) => m.resolvedState === stateFilter)
+        .filter((m) => isSameState(m.resolvedState, stateFilter))
         .map((m) => m.resolvedDistrict)
         .filter(Boolean);
       return Array.from(new Set([...geoDists, ...docDists, ...memberDists])).sort();
@@ -205,7 +208,7 @@ export function CommitteeManager() {
     }
     const docBlocks = filteredDoctors
       .filter((d) => {
-        if (stateFilter !== 'ALL' && d.state !== stateFilter) return false;
+        if (stateFilter !== 'ALL' && !isSameState(d.state, stateFilter)) return false;
         if (districtFilter !== 'ALL' && d.district !== districtFilter) return false;
         return true;
       })
@@ -213,7 +216,7 @@ export function CommitteeManager() {
       .filter(Boolean);
     const memberBlocks = resolvedCommitteeMembers
       .filter((m) => {
-        if (stateFilter !== 'ALL' && m.resolvedState !== stateFilter) return false;
+        if (stateFilter !== 'ALL' && !isSameState(m.resolvedState, stateFilter)) return false;
         if (districtFilter !== 'ALL' && m.resolvedDistrict !== districtFilter) return false;
         return true;
       })
@@ -237,7 +240,7 @@ export function CommitteeManager() {
     const q = searchQuery.toLowerCase().trim();
     const filtered = resolvedCommitteeMembers.filter((m) => {
       if (levelFilter !== 'ALL' && m.level !== levelFilter) return false;
-      if (stateFilter !== 'ALL' && m.resolvedState !== stateFilter) return false;
+      if (stateFilter !== 'ALL' && !isSameState(m.resolvedState, stateFilter)) return false;
       if (districtFilter !== 'ALL' && m.resolvedDistrict !== districtFilter) return false;
       if (blockFilter !== 'ALL' && m.resolvedBlock !== blockFilter) return false;
 
@@ -245,7 +248,7 @@ export function CommitteeManager() {
       return (
         (m.resolvedName || m.name || '').toLowerCase().includes(q) ||
         (m.designation || '').toLowerCase().includes(q) ||
-        (m.resolvedState || '').toLowerCase().includes(q) ||
+        matchesStateSearch(m.resolvedState, q) ||
         (m.resolvedDistrict || '').toLowerCase().includes(q) ||
         (m.resolvedBlock || '').toLowerCase().includes(q) ||
         (m.resolvedPhone || '').toLowerCase().includes(q)
@@ -323,14 +326,15 @@ export function CommitteeManager() {
 
       setBusyId(doc.id);
       try {
-        const resolvedAddress = [doc.block, doc.district, doc.state].filter(Boolean).join(', ');
+        const normalizedState = normalizeStateName(doc.state || '');
+        const resolvedAddress = [doc.block, doc.district, normalizedState].filter(Boolean).join(', ');
         const res = await addCommitteeMember({
           doctorId: doc.id,
           membershipId: doc.membershipId || '',
           name: doc.fullName || '',
           designation,
           level,
-          state: doc.state || '',
+          state: normalizedState,
           district: doc.district || '',
           block: doc.block || '',
           photo: doc.photo || '',
@@ -357,8 +361,9 @@ export function CommitteeManager() {
     // Edit mode
     const member = assignModal.member;
     const sourceDoc = assignModal.doctor;
-    const resolvedState =
-      sourceDoc?.state || member.resolvedState || member.state || '';
+    const resolvedState = normalizeStateName(
+      sourceDoc?.state || member.resolvedState || member.state || ''
+    );
     const resolvedDistrict =
       sourceDoc?.district || member.resolvedDistrict || member.district || '';
     const resolvedBlock =

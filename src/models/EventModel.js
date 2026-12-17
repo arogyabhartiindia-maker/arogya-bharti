@@ -1,5 +1,6 @@
 import { serverTimestamp } from 'firebase/firestore';
 import { sanitizeForFirestore, deserializeFromFirestore } from '../utils/firestoreUtils';
+import { normalizeStateName, formatStateLabel, replaceStateAliasesInText } from '../data/geoData';
 
 export function getEventStatus(dateVal) {
   if (!dateVal) return 'UPCOMING';
@@ -65,7 +66,7 @@ export class EventModel {
     this.venue = String(venue || '').trim();
     this.block = String(block || '').trim();
     this.district = String(district || '').trim();
-    this.state = String(state || '').trim();
+    this.state = normalizeStateName(state);
     this.location = String(location || this.venue || '').trim();
     this.category = String(category || '').trim();
     this.photos = Array.isArray(photos)
@@ -128,14 +129,26 @@ export class EventModel {
     return this.i18n?.[lang]?.aboutText || this.aboutText;
   }
 
+  getFullLocation(lang = 'en') {
+    const stateLabel = formatStateLabel(this.state, lang);
+    const venueText = replaceStateAliasesInText(this.venue, lang);
+    const geoParts = [this.block, this.district, stateLabel].filter(Boolean).join(', ');
+    if (venueText && geoParts) return `${venueText}, ${geoParts}`;
+    if (venueText) return venueText;
+    if (geoParts) return geoParts;
+    return replaceStateAliasesInText(this.location, lang);
+  }
+
   get fullLocation() {
-    const geoParts = [this.block, this.district, this.state].filter(Boolean).join(', ');
-    if (this.venue && geoParts) return `${this.venue}, ${geoParts}`;
-    return this.venue || geoParts || this.location || '';
+    return this.getFullLocation('en');
   }
 
   getLocation(lang = 'bn') {
-    return this.i18n?.[lang]?.location || this.fullLocation;
+    const localized = this.i18n?.[lang]?.location;
+    if (localized) {
+      return replaceStateAliasesInText(localized, lang);
+    }
+    return this.getFullLocation(lang);
   }
 
   getCategory(lang = 'bn') {

@@ -33,6 +33,7 @@ import { useAuth } from '../hooks/useAuth';
 import { useLanguage } from '../hooks/useLanguage';
 import { usePaymentQr } from '../hooks/usePaymentQr';
 import { useGeoData } from '../hooks/useGeoData';
+import { formatStateLabel } from '../data/geoData';
 
 export function DoctorRegisterPage() {
   const { lang, t } = useLanguage();
@@ -389,7 +390,7 @@ export function DoctorRegisterPage() {
     const experienceText = registeredDoctor.getExperienceLabel
       ? registeredDoctor.getExperienceLabel(lang)
       : registeredDoctor.experienceLabel;
-    const chamberLoc = `${registeredDoctor.chamberAddress?.dist || ''}, ${registeredDoctor.chamberAddress?.state || ''}`;
+    const chamberLoc = `${registeredDoctor.chamberAddress?.dist || ''}, ${formatStateLabel(registeredDoctor.chamberAddress?.state, lang)}`;
 
     return (
       <div className="py-12 sm:py-16 max-w-2xl mx-auto px-4 sm:px-6">
@@ -869,7 +870,7 @@ export function DoctorRegisterPage() {
                   <option value="">{t('selectState')}</option>
                   {statesList.map((st) => (
                     <option key={st} value={st}>
-                      {st}
+                      {formatStateLabel(st, lang)}
                     </option>
                   ))}
                 </select>
@@ -1044,7 +1045,7 @@ export function DoctorRegisterPage() {
                   <option value="">{t('selectState')}</option>
                   {statesList.map((st) => (
                     <option key={st} value={st}>
-                      {st}
+                      {formatStateLabel(st, lang)}
                     </option>
                   ))}
                 </select>

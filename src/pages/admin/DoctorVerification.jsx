@@ -24,6 +24,7 @@ import { PaginationBar } from '../../components/PaginationBar';
 import { DoctorDossierModal } from './DoctorDossierModal';
 import { DoctorIdCard } from '../../components/DoctorIdCard';
 import { useGeoData } from '../../hooks/useGeoData';
+import { normalizeStateName, isSameState } from '../../data/geoData';
 
 export function DoctorVerification() {
   const { geoData } = useGeoData();
@@ -162,7 +163,7 @@ export function DoctorVerification() {
   // Available States from dynamic geoData + loaded page
   const availableStates = useMemo(() => {
     const geoStates = Object.keys(geoData || {});
-    const docStates = filteredDoctors.map((d) => d.state).filter(Boolean);
+    const docStates = filteredDoctors.map((d) => normalizeStateName(d.state)).filter(Boolean);
     return Array.from(new Set([...geoStates, ...docStates])).sort();
   }, [geoData, filteredDoctors]);
 
@@ -171,7 +172,7 @@ export function DoctorVerification() {
     if (stateFilter !== 'ALL') {
       const geoDists = geoData[stateFilter] ? Object.keys(geoData[stateFilter]) : [];
       const docDists = filteredDoctors
-        .filter((d) => d.state === stateFilter)
+        .filter((d) => isSameState(d.state, stateFilter))
         .map((d) => d.district)
         .filter(Boolean);
       return Array.from(new Set([...geoDists, ...docDists])).sort();
@@ -191,7 +192,7 @@ export function DoctorVerification() {
     }
     const docBlocks = filteredDoctors
       .filter((d) => {
-        if (stateFilter !== 'ALL' && d.state !== stateFilter) return false;
+        if (stateFilter !== 'ALL' && !isSameState(d.state, stateFilter)) return false;
         if (distFilter !== 'ALL' && d.district !== distFilter) return false;
         return true;
       })

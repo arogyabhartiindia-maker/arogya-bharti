@@ -16,6 +16,7 @@ import {
 import { useEvents } from '../../hooks/useEvents';
 import { getEventStatus } from '../../models/EventModel';
 import { useGeoData } from '../../hooks/useGeoData';
+import { normalizeStateName } from '../../data/geoData';
 import { Button } from '../../components/Button';
 import { Loader } from '../../components/Loader';
 import { ImageUploader } from '../../components/ImageUploader';
@@ -94,7 +95,7 @@ export function EventsManager() {
     setForm({
       title: event.title || '',
       eventDate: dateStr,
-      state: event.state || '',
+      state: normalizeStateName(event.state || ''),
       district: event.district || '',
       block: event.block || '',
       venue: event.venue || event.location || '',
@@ -226,13 +227,15 @@ export function EventsManager() {
         );
       }
 
-      const geoSummary = [form.block, form.district, form.state].filter(Boolean).join(', ');
+      const normalizedState = normalizeStateName(form.state);
+      const geoSummary = [form.block, form.district, normalizedState].filter(Boolean).join(', ');
       const fullLocation = form.venue.trim()
         ? `${form.venue.trim()}, ${geoSummary}`
         : geoSummary;
 
       const payload = {
         ...form,
+        state: normalizedState,
         bannerUrl: finalBannerUrl,
         photos: finalPhotos,
         location: fullLocation,

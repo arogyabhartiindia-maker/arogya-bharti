@@ -15,6 +15,9 @@ import {
   GEO_DATA,
   cleanLocationName,
   isDisallowedLocationName,
+  normalizeStateName,
+  getEquivalentStateNames,
+  isSameState,
   normalizeGeoData,
   getStatesList,
   getDistrictsForState as getDistrictsHelper,
@@ -43,10 +46,14 @@ async function getLocationUsageCounts({ level, state, district = '', block = '' 
   let eventCount = 0;
 
   if (level === 'state') {
+    const stateVariants = getEquivalentStateNames(state);
+    const buildStateWhere = (field) =>
+      stateVariants.length > 1 ? where(field, 'in', stateVariants) : where(field, '==', stateVariants[0] || state);
+
     const [chamberSnap, permSnap, eventSnap] = await Promise.all([
-      getDocs(query(doctorsRef, where('chamberAddress.state', '==', state))),
-      getDocs(query(doctorsRef, where('permanentAddress.state', '==', state))),
-      getCountFromServer(query(eventsRef, where('state', '==', state))),
+      getDocs(query(doctorsRef, buildStateWhere('chamberAddress.state'))),
+      getDocs(query(doctorsRef, buildStateWhere('permanentAddress.state'))),
+      getCountFromServer(query(eventsRef, buildStateWhere('state'))),
     ]);
     const docIds = new Set([
       ...chamberSnap.docs.map((d) => d.id),
@@ -63,16 +70,16 @@ async function getLocationUsageCounts({ level, state, district = '', block = '' 
     const docIds = new Set();
     chamberSnap.docs.forEach((d) => {
       const st = cleanLocationName(d.data()?.chamberAddress?.state);
-      if (!st || st.toLowerCase() === state.toLowerCase()) docIds.add(d.id);
+      if (!st || isSameState(st, state)) docIds.add(d.id);
     });
     permSnap.docs.forEach((d) => {
       const st = cleanLocationName(d.data()?.permanentAddress?.state);
-      if (!st || st.toLowerCase() === state.toLowerCase()) docIds.add(d.id);
+      if (!st || isSameState(st, state)) docIds.add(d.id);
     });
     doctorCount = docIds.size;
     eventCount = eventSnap.docs.filter((d) => {
       const st = cleanLocationName(d.data()?.state);
-      return !st || st.toLowerCase() === state.toLowerCase();
+      return !st || isSameState(st, state);
     }).length;
   } else if (level === 'block') {
     const [chamberSnap, permSnap, memberSnap, eventSnap] = await Promise.all([
@@ -85,7 +92,7 @@ async function getLocationUsageCounts({ level, state, district = '', block = '' 
     const matchesScope = (addr) => {
       const st = cleanLocationName(addr?.state);
       const dist = cleanLocationName(addr?.dist);
-      if (st && st.toLowerCase() !== state.toLowerCase()) return false;
+      if (st && !isSameState(st, state)) return false;
       if (dist && dist.toLowerCase() !== district.toLowerCase()) return false;
       return true;
     };
@@ -106,7 +113,7 @@ async function getLocationUsageCounts({ level, state, district = '', block = '' 
       const data = d.data();
       const st = cleanLocationName(data?.state);
       const dist = cleanLocationName(data?.district);
-      if (st && st.toLowerCase() !== state.toLowerCase()) return false;
+      if (st && !isSameState(st, state)) return false;
       if (dist && dist.toLowerCase() !== district.toLowerCase()) return false;
       return true;
     }).length;
@@ -116,16 +123,16 @@ async function getLocationUsageCounts({ level, state, district = '', block = '' 
   if (committeesSnap.exists()) {
     const members = committeesSnap.data()?.members || [];
     committeeCount = members.filter((m) => {
-      const mState = cleanLocationName(m?.state).toLowerCase();
+      const mState = cleanLocationName(m?.state);
       const mDist = cleanLocationName(m?.district).toLowerCase();
       const mBlock = cleanLocationName(m?.block).toLowerCase();
-      if (level === 'state') return mState === state.toLowerCase();
+      if (level === 'state') return isSameState(mState, state);
       if (level === 'district') {
-        return mDist === district.toLowerCase() && (!mState || mState === state.toLowerCase());
+        return mDist === district.toLowerCase() && (!mState || isSameState(mState, state));
       }
       return (
         mBlock === block.toLowerCase() &&
-        (!mState || mState === state.toLowerCase()) &&
+        (!mState || isSameState(mState, state)) &&
         (!mDist || mDist === district.toLowerCase())
       );
     }).length;
@@ -194,15 +201,16 @@ export function GeoDataProvider({ children }) {
             : cloneDefaultGeoData();
 
         const next = mutator(current);
-        tx.set(
-          docRef,
-          {
-            locations: next,
-            updatedBy: String(adminEmail || 'admin').trim(),
-            updatedAt: serverTimestamp(),
-          },
-          { merge: true }
-        );
+        const payload = {
+          locations: next,
+          updatedBy: String(adminEmail || 'admin').trim(),
+          updatedAt: serverTimestamp(),
+        };
+        if (snap.exists()) {
+          tx.update(docRef, payload);
+        } else {
+          tx.set(docRef, payload);
+        }
         return next;
       });
 
@@ -215,7 +223,7 @@ export function GeoDataProvider({ children }) {
 
   const addState = useCallback(
     async (stateName, adminEmail = 'admin') => {
-      const clean = cleanLocationName(stateName);
+      const clean = normalizeStateName(stateName);
       if (!clean) throw new Error('Please enter a State name.');
       if (isDisallowedLocationName(clean)) {
         throw new Error('Generic names like "Other" are not allowed.');
@@ -237,7 +245,7 @@ export function GeoDataProvider({ children }) {
 
   const addDistrict = useCallback(
     async (stateName, districtName, adminEmail = 'admin') => {
-      const cleanState = cleanLocationName(stateName);
+      const cleanState = normalizeStateName(stateName);
       const cleanDist = cleanLocationName(districtName);
       if (!cleanState) throw new Error('Please select a State first.');
       if (!cleanDist) throw new Error('Please enter a District name.');
@@ -269,7 +277,7 @@ export function GeoDataProvider({ children }) {
 
   const addBlock = useCallback(
     async (stateName, districtName, blockName, adminEmail = 'admin') => {
-      const cleanState = cleanLocationName(stateName);
+      const cleanState = normalizeStateName(stateName);
       const cleanDist = cleanLocationName(districtName);
       const cleanBlock = cleanLocationName(blockName);
       if (!cleanState) throw new Error('Please select a State first.');
@@ -313,7 +321,7 @@ export function GeoDataProvider({ children }) {
     async ({ level, state, district = '', block = '' }) => {
       return getLocationUsageCounts({
         level,
-        state: cleanLocationName(state),
+        state: normalizeStateName(state),
         district: cleanLocationName(district),
         block: cleanLocationName(block),
       });
@@ -323,7 +331,7 @@ export function GeoDataProvider({ children }) {
 
   const removeUnusedState = useCallback(
     async (stateName, adminEmail = 'admin') => {
-      const cleanState = cleanLocationName(stateName);
+      const cleanState = normalizeStateName(stateName);
       if (!cleanState) throw new Error('State name is required.');
 
       const usage = await getLocationUsageCounts({ level: 'state', state: cleanState });
@@ -346,7 +354,7 @@ export function GeoDataProvider({ children }) {
 
   const removeUnusedDistrict = useCallback(
     async (stateName, districtName, adminEmail = 'admin') => {
-      const cleanState = cleanLocationName(stateName);
+      const cleanState = normalizeStateName(stateName);
       const cleanDist = cleanLocationName(districtName);
       if (!cleanState || !cleanDist) throw new Error('State and District are required.');
 
@@ -379,7 +387,7 @@ export function GeoDataProvider({ children }) {
 
   const removeUnusedBlock = useCallback(
     async (stateName, districtName, blockName, adminEmail = 'admin') => {
-      const cleanState = cleanLocationName(stateName);
+      const cleanState = normalizeStateName(stateName);
       const cleanDist = cleanLocationName(districtName);
       const cleanBlock = cleanLocationName(blockName);
       if (!cleanState || !cleanDist || !cleanBlock) {
