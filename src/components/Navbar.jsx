@@ -226,17 +226,17 @@ export function Navbar() {
 
       {/* 2. Main Navigation Bar */}
       <header className="relative z-50 w-full bg-[#123b5d] text-white shadow-md border-b border-[#0d2d46]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-14 lg:h-12">
+        <div className="max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8">
+          <div className="flex items-center justify-between h-12 sm:h-14 lg:h-12">
             {/* Mobile (< lg): Logo + Org Name on Left */}
-            <div className="lg:hidden flex items-center min-w-0 flex-1 mr-2">
-              <Link to="/" className="flex items-center gap-2.5 min-w-0 group">
+            <div className="lg:hidden flex items-center min-w-0 flex-1 mr-1.5 sm:mr-2">
+              <Link to="/" className="flex items-center gap-1.5 sm:gap-2.5 min-w-0 group">
                 <img
                   src="/logo.png"
                   alt="Arogya Bharti Grameen Swasthya Parisheba Logo"
-                  className="w-8 h-8 object-contain shrink-0 bg-white rounded-md p-0.5"
+                  className="w-6 h-6 sm:w-8 sm:h-8 object-contain shrink-0 bg-white rounded-md p-0.5"
                 />
-                <span className="text-sm sm:text-base font-black text-white tracking-tight leading-tight truncate">
+                <span className="text-[12.5px] min-[380px]:text-[13.5px] sm:text-base font-extrabold sm:font-black text-white tracking-tight leading-[1.15]">
                   {t('org')}
                 </span>
               </Link>
@@ -349,10 +349,10 @@ export function Navbar() {
             <div className="lg:hidden flex items-center shrink-0">
               <button
                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                className="p-2 rounded-lg border border-white/20 text-white hover:bg-white/10 transition-colors cursor-pointer"
+                className="p-1.5 sm:p-2 rounded-lg border border-white/20 text-white hover:bg-white/10 transition-colors cursor-pointer"
                 aria-label="Toggle navigation"
               >
-                {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+                {mobileMenuOpen ? <X className="w-4 h-4 sm:w-5 sm:h-5" /> : <Menu className="w-4 h-4 sm:w-5 sm:h-5" />}
               </button>
             </div>
           </div>
