@@ -18,7 +18,7 @@ export function Footer() {
             <div className="flex items-center gap-3">
               <img
                 src="/logo.png"
-                alt="Arogya Bharti Logo"
+                alt="Arogya Bharti Grameen Swasthya Parisheba Logo"
                 className="w-10 h-10 object-contain shrink-0"
               />
               <h3 className="text-white font-extrabold text-base sm:text-lg leading-snug">

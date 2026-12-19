@@ -1,5 +1,5 @@
 /**
- * Multilingual structured content for Arogya Bharti Swasthya Parishebak.
+ * Multilingual structured content for Arogya Bharti Grameen Swasthya Parisheba.
  * Authored primarily in English (en) with complete Bengali (bn) and Hindi (hi) translations
  * so switching the site language updates every section dynamically.
  */
@@ -10,13 +10,13 @@ export function getLocalizedContent(section, lang) {
 
 export const aboutUsContent = {
   en: {
-    badge: 'About Arogya Bharti Swasthya Parishebak',
-    headline: 'Arogya Bharti Swasthya Parishebak',
+    badge: 'About Arogya Bharti Grameen Swasthya Parisheba',
+    headline: 'Arogya Bharti Grameen Swasthya Parisheba',
     mottoHeadline: 'Healthy People, Healthy Society',
     mottoSub: 'Service to Humanity is Our Commitment',
     values: ['Health Awareness', 'Training', 'Humanity', 'Public Welfare'],
     intro:
-      'Arogya Bharti Swasthya Parishebak is a public-welfare healthcare service organization dedicated to bringing primary healthcare awareness and strengthening community health support for marginalized, rural, and remote populations.',
+      'Arogya Bharti Grameen Swasthya Parisheba is a public-welfare healthcare service organization dedicated to bringing primary healthcare awareness and strengthening community health support for marginalized, rural, and remote populations.',
     belief:
       'We believe that public awareness, accurate health knowledge, and humane service are the foundational conditions of a healthy society. Guided by this conviction, we are committed to enhancing the knowledge and skills of rural health workers through structured training, health awareness camps, community health programs, and public-welfare initiatives.',
     aimsTitle: 'Our Aims & Objectives',
@@ -61,16 +61,16 @@ export const aboutUsContent = {
         ],
       },
     ],
-    closingLine: 'Arogya Bharti Swasthya Parishebak — Let us come together to build an aware, healthy, and humane society.',
+    closingLine: 'Arogya Bharti Grameen Swasthya Parisheba — Let us come together to build an aware, healthy, and humane society.',
   },
   bn: {
-    badge: 'আরোগ্য ভারতী স্বাস্থ্য পরিষেবক পরিচিতি',
-    headline: 'আরোগ্য ভারতী স্বাস্থ্য পরিষেবক',
+    badge: 'আরোগ্য ভারতী গ্রামীণ স্বাস্থ্য পরিসেবক পরিচিতি',
+    headline: 'আরোগ্য ভারতী গ্রামীণ স্বাস্থ্য পরিসেবক',
     mottoHeadline: 'সুস্থ মানুষ, সুস্থ সমাজ',
     mottoSub: 'মানবসেবাই আমাদের অঙ্গীকার',
     values: ['স্বাস্থ্য সচেতনতা', 'প্রশিক্ষণ', 'মানবিকতা', 'জনকল্যাণ'],
     intro:
-      'আরোগ্য ভারতী স্বাস্থ্য পরিষেবক একটি জনকল্যাণমূলক স্বাস্থ্যসেবামুখী সংগঠন। সমাজের প্রান্তিক, গ্রামীণ ও প্রত্যন্ত এলাকার মানুষের কাছে প্রাথমিক স্বাস্থ্যসেবা সম্পর্কে সচেতনতা পৌঁছে দেওয়া এবং স্বাস্থ্য পরিষেবার উন্নয়নে সম্মিলিতভাবে কাজ করাই আমাদের মূল লক্ষ্য।',
+      'আরোগ্য ভারতী গ্রামীণ স্বাস্থ্য পরিসেবক একটি জনকল্যাণমূলক স্বাস্থ্যসেবামুখী সংগঠন। সমাজের প্রান্তিক, গ্রামীণ ও প্রত্যন্ত এলাকার মানুষের কাছে প্রাথমিক স্বাস্থ্যসেবা সম্পর্কে সচেতনতা পৌঁছে দেওয়া এবং স্বাস্থ্য পরিষেবার উন্নয়নে সম্মিলিতভাবে কাজ করাই আমাদের মূল লক্ষ্য।',
     belief:
       'আমরা বিশ্বাস করি, সুস্থ সমাজ গঠনের প্রথম শর্ত হলো সচেতনতা, সঠিক স্বাস্থ্যজ্ঞান এবং মানবিক পরিষেবা। সেই উদ্দেশ্যে গ্রামীণ স্বাস্থ্যপরিসেবকদের জ্ঞান ও দক্ষতা বৃদ্ধির জন্য প্রশিক্ষণ, স্বাস্থ্য সচেতনতা শিবির, সামাজিক স্বাস্থ্য কর্মসূচি এবং জনকল্যাণমূলক কার্যক্রম পরিচালনায় আমরা অঙ্গীকারবদ্ধ।',
     aimsTitle: 'আমাদের লক্ষ্য ও উদ্দেশ্য',
@@ -115,16 +115,16 @@ export const aboutUsContent = {
         ],
       },
     ],
-    closingLine: 'আরোগ্য ভারতী স্বাস্থ্য পরিষেবক – আসুন, সকলে মিলে একটি সচেতন, সুস্থ ও মানবিক সমাজ গড়ে তুলি।',
+    closingLine: 'আরোগ্য ভারতী গ্রামীণ স্বাস্থ্য পরিসেবক – আসুন, সকলে মিলে একটি সচেতন, সুস্থ ও মানবিক সমাজ গড়ে তুলি।',
   },
   hi: {
-    badge: 'आरोग्य भारती स्वास्थ्य परिसेवक परिचय',
-    headline: 'आरोग्य भारती स्वास्थ्य परिसेवक',
+    badge: 'आरोग्य भारती ग्रामीण स्वास्थ्य परिसेवक परिचय',
+    headline: 'आरोग्य भारती ग्रामीण स्वास्थ्य परिसेवक',
     mottoHeadline: 'स्वस्थ व्यक्ति, स्वस्थ समाज',
     mottoSub: 'मानव सेवा ही हमारा संकल्प है',
     values: ['स्वास्थ्य जागरूकता', 'प्रशिक्षण', 'मानवता', 'जनकल्याण'],
     intro:
-      'आरोग्य भारती स्वास्थ्य परिसेवक एक जनकल्याणकारी स्वास्थ्य सेवा संगठन है। समाज के वंचित, ग्रामीण और दूरदराज़ क्षेत्रों के लोगों तक प्राथमिक स्वास्थ्य सेवा के प्रति जागरूकता पहुँचाना और स्वास्थ्य सेवाओं को सुदृढ़ करना हमारा मुख्य उद्देश्य है।',
+      'आरोग्य भारती ग्रामीण स्वास्थ्य परिसेवक एक जनकल्याणकारी स्वास्थ्य सेवा संगठन है। समाज के वंचित, ग्रामीण और दूरदराज़ क्षेत्रों के लोगों तक प्राथमिक स्वास्थ्य सेवा के प्रति जागरूकता पहुँचाना और स्वास्थ्य सेवाओं को सुदृढ़ करना हमारा मुख्य उद्देश्य है।',
     belief:
       'हमारा मानना है कि स्वस्थ समाज के निर्माण की पहली शर्त जागरूकता, सही स्वास्थ्य ज्ञान और मानवीय सेवा है। इसी उद्देश्य से हम ग्रामीण स्वास्थ्य परिसेवकों के ज्ञान और कौशल को बढ़ाने के लिए प्रशिक्षण, स्वास्थ्य जागरूकता शिविर और जनकल्याणकारी कार्यक्रम संचालित करने के लिए प्रतिबद्ध हैं।',
     aimsTitle: 'हमारे लक्ष्य एवं उद्देश्य',
@@ -169,7 +169,7 @@ export const aboutUsContent = {
         ],
       },
     ],
-    closingLine: 'आरोग्य भारती स्वास्थ्य परिसेवक — आइए, मिलकर एक जागरूक, स्वस्थ और मानवीय समाज का निर्माण करें।',
+    closingLine: 'आरोग्य भारती ग्रामीण स्वास्थ्य परिसेवक — आइए, मिलकर एक जागरूक, स्वस्थ और मानवीय समाज का निर्माण करें।',
   },
 };
 
@@ -202,7 +202,7 @@ export const oathContent = {
     pledgeFooter:
       'Guided by these ideals, we will conduct every activity of our organization and dedicate ourselves to building a humane, responsible, and ethical society.',
     signatoryLabel: 'Oath Taker',
-    signatoryName: 'Arogya Bharti Swasthya Parishebak',
+    signatoryName: 'Arogya Bharti Grameen Swasthya Parisheba',
   },
   bn: {
     kicker: 'আমাদের নৈতিক অঙ্গীকার',
@@ -232,7 +232,7 @@ export const oathContent = {
     pledgeFooter:
       'এই আদর্শকে সামনে রেখেই আমরা আমাদের সংগঠনের প্রতিটি কাজ পরিচালনা করব এবং মানবিক, দায়িত্বশীল ও নৈতিক সমাজ গঠনে নিজেদের নিয়োজিত রাখব।',
     signatoryLabel: 'শপথ গ্রহণকারী',
-    signatoryName: 'আরোগ্য ভারতী স্বাস্থ্য পরিষেবক',
+    signatoryName: 'আরোগ্য ভারতী গ্রামীণ স্বাস্থ্য পরিসেবক',
   },
   hi: {
     kicker: 'हमारी नैतिक शपथ',
@@ -262,7 +262,7 @@ export const oathContent = {
     pledgeFooter:
       'इन्हीं आदर्शों को सामने रखकर हम अपने संगठन के प्रत्येक कार्य का संचालन करेंगे और एक मानवीय, जिम्मेदार एवं नैतिक समाज के निर्माण के लिए समर्पित रहेंगे।',
     signatoryLabel: 'शपथ ग्रहणकर्ता',
-    signatoryName: 'आरोग्य भारती स्वास्थ्य परिसेवक',
+    signatoryName: 'आरोग्य भारती ग्रामीण स्वास्थ्य परिसेवक',
   },
 };
 
@@ -445,7 +445,7 @@ export const perspectivesContent = {
         },
       ],
     },
-    bridgeTitle: 'How Arogya Bharti Swasthya Parishebak Harmonizes Both',
+    bridgeTitle: 'How Arogya Bharti Grameen Swasthya Parisheba Harmonizes Both',
     bridgeText:
       'Our 10-Point Ethical Oath directly bridges WHO’s grassroots public-health mission with IMA’s statutory patient-safety standards: our members strictly refrain from using the "Dr." title or practicing beyond their training, follow essential health & NLEM awareness guidelines, uphold patient dignity, and prioritize prompt referral to registered MBBS and specialist physicians.',
   },
@@ -510,7 +510,7 @@ export const perspectivesContent = {
         },
       ],
     },
-    bridgeTitle: 'আরোগ্য ভারতী স্বাস্থ্য পরিষেবক কীভাবে এই দুই দৃষ্টিকোণের সমন্বয় করে',
+    bridgeTitle: 'আরোগ্য ভারতী গ্রামীণ স্বাস্থ্য পরিসেবক কীভাবে এই দুই দৃষ্টিকোণের সমন্বয় করে',
     bridgeText:
       'আমাদের ১০ দফা নৈতিক শপথ WHO-এর তৃণমূল জনস্বাস্থ্য সচেতনতা মিশন এবং IMA-র রোগী-নিরাপত্তা ও আইনি সীমারেখার মধ্যে সেতুবন্ধন তৈরি করে: আমাদের সদস্যরা নামের আগে কখনোই "ডাক্তার" লেখেন না, নিজের প্রশিক্ষণের সীমা মেনে চলেন, জাতীয় অত্যাবশ্যকীয় ওষুধ তালিকা ও নির্দেশিকা সম্পর্কে সচেতন থাকেন এবং প্রয়োজনে দ্রুত নিবন্ধিত MBBS চিকিৎসকের কাছে রোগীকে পাঠান।',
   },
@@ -575,7 +575,7 @@ export const perspectivesContent = {
         },
       ],
     },
-    bridgeTitle: 'आरोग्य भारती स्वास्थ्य परिसेवक दोनों दृष्टिकोणों में समन्वय कैसे करता है',
+    bridgeTitle: 'आरोग्य भारती ग्रामीण स्वास्थ्य परिसेवक दोनों दृष्टिकोणों में समन्वय कैसे करता है',
     bridgeText:
       'हमारी 10-सूत्रीय नैतिक शपथ WHO के जमीनी जनस्वास्थ्य जागरूकता मिशन और IMA के रोगी-सुरक्षा व वैधानिक मानकों के बीच सेतु बनाती है: हमारे सदस्य कभी नाम के आगे "डॉक्टर" नहीं लगाते, अपने प्रशिक्षण की सीमा का पालन करते हैं, राष्ट्रीय अत्यावश्यक औषधि सूची (NLEM) दिशानिर्देशों का सम्मान करते हैं और आवश्यकता पड़ने पर रोगियों को पंजीकृत MBBS चिकित्सकों के पास रेफर करते हैं।',
   },

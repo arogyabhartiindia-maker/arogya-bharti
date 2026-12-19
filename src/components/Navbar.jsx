@@ -139,7 +139,7 @@ export function Navbar() {
           <Link to="/" className="flex items-center gap-3.5 group focus:outline-hidden">
             <img
               src="/logo.png"
-              alt="Arogya Bharti Logo"
+              alt="Arogya Bharti Grameen Swasthya Parisheba Logo"
               className="w-12 h-12 object-contain shrink-0 group-hover:scale-105 transition-transform"
             />
             <div>
@@ -233,7 +233,7 @@ export function Navbar() {
               <Link to="/" className="flex items-center gap-2.5 min-w-0 group">
                 <img
                   src="/logo.png"
-                  alt="Arogya Bharti Logo"
+                  alt="Arogya Bharti Grameen Swasthya Parisheba Logo"
                   className="w-8 h-8 object-contain shrink-0 bg-white rounded-md p-0.5"
                 />
                 <span className="text-sm sm:text-base font-black text-white tracking-tight leading-tight truncate">

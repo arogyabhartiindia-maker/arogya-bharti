@@ -17,16 +17,16 @@ export function LeadershipPage() {
     lang === 'bn'
       ? [
           'ভারতের গ্রামীণ স্বাস্থ্যব্যবস্থায় স্থানীয় স্বাস্থ্যপরিষেবকদের ভূমিকা অত্যন্ত গুরুত্বপূর্ণ। আমাদের লক্ষ্য হলো সারা দেশের গ্রামীণ চিকিৎসকদের একটি স্বচ্ছ, নৈতিক এবং সংগঠিত ডিজিটাল মঞ্চের অধীনে নিয়ে আসা।',
-          'আরোগ্য ভারতী স্বাস্থ্য পরিষেবকের মাধ্যমে আমরা নিয়মিত প্রশিক্ষণ, জনস্বাস্থ্য সচেতনতা, এবং রাজ্য-জেলা-ব্লক স্তরের সমন্বয়কে আরও শক্তিশালী করছি যাতে প্রান্তিক মানুষের দোরগোড়ায় সঠিক স্বাস্থ্যতথ্য ও প্রাথমিক সহায়তা পৌঁছে দেওয়া যায়।',
+          'আরোগ্য ভারতী গ্রামীণ স্বাস্থ্য পরিসেবকের মাধ্যমে আমরা নিয়মিত প্রশিক্ষণ, জনস্বাস্থ্য সচেতনতা, এবং রাজ্য-জেলা-ব্লক স্তরের সমন্বয়কে আরও শক্তিশালী করছি যাতে প্রান্তিক মানুষের দোরগোড়ায় সঠিক স্বাস্থ্যতথ্য ও প্রাথমিক সহায়তা পৌঁছে দেওয়া যায়।',
         ]
       : lang === 'hi'
       ? [
           'भारत की ग्रामीण स्वास्थ्य प्रणाली में स्थानीय स्वास्थ्य कार्यकर्ताओं की भूमिका अत्यंत महत्वपूर्ण है। हमारा उद्देश्य देश भर के ग्रामीण चिकित्सकों को एक पारदर्शी, नैतिक और संगठित डिजिटल मंच के अंतर्गत लाना है।',
-          'आरोग्य भारती स्वास्थ्य परिसेवक के माध्यम से हम नियमित प्रशिक्षण, जनस्वास्थ्य जागरूकता और राज्य-जिला-ब्लॉक स्तर के समन्वय को सशक्त कर रहे हैं ताकि अंतिम व्यक्ति तक सही स्वास्थ्य जानकारी पहुँच सके।',
+          'आरोग्य भारती ग्रामीण स्वास्थ्य परिसेवक के माध्यम से हम नियमित प्रशिक्षण, जनस्वास्थ्य जागरूकता और राज्य-जिला-ब्लॉक स्तर के समन्वय को सशक्त कर रहे हैं ताकि अंतिम व्यक्ति तक सही स्वास्थ्य जानकारी पहुँच सके।',
         ]
       : [
           'Local healthcare workers form the backbone of primary health awareness in rural India. Our mission is to unite rural practitioners across the country under a transparent, ethical, and well-coordinated digital platform.',
-          'Through Arogya Bharti Swasthya Parishebak, we are strengthening continuous training, preventive health camps, and state-district-block coordination so accurate health guidance and timely referrals reach every village.',
+          'Through Arogya Bharti Grameen Swasthya Parisheba, we are strengthening continuous training, preventive health camps, and state-district-block coordination so accurate health guidance and timely referrals reach every village.',
         ];
 
   const leadershipRoles = [

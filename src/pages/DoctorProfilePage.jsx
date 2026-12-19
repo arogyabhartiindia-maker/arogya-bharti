@@ -176,7 +176,7 @@ export function DoctorProfilePage() {
               <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-white border border-[#dce8ec] p-1.5 shadow-xs shrink-0 flex items-center justify-center">
                 <img
                   src="/logo.png"
-                  alt="Arogya Bharti Logo"
+                  alt="Arogya Bharti Grameen Swasthya Parisheba Logo"
                   className="w-full h-full object-contain"
                 />
               </div>

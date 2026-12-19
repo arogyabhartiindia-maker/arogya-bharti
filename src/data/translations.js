@@ -1,7 +1,7 @@
 export const translations = {
   bn: {
     // Brand & Header
-    org: "আরোগ্য ভারতী স্বাস্থ্য পরিষেবক",
+    org: "আরোগ্য ভারতী গ্রামীণ স্বাস্থ্য পরিসেবক",
     tagline: "সংগঠন • সচেতনতা • প্রশিক্ষণ",
     topline: "জাতীয় স্তরের গ্রামীণ স্বাস্থ্যপরিষেবা সংগঠন",
     topright: "চিকিৎসক সহায়তা ডেস্ক",
@@ -39,7 +39,7 @@ export const translations = {
     // Hero Slides
     slide1_badge: "জাতীয় প্ল্যাটফর্ম",
     slide1_eyebrow: "সর্বভারতীয় স্বাস্থ্যসেবক নেটওয়ার্ক",
-    slide1_title: "৮+ রাজ্যে আরোগ্য ভারতী স্বাস্থ্য পরিষেবকের বিস্তৃত নেটওয়ার্ক",
+    slide1_title: "৮+ রাজ্যে আরোগ্য ভারতী গ্রামীণ স্বাস্থ্য পরিসেবকের বিস্তৃত নেটওয়ার্ক",
     slide1_desc: "গ্রামীণ চিকিৎসকদের একটি নৈতিক, স্বচ্ছ এবং সেবামূলক ডিজিটাল প্ল্যাটফর্মের মাধ্যমে একত্রিত করার জাতীয় প্রয়াস।",
     slide2_eyebrow: "বিনামূল্যে স্বাস্থ্য শিবির ও সচেতনতা অভিযান",
     slide2_title: "প্রত্যন্ত গ্রামীণ মানুষের দোরগোড়ায় প্রতিরোধমূলক স্বাস্থ্যসেবা",
@@ -236,7 +236,7 @@ export const translations = {
     bioLabel: "সংক্ষিপ্ত পরিচিতি",
     bioPlaceholder: "গ্রামীণ মানুষের স্বাস্থ্য সুরক্ষায় আপনার কার্যক্রম বা অভিজ্ঞতা...",
     legalDisclaimerTitle: "সাংগঠনিক পরিচিতিপত্র:",
-    legalCardNote: "এই কার্ডটি আরোগ্য ভারতী স্বাস্থ্য পরিষেবক সংগঠনের অভ্যন্তরীণ ডিজিটাল সদস্যপদ নিশ্চিত করে। এটি সরকারি লাইসেন্স নয়; চিকিৎসা সংক্রান্ত কার্যক্রম সংশ্লিষ্ট আইন ও যোগ্যতার সীমার মধ্যে পরিচালিত হতে হবে।",
+    legalCardNote: "এই কার্ডটি আরোগ্য ভারতী গ্রামীণ স্বাস্থ্য পরিসেবক সংগঠনের অভ্যন্তরীণ ডিজিটাল সদস্যপদ নিশ্চিত করে। এটি সরকারি লাইসেন্স নয়; চিকিৎসা সংক্রান্ত কার্যক্রম সংশ্লিষ্ট আইন ও যোগ্যতার সীমার মধ্যে পরিচালিত হতে হবে।",
     doctorRegSuccessTitle: "নিবন্ধন সফল হয়েছে!",
     doctorRegSuccessWelcome: "স্বাগতম",
     doctorRegSuccessSubtitle: "আপনার ডিজিটাল সদস্য পরিচিতি প্রস্তুত হয়েছে।",
@@ -304,7 +304,7 @@ export const translations = {
 
   hi: {
     // Brand & Header
-    org: "आरोग्य भारती स्वास्थ्य परिसेवक",
+    org: "आरोग्य भारती ग्रामीण स्वास्थ्य परिसेवक",
     tagline: "संगठन • जागरूकता • प्रशिक्षण",
     topline: "राष्ट्रीय स्तर का ग्रामीण स्वास्थ्य सेवा संगठन",
     topright: "चिकित्सक सहायता डेस्क",
@@ -342,7 +342,7 @@ export const translations = {
     // Hero Slides
     slide1_badge: "राष्ट्रीय मंच",
     slide1_eyebrow: "अखिल भारतीय स्वास्थ्य परिसेवक नेटवर्क",
-    slide1_title: "८+ राज्यों में आरोग्य भारती स्वास्थ्य परिसेवक का विस्तार",
+    slide1_title: "८+ राज्यों में आरोग्य भारती ग्रामीण स्वास्थ्य परिसेवक का विस्तार",
     slide1_desc: "ग्रामीण चिकित्सकों को एक नैतिक, पारदर्शी और सेवाभावी डिजिटल मंच के माध्यम से एकजुट करने की राष्ट्रीय पहल।",
     slide2_eyebrow: "निःशुल्क स्वास्थ्य शिविर एवं जनस्वास्थ्य अभियान",
     slide2_title: "ग्रामीण क्षेत्रों में निःशुल्क व निवारक स्वास्थ्य सेवा",
@@ -539,7 +539,7 @@ export const translations = {
     bioLabel: "संक्षिप्त परिचय",
     bioPlaceholder: "ग्रामीण स्वास्थ्य सेवा में आपका योगदान या अनुभव...",
     legalDisclaimerTitle: "संगठनात्मक पहचान पत्र:",
-    legalCardNote: "यह कार्ड आरोग्य भारती स्वास्थ्य परिसेवक संगठन की आंतरिक डिजिटल सदस्यता सुनिश्चित करता है। यह सरकारी लाइसेंस नहीं है; चिकित्सा संबंधी कार्य लागू कानूनों और मान्यता प्राप्त योग्यता की सीमा में होने चाहिए।",
+    legalCardNote: "यह कार्ड आरोग्य भारती ग्रामीण स्वास्थ्य परिसेवक संगठन की आंतरिक डिजिटल सदस्यता सुनिश्चित करता है। यह सरकारी लाइसेंस नहीं है; चिकित्सा संबंधी कार्य लागू कानूनों और मान्यता प्राप्त योग्यता की सीमा में होने चाहिए।",
     doctorRegSuccessTitle: "पंजीकरण सफल हुआ!",
     doctorRegSuccessWelcome: "स्वागत है",
     doctorRegSuccessSubtitle: "आपकी डिजिटल सदस्य पहचान तैयार हो गई है।",
@@ -607,7 +607,7 @@ export const translations = {
 
   en: {
     // Brand & Header
-    org: "Arogya Bharti Swasthya Parishebak",
+    org: "Arogya Bharti Grameen Swasthya Parisheba",
     tagline: "Organization • Awareness • Training",
     topline: "National Rural Healthcare Service Organization",
     topright: "Doctor Support Desk",
@@ -645,7 +645,7 @@ export const translations = {
     // Hero Slides
     slide1_badge: "National Platform",
     slide1_eyebrow: "Pan-India Health Service Network",
-    slide1_title: "Arogya Bharti Swasthya Parishebak Across 8+ States",
+    slide1_title: "Arogya Bharti Grameen Swasthya Parisheba Across 8+ States",
     slide1_desc: "Uniting rural healthcare practitioners into an ethical, transparent, and service-oriented national healthcare platform.",
     slide2_eyebrow: "Free Health Camps & Screening Mission",
     slide2_title: "Preventive healthcare at the doorsteps of rural communities",
@@ -842,7 +842,7 @@ export const translations = {
     bioLabel: "Short Bio",
     bioPlaceholder: "Your experience or activities in community health service...",
     legalDisclaimerTitle: "Organizational Credential:",
-    legalCardNote: "This card confirms internal digital membership of Arogya Bharti Swasthya Parishebak. It is not a government medical licence; all healthcare activities must adhere to recognized statutory limits.",
+    legalCardNote: "This card confirms internal digital membership of Arogya Bharti Grameen Swasthya Parisheba. It is not a government medical licence; all healthcare activities must adhere to recognized statutory limits.",
     doctorRegSuccessTitle: "Registration Successful!",
     doctorRegSuccessWelcome: "Welcome",
     doctorRegSuccessSubtitle: "Your verifiable digital member profile has been generated.",

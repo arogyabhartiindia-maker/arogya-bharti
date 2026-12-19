@@ -78,7 +78,7 @@ export function DoctorDossierModal({ doctor, isOpen, onClose, onVerify, onReject
           <div className="flex items-center gap-3">
             <img
               src="/logo.png"
-              alt="Arogya Bharti Logo"
+              alt="Arogya Bharti Grameen Swasthya Parisheba Logo"
               className="w-10 h-10 object-contain shrink-0 bg-white rounded-xl p-0.5 shadow-sm"
             />
             <div>

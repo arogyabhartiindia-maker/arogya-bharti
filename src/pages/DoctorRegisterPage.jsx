@@ -1333,7 +1333,7 @@ export function DoctorRegisterPage() {
                     Ensures genuine credential listing in the national directory.
                   </span>
                   <span className="hidden sm:inline">
-                    Your registration and payment verification ensures genuine credential listing on the national Arogya Bharti Swasthya Parishebak directory.
+                    Your registration and payment verification ensures genuine credential listing on the national Arogya Bharti Grameen Swasthya Parisheba directory.
                   </span>
                 </div>
               </div>

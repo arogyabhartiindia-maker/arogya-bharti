@@ -277,7 +277,7 @@ export function BannerManager() {
                   required
                   value={form.title}
                   onChange={(e) => setForm({ ...form, title: e.target.value })}
-                  placeholder="e.g. ৮+ রাজ্যে আরোগ্য ভারতী স্বাস্থ্য পরিষেবকের বিস্তৃত নেটওয়ার্ক"
+                  placeholder="e.g. ৮+ রাজ্যে আরোগ্য ভারতী গ্রামীণ স্বাস্থ্য পরিসেবকের বিস্তৃত নেটওয়ার্ক"
                   className="w-full p-2.5 rounded-xl border border-[#dce8ec] focus:ring-2 focus:ring-[#159a87]"
                 />
               </div>

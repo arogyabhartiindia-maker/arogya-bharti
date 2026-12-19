@@ -3,7 +3,7 @@ import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '../services/firebase';
 
 const DEFAULT_TEXT =
-  'Welcome to Arogya Bharti Swasthya Parishebak — Doctor Registration & Block Membership are now open.';
+  'Welcome to Arogya Bharti Grameen Swasthya Parisheba — Doctor Registration & Block Membership are now open.';
 
 export const DEFAULT_NOTICE_TICKER = {
   items: [DEFAULT_TEXT],

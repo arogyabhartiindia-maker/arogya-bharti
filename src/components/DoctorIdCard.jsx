@@ -55,12 +55,12 @@ export function DoctorIdCard({ doctor }) {
         <div className="flex items-center gap-1.5 min-w-0">
           <img
             src="/logo.png"
-            alt="Arogya Bharti Logo"
+            alt="Arogya Bharti Grameen Swasthya Parisheba Logo"
             className="w-[6.2mm] h-[6.2mm] object-contain shrink-0"
           />
           <div className="min-w-0">
-            <h1 className="text-[7.5px] font-black uppercase tracking-tight text-[#123b5d] leading-none truncate">
-              Arogya Bharti Swasthya Parishebak
+            <h1 className="text-[6.8px] font-black uppercase tracking-tight text-[#123b5d] leading-none truncate">
+              Arogya Bharti Grameen Swasthya Parisheba
             </h1>
             <p className="text-[5px] font-bold uppercase tracking-wider text-[#159a87] leading-none mt-[1.5px]">
               India • Community Healthcare Network

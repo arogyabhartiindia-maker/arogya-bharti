@@ -206,7 +206,7 @@ export function PaymentQrManager() {
               <input
                 type="text"
                 required
-                placeholder="Arogya Bharti Swasthya Parishebak"
+                placeholder="Arogya Bharti Grameen Swasthya Parisheba"
                 value={form.payeeName}
                 onChange={(e) => setForm({ ...form, payeeName: e.target.value })}
                 className="w-full pl-9 pr-3.5 py-2.5 text-xs sm:text-sm bg-white border border-[#dce8ec] rounded-xl focus:outline-hidden focus:ring-2 focus:ring-[#159a87]/30 focus:border-[#159a87]"
@@ -319,7 +319,7 @@ export function PaymentQrManager() {
 
               {/* Payee Account Name display */}
               <p className="text-xs font-bold text-[#123b5d] mt-2.5 truncate max-w-full">
-                {form.payeeName || 'Arogya Bharti Swasthya Parishebak'}
+                {form.payeeName || 'Arogya Bharti Grameen Swasthya Parisheba'}
               </p>
 
               {/* UPI ID + 1-Click Copy */}

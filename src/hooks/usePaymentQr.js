@@ -6,7 +6,7 @@ export const DEFAULT_PAYMENT_QR = {
   qrType: 'generated', // 'generated' (dynamic UPI QR) | 'custom' (uploaded custom QR image)
   qrImageUrl: '',
   upiId: 'arogyabharti@upi',
-  payeeName: 'Arogya Bharti Swasthya Parishebak',
+  payeeName: 'Arogya Bharti Grameen Swasthya Parisheba',
   amount: 500,
   currency: 'INR',
   note: 'Registration Fee',
@@ -22,7 +22,7 @@ export const DEFAULT_PAYMENT_QR = {
  */
 export function buildUpiUri({
   upiId = 'arogyabharti@upi',
-  payeeName = 'Arogya Bharti Swasthya Parishebak',
+  payeeName = 'Arogya Bharti Grameen Swasthya Parisheba',
   amount = 500,
   currency = 'INR',
   note = 'Registration Fee',
