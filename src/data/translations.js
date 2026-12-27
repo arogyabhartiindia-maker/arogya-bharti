@@ -611,7 +611,7 @@ export const translations = {
 
   en: {
     // Brand & Header
-    org: "Arogya Bharti Grameen Swasthya Parisheba",
+    org: "Arogya Bharti Gramin Swasthya Parishebak",
     tagline: "Organization • Awareness • Training",
     topline: "National Rural Healthcare Service Organization",
     topright: "Doctor Support Desk",
@@ -649,7 +649,7 @@ export const translations = {
     // Hero Slides
     slide1_badge: "National Platform",
     slide1_eyebrow: "Pan-India Health Service Network",
-    slide1_title: "Arogya Bharti Grameen Swasthya Parisheba Across 8+ States",
+    slide1_title: "Arogya Bharti Gramin Swasthya Parishebak Across 8+ States",
     slide1_desc: "Uniting rural healthcare practitioners into an ethical, transparent, and service-oriented national healthcare platform.",
     slide2_eyebrow: "Free Health Camps & Screening Mission",
     slide2_title: "Preventive healthcare at the doorsteps of rural communities",
@@ -848,7 +848,7 @@ export const translations = {
     bioLabel: "Short Bio",
     bioPlaceholder: "Your experience or activities in community health service...",
     legalDisclaimerTitle: "Organizational Credential:",
-    legalCardNote: "This card confirms internal digital membership of Arogya Bharti Grameen Swasthya Parisheba. It is not a government medical licence; all healthcare activities must adhere to recognized statutory limits.",
+    legalCardNote: "This card confirms internal digital membership of Arogya Bharti Gramin Swasthya Parishebak. It is not a government medical licence; all healthcare activities must adhere to recognized statutory limits.",
     doctorRegSuccessTitle: "Registration Successful!",
     doctorRegSuccessWelcome: "Welcome",
     doctorRegSuccessSubtitle: "Your verifiable digital member profile has been generated.",

@@ -26,7 +26,7 @@ export function LeadershipPage() {
         ]
       : [
           'Local healthcare workers form the backbone of primary health awareness in rural India. Our mission is to unite rural practitioners across the country under a transparent, ethical, and well-coordinated digital platform.',
-          'Through Arogya Bharti Grameen Swasthya Parisheba, we are strengthening continuous training, preventive health camps, and state-district-block coordination so accurate health guidance and timely referrals reach every village.',
+          'Through Arogya Bharti Gramin Swasthya Parishebak, we are strengthening continuous training, preventive health camps, and state-district-block coordination so accurate health guidance and timely referrals reach every village.',
         ];
 
   const leadershipRoles = [

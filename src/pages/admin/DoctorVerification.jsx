@@ -673,12 +673,12 @@ export function DoctorVerification() {
             <div className="flex items-center gap-2.5">
               <img
                 src="/logo.png"
-                alt="Arogya Bharti Grameen Swasthya Parisheba Logo"
+                alt="Arogya Bharti Gramin Swasthya Parishebak Logo"
                 className="w-7 h-7 object-contain shrink-0"
               />
               <div>
                 <h1 className="text-sm font-black text-[#123b5d] uppercase tracking-wide leading-none">
-                  Arogya Bharti Grameen Swasthya Parisheba
+                  Arogya Bharti Gramin Swasthya Parishebak
                 </h1>
                 <div className="text-[10px] font-semibold text-slate-700 mt-1 flex items-center gap-2">
                   <span><strong>State:</strong> {stateFilter !== 'ALL' ? stateFilter : 'All'}</span>

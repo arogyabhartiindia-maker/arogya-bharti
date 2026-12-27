@@ -1,5 +1,5 @@
 /**
- * Multilingual structured content for Arogya Bharti Grameen Swasthya Parisheba.
+ * Multilingual structured content for Arogya Bharti Gramin Swasthya Parishebak.
  * Authored primarily in English (en) with complete Bengali (bn) and Hindi (hi) translations
  * so switching the site language updates every section dynamically.
  */
@@ -10,13 +10,13 @@ export function getLocalizedContent(section, lang) {
 
 export const aboutUsContent = {
   en: {
-    badge: 'About Arogya Bharti Grameen Swasthya Parisheba',
-    headline: 'Arogya Bharti Grameen Swasthya Parisheba',
+    badge: 'About Arogya Bharti Gramin Swasthya Parishebak',
+    headline: 'Arogya Bharti Gramin Swasthya Parishebak',
     mottoHeadline: 'Healthy People, Healthy Society',
     mottoSub: 'Service to Humanity is Our Commitment',
     values: ['Health Awareness', 'Training', 'Humanity', 'Public Welfare'],
     intro:
-      'Arogya Bharti Grameen Swasthya Parisheba is a public-welfare healthcare service organization dedicated to bringing primary healthcare awareness and strengthening community health support for marginalized, rural, and remote populations.',
+      'Arogya Bharti Gramin Swasthya Parishebak is a public-welfare healthcare service organization dedicated to bringing primary healthcare awareness and strengthening community health support for marginalized, rural, and remote populations.',
     belief:
       'We believe that public awareness, accurate health knowledge, and humane service are the foundational conditions of a healthy society. Guided by this conviction, we are committed to enhancing the knowledge and skills of rural health workers through structured training, health awareness camps, community health programs, and public-welfare initiatives.',
     aimsTitle: 'Our Aims & Objectives',
@@ -61,7 +61,7 @@ export const aboutUsContent = {
         ],
       },
     ],
-    closingLine: 'Arogya Bharti Grameen Swasthya Parisheba — Let us come together to build an aware, healthy, and humane society.',
+    closingLine: 'Arogya Bharti Gramin Swasthya Parishebak — Let us come together to build an aware, healthy, and humane society.',
   },
   bn: {
     badge: 'আরোগ্য ভারতী গ্রামীণ স্বাস্থ্য পরিসেবক পরিচিতি',
@@ -202,7 +202,7 @@ export const oathContent = {
     pledgeFooter:
       'Guided by these ideals, we will conduct every activity of our organization and dedicate ourselves to building a humane, responsible, and ethical society.',
     signatoryLabel: 'Oath Taker',
-    signatoryName: 'Arogya Bharti Grameen Swasthya Parisheba',
+    signatoryName: 'Arogya Bharti Gramin Swasthya Parishebak',
   },
   bn: {
     kicker: 'আমাদের নৈতিক অঙ্গীকার',
@@ -445,7 +445,7 @@ export const perspectivesContent = {
         },
       ],
     },
-    bridgeTitle: 'How Arogya Bharti Grameen Swasthya Parisheba Harmonizes Both',
+    bridgeTitle: 'How Arogya Bharti Gramin Swasthya Parishebak Harmonizes Both',
     bridgeText:
       'Our 10-Point Ethical Oath directly bridges WHO’s grassroots public-health mission with IMA’s statutory patient-safety standards: our members strictly refrain from using the "Dr." title or practicing beyond their training, follow essential health & NLEM awareness guidelines, uphold patient dignity, and prioritize prompt referral to registered MBBS and specialist physicians.',
   },
