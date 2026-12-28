@@ -82,13 +82,21 @@ body {
   position: absolute;
   left: -9999px;
   top: -9999px;
-  width: 85.6mm;
-  height: 54mm;
+  width: 75mm;
+  height: 100mm;
   opacity: 0;
   pointer-events: none;
 }
 
-/* Print Styles: Exact Doctor's (CR80) ID Card Output */
+.print-card-bn-serif {
+  font-family: "Noto Serif Bengali", "Noto Sans Bengali", Georgia, serif;
+}
+
+.print-card-en-sans {
+  font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+/* Print Styles: Exact Vertical Doctor Profile Print Card Output (3:4 Portrait) */
 @media print {
   @page {
     size: auto;
@@ -149,7 +157,7 @@ body {
     pointer-events: auto !important;
     display: block !important;
     width: 100% !important;
-    height: 54mm !important;
+    height: 100mm !important;
     margin: 0 auto !important;
   }
 
@@ -159,6 +167,8 @@ body {
   #printable-atm-card,
   #printable-atm-card * {
     visibility: visible !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
   }
 
   #printable-doctor-card,
@@ -167,14 +177,14 @@ body {
     left: 50% !important;
     top: 50% !important;
     transform: translate(-50%, -50%) !important;
-    width: 85.6mm !important;
-    height: 54mm !important;
-    max-width: 85.6mm !important;
-    max-height: 54mm !important;
+    width: 75mm !important;
+    height: 100mm !important;
+    max-width: 75mm !important;
+    max-height: 100mm !important;
     margin: 0 !important;
     box-shadow: none !important;
-    border: 1px solid #cbd5e1 !important;
-    background: #ffffff !important;
+    border: 0.35mm solid #c5a35a !important;
+    background: #fbf8ef !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
     break-inside: avoid !important;
