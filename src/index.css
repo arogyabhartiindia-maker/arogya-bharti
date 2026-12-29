@@ -76,14 +76,14 @@ body {
   animation-play-state: paused;
 }
 
-/* Offscreen on display, perfectly rendered for printing */
+/* Offscreen on display, perfectly rendered for CR80 / PAN-size landscape PVC card printing (85.6mm × 53.98mm) */
 .doctor-card-print-container,
 .atm-card-print-container {
   position: absolute;
   left: -9999px;
   top: -9999px;
-  width: 75mm;
-  height: 100mm;
+  width: 85.6mm;
+  height: 53.98mm;
   opacity: 0;
   pointer-events: none;
 }
@@ -96,7 +96,13 @@ body {
   font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
-/* Print Styles: Exact Vertical Doctor Profile Print Card Output (3:4 Portrait) */
+/* Exact ISO/IEC 7810 ID-1 (CR80 / PAN card) landscape PVC card page size */
+@page pvc-card {
+  size: 85.6mm 53.98mm;
+  margin: 0;
+}
+
+/* Print Styles: Exact CR80 / PAN-Size Landscape PVC Doctor Card Output */
 @media print {
   @page {
     size: auto;
@@ -110,14 +116,17 @@ body {
     padding: 0 !important;
   }
 
-  /* When printing a single ID card, remove all unrelated UI from layout so only 1 page is generated */
+  /* When printing a single ID card, remove all unrelated UI from layout so only 1 exact CR80 landscape page is generated */
   html:has(#printable-doctor-card):not(:has(#printable-doctor-roster)),
   html:has(#printable-atm-card):not(:has(#printable-doctor-roster)),
   body:has(#printable-doctor-card):not(:has(#printable-doctor-roster)),
   body:has(#printable-atm-card):not(:has(#printable-doctor-roster)) {
-    width: 100% !important;
-    height: auto !important;
+    page: pvc-card;
+    width: 85.6mm !important;
+    height: 53.98mm !important;
     min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
     overflow: hidden !important;
   }
 
@@ -150,18 +159,19 @@ body {
 
   .doctor-card-print-container,
   .atm-card-print-container {
+    page: pvc-card;
     position: static !important;
     left: auto !important;
     top: auto !important;
     opacity: 1 !important;
     pointer-events: auto !important;
     display: block !important;
-    width: 100% !important;
-    height: 100mm !important;
-    margin: 0 auto !important;
+    width: 85.6mm !important;
+    height: 53.98mm !important;
+    margin: 0 !important;
   }
 
-  /* Make only the Doctor's Card element and its contents visible and centered */
+  /* Make only the Doctor's Card element and its contents visible at exact 1:1 PVC landscape size */
   #printable-doctor-card,
   #printable-doctor-card *,
   #printable-atm-card,
@@ -173,17 +183,19 @@ body {
 
   #printable-doctor-card,
   #printable-atm-card {
-    position: fixed !important;
-    left: 50% !important;
-    top: 50% !important;
-    transform: translate(-50%, -50%) !important;
-    width: 75mm !important;
-    height: 100mm !important;
-    max-width: 75mm !important;
-    max-height: 100mm !important;
+    page: pvc-card;
+    position: relative !important;
+    left: auto !important;
+    top: auto !important;
+    transform: none !important;
+    width: 85.6mm !important;
+    height: 53.98mm !important;
+    max-width: 85.6mm !important;
+    max-height: 53.98mm !important;
     margin: 0 !important;
     box-shadow: none !important;
-    border: 0.35mm solid #c5a35a !important;
+    border: none !important;
+    border-radius: 0 !important;
     background: #fbf8ef !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
