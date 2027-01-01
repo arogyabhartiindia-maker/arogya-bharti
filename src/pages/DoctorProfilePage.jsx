@@ -16,6 +16,8 @@ import {
   CreditCard,
   Lock,
   LogIn,
+  Pencil,
+  User,
 } from 'lucide-react';
 import { fetchDoctorById } from '../hooks/useDoctors';
 import { useLanguage } from '../hooks/useLanguage';
@@ -23,6 +25,7 @@ import { useAuth } from '../hooks/useAuth';
 import { Button } from '../components/Button';
 import { Loader } from '../components/Loader';
 import { DoctorIdCard } from '../components/DoctorIdCard';
+import { DoctorEditModal } from './admin/DoctorEditModal';
 
 export function DoctorProfilePage() {
   const { id } = useParams();
@@ -31,6 +34,7 @@ export function DoctorProfilePage() {
   const printRef = useRef(null);
   const [doctor, setDoctor] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [showEditModal, setShowEditModal] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -123,11 +127,23 @@ export function DoctorProfilePage() {
           <span>{t('allDoctors')}</span>
         </Link>
 
-        {canPrintCard && (
+        {(isAdmin || canPrintCard) && (
           <div className="flex flex-wrap items-center gap-2">
-            <Button variant="secondary" size="sm" icon={Printer} onClick={handlePrint}>
-              Print Doctor's Card
-            </Button>
+            {isAdmin && (
+              <Button
+                variant="outline"
+                size="sm"
+                icon={Pencil}
+                onClick={() => setShowEditModal(true)}
+              >
+                Edit Profile
+              </Button>
+            )}
+            {canPrintCard && (
+              <Button variant="secondary" size="sm" icon={Printer} onClick={handlePrint}>
+                Print Doctor's Card
+              </Button>
+            )}
           </div>
         )}
       </div>
@@ -265,6 +281,24 @@ export function DoctorProfilePage() {
 
                   {/* Details table grid */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+                    {(doctor.fatherName || isAdmin) && (
+                      <div className="p-3.5 rounded-2xl bg-white border border-[#e3edf1] shadow-[0_1px_3px_rgba(18,59,93,0.04)] hover:border-[#159a87]/40 transition-colors">
+                        <span className="block text-[10px] font-bold uppercase text-[#607586] tracking-wider">
+                          {t('fatherNameLabel')}
+                        </span>
+                        <span className="text-xs sm:text-sm font-bold text-[#123b5d] flex items-center gap-2 mt-1">
+                          <span className="w-6 h-6 rounded-lg bg-[#eef7f8] text-[#159a87] flex items-center justify-center shrink-0">
+                            <User className="w-3.5 h-3.5" />
+                          </span>
+                          {doctor.fatherName ? (
+                            <span className="truncate">{doctor.fatherName}</span>
+                          ) : (
+                            <span className="text-[#607586] italic font-semibold">Not filled</span>
+                          )}
+                        </span>
+                      </div>
+                    )}
+
                     <div className="p-3.5 rounded-2xl bg-white border border-[#e3edf1] shadow-[0_1px_3px_rgba(18,59,93,0.04)] hover:border-[#159a87]/40 transition-colors">
                       <span className="block text-[10px] font-bold uppercase text-[#607586] tracking-wider">
                         {t('phoneLabel')}
@@ -434,6 +468,16 @@ export function DoctorProfilePage() {
           </p>
         </div>
       </div>
+
+      {/* Admin-only Edit Doctor Modal */}
+      {isAdmin && (
+        <DoctorEditModal
+          doctor={doctor}
+          isOpen={showEditModal}
+          onClose={() => setShowEditModal(false)}
+          onSaved={(updatedDoctor) => setDoctor(updatedDoctor)}
+        />
+      )}
 
       {/* Printable Doctor's Card Element (Visible ONLY to Admin for Printing Verified Doctors) */}
       {canPrintCard && (

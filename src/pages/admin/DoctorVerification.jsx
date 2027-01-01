@@ -10,6 +10,7 @@ import {
   Clock,
   RotateCcw,
   Printer,
+  Pencil,
 } from 'lucide-react';
 import {
   useDoctors,
@@ -22,6 +23,7 @@ import { Button } from '../../components/Button';
 import { Loader } from '../../components/Loader';
 import { PaginationBar } from '../../components/PaginationBar';
 import { DoctorDossierModal } from './DoctorDossierModal';
+import { DoctorEditModal } from './DoctorEditModal';
 import { DoctorIdCard } from '../../components/DoctorIdCard';
 import { useGeoData } from '../../hooks/useGeoData';
 import { normalizeStateName, isSameState } from '../../data/geoData';
@@ -29,7 +31,7 @@ import { normalizeStateName, isSameState } from '../../data/geoData';
 export function DoctorVerification() {
   const { geoData } = useGeoData();
   const { verifyDoctor, rejectDoctor, deleteDoctor } = useDoctors();
-  const { currentUser } = useAuth();
+  const { currentUser, isAdmin } = useAuth();
 
   const [activeTab, setActiveTab] = useState('PENDING'); // 'PENDING' | 'VERIFIED' | 'REJECTED' | 'ALL'
   const [searchQuery, setSearchQuery] = useState('');
@@ -37,6 +39,7 @@ export function DoctorVerification() {
   const [distFilter, setDistFilter] = useState('ALL');
   const [blockFilter, setBlockFilter] = useState('ALL');
   const [selectedDoctor, setSelectedDoctor] = useState(null);
+  const [editingDoctor, setEditingDoctor] = useState(null);
   const [printingRoster, setPrintingRoster] = useState(false);
   const [rosterDoctors, setRosterDoctors] = useState([]);
   const [loadingRoster, setLoadingRoster] = useState(false);
@@ -63,6 +66,7 @@ export function DoctorVerification() {
     goToNextPage,
     goToPrevPage,
     refresh,
+    updateItemLocally,
   } = usePaginatedDoctors({
     pageSize: 24,
     filters,
@@ -116,6 +120,22 @@ export function DoctorVerification() {
       showNotification('Doctor record was deleted.');
       refresh();
       refreshCounts();
+    }
+  };
+
+  const handleDoctorUpdated = (updatedDoctor, syncedCommitteesCount = 0) => {
+    updateItemLocally(updatedDoctor.id, updatedDoctor);
+    setSelectedDoctor((prev) => (prev && prev.id === updatedDoctor.id ? updatedDoctor : prev));
+    setPrintingSingleDoctor((prev) =>
+      prev && prev.id === updatedDoctor.id ? updatedDoctor : prev
+    );
+    showNotification(
+      syncedCommitteesCount > 0
+        ? `Doctor profile updated and synced with ${syncedCommitteesCount} committee ${syncedCommitteesCount === 1 ? 'entry' : 'entries'}.`
+        : 'Doctor profile updated successfully.'
+    );
+    if (stateFilter !== 'ALL' || distFilter !== 'ALL' || blockFilter !== 'ALL' || searchQuery) {
+      refresh();
     }
   };
 
@@ -594,6 +614,17 @@ export function DoctorVerification() {
                   </Button>
 
                   <div className="flex items-center gap-1.5 shrink-0">
+                    {isAdmin && (
+                      <button
+                        type="button"
+                        onClick={() => setEditingDoctor(doc)}
+                        title="Edit Doctor Profile"
+                        className="p-1.5 sm:p-2 text-[#123b5d] hover:text-[#159a87] rounded-lg hover:bg-[#eef7f8] transition-colors cursor-pointer"
+                      >
+                        <Pencil className="w-4 h-4" />
+                      </button>
+                    )}
+
                     {isVerified && (
                       <Button
                         variant="outline"
@@ -655,6 +686,17 @@ export function DoctorVerification() {
           onClose={() => setSelectedDoctor(null)}
           onVerify={handleVerify}
           onReject={handleReject}
+          onDoctorUpdated={handleDoctorUpdated}
+        />
+      )}
+
+      {/* Admin-only Edit Doctor Modal */}
+      {isAdmin && (
+        <DoctorEditModal
+          doctor={editingDoctor}
+          isOpen={Boolean(editingDoctor)}
+          onClose={() => setEditingDoctor(null)}
+          onSaved={handleDoctorUpdated}
         />
       )}
 

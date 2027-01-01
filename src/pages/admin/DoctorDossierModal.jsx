@@ -14,18 +14,28 @@ import {
   Copy,
   Check,
   Printer,
+  Pencil,
 } from 'lucide-react';
 import { Button } from '../../components/Button';
 import { DoctorIdCard } from '../../components/DoctorIdCard';
+import { DoctorEditModal } from './DoctorEditModal';
 import { useAuth } from '../../hooks/useAuth';
 import { usePaymentQr } from '../../hooks/usePaymentQr';
 
-export function DoctorDossierModal({ doctor, isOpen, onClose, onVerify, onReject }) {
+export function DoctorDossierModal({
+  doctor,
+  isOpen,
+  onClose,
+  onVerify,
+  onReject,
+  onDoctorUpdated,
+}) {
   const { isAdmin } = useAuth();
   const { qrSettings, loading: qrLoading } = usePaymentQr();
   const [copiedUtr, setCopiedUtr] = useState(false);
   const [rejectReason, setRejectReason] = useState('');
   const [showRejectInput, setShowRejectInput] = useState(false);
+  const [showEditModal, setShowEditModal] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
 
   if (!isOpen || !doctor) return null;
@@ -152,6 +162,14 @@ export function DoctorDossierModal({ doctor, isOpen, onClose, onVerify, onReject
                 Personal & Medical Credentials
               </h4>
               <div className="grid grid-cols-2 gap-2 pt-1">
+                <div>
+                  <span className="text-[#607586] block text-[10px]">Father&apos;s Name:</span>
+                  {doctor.fatherName ? (
+                    <span className="font-semibold">{doctor.fatherName}</span>
+                  ) : (
+                    <span className="font-semibold text-[#607586] italic">Not filled</span>
+                  )}
+                </div>
                 <div>
                   <span className="text-[#607586] block text-[10px]">Email:</span>
                   <span className="font-semibold break-all">{doctor.email || 'N/A'}</span>
@@ -291,10 +309,21 @@ export function DoctorDossierModal({ doctor, isOpen, onClose, onVerify, onReject
 
         {/* Modal Footer Actions */}
         <div className="p-3.5 sm:p-5 border-t border-[#dce8ec] bg-[#fbfdfd] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Button variant="outline" size="sm" onClick={onClose} className="flex-1 sm:flex-initial justify-center">
               Close
             </Button>
+            {isAdmin && (
+              <Button
+                variant="outline"
+                size="sm"
+                icon={Pencil}
+                onClick={() => setShowEditModal(true)}
+                className="flex-1 sm:flex-initial justify-center text-[#123b5d] border-[#123b5d]/30 hover:bg-[#eef7f8]"
+              >
+                Edit Profile
+              </Button>
+            )}
             {(doctor.isVerified || doctor.verificationStatus === 'VERIFIED') && (
               <Button
                 variant="secondary"
@@ -309,7 +338,7 @@ export function DoctorDossierModal({ doctor, isOpen, onClose, onVerify, onReject
           </div>
 
           <div className="flex items-center gap-2">
-            {!showRejectInput && doctor.verificationStatus !== 'REJECTED' && (
+            {typeof onReject === 'function' && !showRejectInput && doctor.verificationStatus !== 'REJECTED' && (
               <Button
                 variant="outline"
                 size="sm"
@@ -322,7 +351,7 @@ export function DoctorDossierModal({ doctor, isOpen, onClose, onVerify, onReject
               </Button>
             )}
 
-            {doctor.verificationStatus !== 'VERIFIED' && (
+            {typeof onVerify === 'function' && doctor.verificationStatus !== 'VERIFIED' && (
               <Button
                 variant="primary"
                 size="sm"
@@ -337,6 +366,20 @@ export function DoctorDossierModal({ doctor, isOpen, onClose, onVerify, onReject
           </div>
         </div>
       </div>
+
+      {/* Admin-only Doctor Edit Modal */}
+      {isAdmin && (
+        <DoctorEditModal
+          doctor={doctor}
+          isOpen={showEditModal}
+          onClose={() => setShowEditModal(false)}
+          onSaved={(updatedDoctor, syncedCommitteesCount) => {
+            if (typeof onDoctorUpdated === 'function') {
+              onDoctorUpdated(updatedDoctor, syncedCommitteesCount);
+            }
+          }}
+        />
+      )}
 
       {/* Printable Doctor's Card Element (Offscreen on display, printed on print for Verified Doctors) */}
       {(doctor.isVerified || doctor.verificationStatus === 'VERIFIED') && (

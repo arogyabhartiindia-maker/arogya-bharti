@@ -59,6 +59,7 @@ export function CommitteeManager() {
     addCommitteeMember,
     updateCommitteeMember,
     removeCommitteeMember,
+    refreshCommittees,
   } = useCommittees();
 
   const [activeTab, setActiveTab] = useState('MEMBERS'); // 'MEMBERS' | 'ADD'
@@ -86,6 +87,7 @@ export function CommitteeManager() {
     hasPrevPage: hasPrevDoctors,
     goToNextPage: nextDoctorsPage,
     goToPrevPage: prevDoctorsPage,
+    updateItemLocally,
   } = usePaginatedDoctors({
     pageSize: 24,
     filters: doctorFilters,
@@ -161,6 +163,21 @@ export function CommitteeManager() {
   const showToast = (type, message) => {
     setNotification({ type, message });
     setTimeout(() => setNotification(null), 4000);
+  };
+
+  const handleDoctorUpdated = (updatedDoctor, syncedCommitteesCount = 0) => {
+    setLinkedDoctorsById((prev) => ({ ...prev, [updatedDoctor.id]: updatedDoctor }));
+    setSelectedDoctor((prev) => (prev && prev.id === updatedDoctor.id ? updatedDoctor : prev));
+    updateItemLocally(updatedDoctor.id, updatedDoctor);
+    if (syncedCommitteesCount > 0) {
+      refreshCommittees();
+    }
+    showToast(
+      'success',
+      syncedCommitteesCount > 0
+        ? `Doctor profile updated and synced with ${syncedCommitteesCount} committee ${syncedCommitteesCount === 1 ? 'entry' : 'entries'}.`
+        : 'Doctor profile updated successfully.'
+    );
   };
 
   const availableStates = useMemo(() => {
@@ -1066,6 +1083,7 @@ export function CommitteeManager() {
           doctor={filteredDoctors.find((d) => d.id === selectedDoctor.id) || selectedDoctor}
           isOpen={Boolean(selectedDoctor)}
           onClose={() => setSelectedDoctor(null)}
+          onDoctorUpdated={handleDoctorUpdated}
         />
       )}
     </div>

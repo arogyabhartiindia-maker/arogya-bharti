@@ -34,22 +34,11 @@ service cloud.firestore {
     // 2. Doctor Profiles & Verification Workflow
     // - Public directory access so patients and visitors can find verified doctors across states.
     // - Doctors can only register their own profile under their authenticated UID.
-    // - Doctors can update their own contact and chamber details, but CANNOT alter verificationStatus, isVerified, or paymentDetails.status.
-    // - ONLY Administrators can verify, reject, edit dossiers, or delete doctor profiles.
+    // - ONLY Administrators can update, verify, reject, edit dossiers, or delete doctor profiles.
     match /doctors/{doctorId} {
       allow read: if true;
       allow create: if isAuthenticated() && request.auth.uid == doctorId;
-      allow update: if isAdmin()
-                    || (isAuthenticated() && request.auth.uid == doctorId
-                        && !request.resource.data.diff(resource.data).affectedKeys().hasAny([
-                          'verificationStatus',
-                          'isVerified',
-                          'paymentDetails.status',
-                          'isBlockMember',
-                          'memberBlock',
-                          'memberAssignedBy',
-                          'memberAssignedAt'
-                        ]));
+      allow update: if isAdmin();
       allow delete: if isAdmin();
     }
 

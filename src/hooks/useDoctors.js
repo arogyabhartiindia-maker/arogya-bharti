@@ -18,12 +18,14 @@ import {
 import { createUserWithEmailAndPassword } from 'firebase/auth';
 import { auth, db } from '../services/firebase';
 import { DoctorModel } from '../models/DoctorModel';
-import { deleteFromImageKit } from '../services/imagekit';
+import { deleteFromImageKit, uploadIfLocal } from '../services/imagekit';
+import { sanitizeForFirestore } from '../utils/firestoreUtils';
 import {
   PASCHIMBANGA_ALIASES,
   getEquivalentStateNames,
   isSameState,
   isPaschimbangaAlias,
+  normalizeStateName,
 } from '../data/geoData';
 
 export const PRIMARY_STATES = [
@@ -594,7 +596,11 @@ export function useDoctors() {
 
       const email = String(rawForm.email || '').trim();
       const password = String(rawForm.password || '');
+      const fatherName = String(rawForm.fatherName || '').trim();
 
+      if (!fatherName) {
+        throw new Error("Father's Name is required.");
+      }
       if (!email) {
         throw new Error('Email address is required for registration.');
       }
@@ -627,6 +633,7 @@ export function useDoctors() {
         id: null,
         membershipId: '',
         fullName: rawForm.fullName,
+        fatherName,
         phone: rawForm.phone,
         email,
         gender: rawForm.gender || 'Male',
@@ -634,7 +641,7 @@ export function useDoctors() {
         aadharNumber: rawForm.aadharNumber || '',
         bloodGroup: rawForm.bloodGroup || '',
         lastQualification: rawForm.lastQualification || '',
-        experienceYears: Number(rawForm.experienceYears) || 0,
+        experienceYears: String(rawForm.experienceYears ?? '').trim(),
         avatarUrl: rawForm.avatarUrl || '',
         permanentAddress: rawForm.permanentAddress || {},
         chamberAddress: rawForm.chamberAddress || {},
@@ -779,9 +786,220 @@ export function useDoctors() {
     });
   };
 
+  const syncDoctorToCommittees = async (updatedDoctor) => {
+    const committeesRef = doc(db, 'settings', 'committees');
+    const normalizedState = normalizeStateName(updatedDoctor.state || '');
+    const resolvedAddress = [updatedDoctor.block, updatedDoctor.district, normalizedState]
+      .filter(Boolean)
+      .join(', ');
+    const resolvedPhoto = updatedDoctor.photo || '';
+
+    return runTransaction(db, async (transaction) => {
+      const snap = await transaction.get(committeesRef);
+      if (!snap.exists()) return 0;
+
+      const members = Array.isArray(snap.data()?.members) ? snap.data().members : [];
+      if (members.length === 0) return 0;
+
+      let updatedCount = 0;
+      const nextMembers = members.map((member) => {
+        if (!member || member.doctorId !== updatedDoctor.id) return member;
+
+        const nextSnapshot = {
+          name: updatedDoctor.fullName || '',
+          photo: resolvedPhoto,
+          phone: updatedDoctor.phone || '',
+          block: updatedDoctor.block || '',
+          district: updatedDoctor.district || '',
+          state: normalizedState,
+          address: resolvedAddress,
+        };
+
+        const hasChanges = Object.entries(nextSnapshot).some(
+          ([key, value]) => String(member[key] ?? '') !== String(value)
+        );
+        if (!hasChanges) return member;
+
+        updatedCount += 1;
+        return { ...member, ...nextSnapshot };
+      });
+
+      if (updatedCount > 0) {
+        transaction.set(
+          committeesRef,
+          {
+            members: nextMembers,
+            updatedAt: serverTimestamp(),
+          },
+          { merge: true }
+        );
+      }
+      return updatedCount;
+    });
+  };
+
+  const normalizeAddressFields = (addr = {}) => ({
+    at: String(addr?.at || '').trim(),
+    po: String(addr?.po || '').trim(),
+    ps: String(addr?.ps || '').trim(),
+    pin: String(addr?.pin || '').replace(/\D/g, '').slice(0, 6),
+    anchalOrMunicipality: String(addr?.anchalOrMunicipality || '').trim(),
+    block: String(addr?.block || '').trim(),
+    dist: String(addr?.dist || '').trim(),
+    state: normalizeStateName(addr?.state || ''),
+  });
+
+  const updateDoctorProfile = async (
+    doctorId,
+    rawUpdates = {},
+    {
+      existingDoctor = null,
+      adminEmail = 'arogyabhartiindia@gmail.com',
+      pendingPhotoFile = null,
+    } = {}
+  ) => {
+    setLoading(true);
+    try {
+      const target = existingDoctor || (await fetchDoctorById(doctorId));
+      if (!target) {
+        throw new Error('Doctor profile could not be found.');
+      }
+
+      const fullName = DoctorModel.stripDoctorPrefix(rawUpdates.fullName ?? target.fullName);
+      if (!fullName) {
+        throw new Error('Full Name is required.');
+      }
+
+      const fatherName = String(rawUpdates.fatherName ?? target.fatherName ?? '').trim();
+
+      const phone = String(rawUpdates.phone ?? target.phone ?? '').replace(/\D/g, '');
+      if (!phone || phone.length < 10) {
+        throw new Error('Valid 10-digit Phone Number is required.');
+      }
+
+      const cleanAadhar = String(rawUpdates.aadharNumber ?? target.aadharNumber ?? '').replace(/\D/g, '');
+      if (cleanAadhar && cleanAadhar.length !== 12) {
+        throw new Error('Aadhaar Number must be 12 digits.');
+      }
+
+      const permanentAddress = normalizeAddressFields(rawUpdates.permanentAddress ?? target.permanentAddress);
+      const chamberAddress = normalizeAddressFields(rawUpdates.chamberAddress ?? target.chamberAddress);
+
+      if (!permanentAddress.state || !permanentAddress.dist) {
+        throw new Error('Permanent Address State and District are required.');
+      }
+      if (!chamberAddress.state || !chamberAddress.dist) {
+        throw new Error('Chamber Address State and District are required.');
+      }
+
+      const shouldUpdateUtr = rawUpdates.paymentUtrNo !== undefined;
+      const paymentUtrNo = shouldUpdateUtr
+        ? String(rawUpdates.paymentUtrNo || '').trim().toUpperCase()
+        : String(target.paymentDetails?.utrNo || '').trim();
+      if (shouldUpdateUtr && paymentUtrNo && paymentUtrNo.length < 6) {
+        throw new Error('Payment UTR / Transaction No must be at least 6 characters.');
+      }
+
+      const oldAvatarUrl = String(target.avatarUrl || '').trim();
+      let nextAvatarUrl = String(rawUpdates.avatarUrl ?? oldAvatarUrl).trim();
+
+      if (pendingPhotoFile || (nextAvatarUrl && nextAvatarUrl.startsWith('data:image/'))) {
+        nextAvatarUrl = await uploadIfLocal(pendingPhotoFile || nextAvatarUrl, {
+          folder: '/doctors',
+          fileName: `doc_${doctorId}_${Date.now()}.webp`,
+        });
+      }
+
+      const gender = String(rawUpdates.gender ?? target.gender ?? 'Male').trim();
+      const dob = String(rawUpdates.dob ?? target.dob ?? '').trim();
+      const bloodGroup = String(rawUpdates.bloodGroup ?? target.bloodGroup ?? '').trim();
+      const lastQualification = String(rawUpdates.lastQualification ?? target.lastQualification ?? '').trim();
+      const experienceYears = String(rawUpdates.experienceYears ?? target.experienceYears ?? '').trim();
+
+      const updatedDoctor = new DoctorModel({
+        id: target.id,
+        membershipId: target.membershipId,
+        fullName,
+        fatherName,
+        phone,
+        email: target.email,
+        gender,
+        dob,
+        aadharNumber: cleanAadhar,
+        bloodGroup,
+        lastQualification,
+        experienceYears,
+        avatarUrl: nextAvatarUrl,
+        permanentAddress,
+        chamberAddress,
+        paymentDetails: {
+          ...target.paymentDetails,
+          utrNo: paymentUtrNo,
+        },
+        verificationStatus: target.verificationStatus,
+        verifiedBy: target.verifiedBy,
+        verifiedAt: target.verifiedAt,
+        rejectionReason: target.rejectionReason,
+        isBlockMember: target.isBlockMember,
+        memberBlock: target.memberBlock,
+        memberAssignedBy: target.memberAssignedBy,
+        memberAssignedAt: target.memberAssignedAt,
+        createdAt: target.createdAt,
+        createdAtDate: target.createdAtDate,
+        updatedAt: new Date(),
+      });
+
+      const updatePayload = {
+        fullName,
+        fatherName,
+        phone,
+        gender,
+        dob,
+        aadharNumber: cleanAadhar,
+        bloodGroup,
+        lastQualification,
+        experienceYears,
+        avatarUrl: nextAvatarUrl,
+        permanentAddress: sanitizeForFirestore(permanentAddress),
+        chamberAddress: sanitizeForFirestore(chamberAddress),
+        searchKeywords: DoctorModel.buildSearchKeywords(updatedDoctor),
+        updatedAt: serverTimestamp(),
+        updatedBy: adminEmail,
+      };
+
+      if (shouldUpdateUtr) {
+        updatePayload['paymentDetails.utrNo'] = paymentUtrNo;
+      }
+
+      await updateDoc(doc(db, 'doctors', doctorId), updatePayload);
+
+      // Delete superseded ImageKit photo only after Firestore update succeeds
+      if (
+        oldAvatarUrl &&
+        nextAvatarUrl &&
+        oldAvatarUrl !== nextAvatarUrl &&
+        oldAvatarUrl.includes('ik.imagekit.io')
+      ) {
+        deleteFromImageKit(oldAvatarUrl).catch(() => {});
+      }
+
+      let syncedCommitteesCount = 0;
+      try {
+        syncedCommitteesCount = await syncDoctorToCommittees(updatedDoctor);
+      } catch (syncErr) {
+        console.warn('Doctor profile saved, but committee snapshot sync failed:', syncErr);
+      }
+
+      return { doctor: updatedDoctor, syncedCommitteesCount };
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return {
     loading,
     registerDoctor,
+    updateDoctorProfile,
     verifyDoctor,
     rejectDoctor,
     deleteDoctor,

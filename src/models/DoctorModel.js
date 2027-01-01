@@ -19,6 +19,7 @@ export class DoctorModel {
     id = null,
     membershipId = '',
     fullName = '',
+    fatherName = '',
     phone = '',
     email = '',
     gender = 'Male',
@@ -47,6 +48,7 @@ export class DoctorModel {
     this.membershipId = String(membershipId || '').trim();
 
     this.fullName = DoctorModel.stripDoctorPrefix(fullName);
+    this.fatherName = String(fatherName || '').trim();
     this.phone = String(phone || '').trim();
     this.email = String(email || '').trim();
     this.gender = String(gender || 'Male').trim();
@@ -250,6 +252,7 @@ export class DoctorModel {
       id: docSnap.id,
       membershipId: data.membershipId || '',
       fullName: data.fullName || '',
+      fatherName: data.fatherName || data.guardianName || data.so || data.parentName || '',
       phone: data.phone || '',
       email: data.email || '',
       gender: data.gender || '',
@@ -338,6 +341,7 @@ export class DoctorModel {
     const payload = {
       membershipId: this.membershipId,
       fullName: this.fullName,
+      fatherName: this.fatherName,
       phone: this.phone,
       email: this.email,
       gender: this.gender,

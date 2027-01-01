@@ -34,6 +34,7 @@ import { useLanguage } from '../hooks/useLanguage';
 import { usePaymentQr } from '../hooks/usePaymentQr';
 import { useGeoData } from '../hooks/useGeoData';
 import { formatStateLabel } from '../data/geoData';
+import { BLOOD_GROUPS, QUALIFICATIONS_LIST } from '../data/doctorConstants';
 
 export function DoctorRegisterPage() {
   const { lang, t } = useLanguage();
@@ -45,6 +46,7 @@ export function DoctorRegisterPage() {
   // Initial Form State
   const [form, setForm] = useState({
     fullName: '',
+    fatherName: '',
     phone: '',
     email: '',
     password: '',
@@ -99,22 +101,9 @@ export function DoctorRegisterPage() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [registeredDoctor, setRegisteredDoctor] = useState(null);
 
-  const bloodGroups = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
+  const bloodGroups = BLOOD_GROUPS;
 
-  const qualificationsList = [
-    'MBBS',
-    'BAMS (Ayurvedic)',
-    'BHMS (Homeopathic)',
-    'BUMS (Unani)',
-    'BDS (Dental)',
-    'BNYS (Naturopathy & Yogic)',
-    'MD / MS',
-    'RMP (Registered Medical Practitioner)',
-    'CMS-ED (Community Medical Services & Essential Drugs)',
-    'Diploma in Rural Healthcare',
-    'Paramedic / Health Worker',
-    'Other Qualification',
-  ];
+  const qualificationsList = QUALIFICATIONS_LIST;
 
   // Handle "Same as Permanent Address" Toggle
   const handleSameAsPermanentToggle = (checked) => {
@@ -259,6 +248,7 @@ export function DoctorRegisterPage() {
     try {
       // Validate all required fields
       if (!form.fullName.trim()) throw new Error('Full Name is required.');
+      if (!form.fatherName.trim()) throw new Error("Father's Name is required.");
       if (!form.phone.trim() || form.phone.trim().length < 10) {
         throw new Error('Valid 10-digit Phone Number is required.');
       }
@@ -341,6 +331,7 @@ export function DoctorRegisterPage() {
 
       const newDoctor = await registerDoctor({
         fullName: form.fullName,
+        fatherName: form.fatherName.trim(),
         phone: form.phone,
         email: form.email,
         password: form.password,
@@ -592,6 +583,23 @@ export function DoctorRegisterPage() {
                     value={form.fullName}
                     onChange={(e) => setForm({ ...form, fullName: e.target.value })}
                     placeholder="Amit Kumar Roy"
+                    className="w-full pl-9 pr-3.5 py-2.5 text-xs sm:text-sm bg-white border border-[#dce8ec] rounded-xl focus:outline-hidden focus:ring-2 focus:ring-[#159a87]/30 focus:border-[#159a87]"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-[#123b5d] mb-1.5">
+                  {t('fatherNameLabel')} *
+                </label>
+                <div className="relative">
+                  <User className="w-4 h-4 text-[#607586] absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    required
+                    value={form.fatherName}
+                    onChange={(e) => setForm({ ...form, fatherName: e.target.value })}
+                    placeholder={t('fatherNamePlaceholder')}
                     className="w-full pl-9 pr-3.5 py-2.5 text-xs sm:text-sm bg-white border border-[#dce8ec] rounded-xl focus:outline-hidden focus:ring-2 focus:ring-[#159a87]/30 focus:border-[#159a87]"
                   />
                 </div>
